@@ -327,3 +327,8 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.75.1 (10/12/2026)
 
 - Đặt lại mật khẩu admin trên host khi quên: đặt biến `DAT_LAI_MK_ADMIN` (≥ 8 ký tự) rồi deploy — mật khẩu admin thành giá trị đó, đăng nhập xong bắt đổi. Đổi xong phải xoá biến và deploy lại.
+
+
+## 1.76.0 (10/12/2026)
+
+- Tự sao lưu khi chạy trên host (ZoCloud, biến `SAO_LUU_GON=1` đã có trong Dockerfile): mỗi ngày một **bản gọn** (tên có `-gon`, chỉ số liệu, bỏ các bảng ảnh, khoảng 2 MB, giữ 14 bản); mỗi tuần một **bản đầy đủ** có ảnh lúc 1–4 giờ sáng (tên có `-tuan`, giữ 1 bản, chỉ làm khi ổ còn đủ chỗ). Khôi phục bản gọn thay số liệu nhưng giữ nguyên ảnh đang có. Chạy trên máy trường không đổi gì.

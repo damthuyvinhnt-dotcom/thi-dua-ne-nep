@@ -78,3 +78,8 @@ if (tls) {
 // Module hệ thống hỏng thì chỉ mất sao lưu tự động, máy chủ vẫn chạy (1.67.0).
 const sl = () => { try { require('./server/modules/hethong').taoBanSaoLuu(); } catch (e) { console.error('Sao lưu lỗi:', e.message); } };
 if (!process.env.KHONG_SAO_LUU) { sl(); setInterval(sl, 24 * 3600e3).unref(); }
+// Trên host (SAO_LUU_GON=1, 1.76.0): sao lưu gọn mỗi ngày + đầy đủ mỗi tuần lúc đêm — xem hethong.tuDongTrenHost.
+else if (process.env.SAO_LUU_GON) {
+  const slHost = () => { try { require('./server/modules/hethong').tuDongTrenHost(); } catch (e) { console.error('Sao lưu trên host lỗi:', e.message); } };
+  setTimeout(slHost, 60e3).unref(); setInterval(slHost, 3600e3).unref();
+}

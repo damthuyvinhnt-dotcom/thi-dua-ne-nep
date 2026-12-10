@@ -5,6 +5,7 @@ COPY . .
 ENV NODE_ENV=production \
     KHONG_HTTPS=1 \
     KHONG_SAO_LUU=1 \
+    SAO_LUU_GON=1 \
     SAU_PROXY=1 \
     DATA_DIR=/data \
     PORT=3000

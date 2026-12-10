@@ -18,9 +18,66 @@ function taoBanSaoLuu(nhan = 'tu-dong') {
   const dich = path.join(THU_MUC_SAO_LUU, ten);
   if (MYSQL) db.sapLuu(dich); else db.exec(`VACUUM INTO '${dich.replace(/'/g, "''")}'`);
   // Giữ tối đa 30 bản gần nhất
-  const ds = fs.readdirSync(THU_MUC_SAO_LUU).filter((f) => f.endsWith(DUOI)).sort();
+  const ds = fs.readdirSync(THU_MUC_SAO_LUU).filter((f) => f.endsWith(DUOI) && !f.includes('-gon')).sort();
   for (const f of ds.slice(0, Math.max(0, ds.length - 30))) fs.unlinkSync(path.join(THU_MUC_SAO_LUU, f));
   return { ten, dich };
+}
+
+// ===== TỰ SAO LƯU TRÊN HOST (1.76.0) =====
+// Ổ dữ liệu trên host nhỏ (1 GB) mà ảnh biên bản chiếm gần hết CSDL, nên:
+//  - mỗi ngày một BẢN GỌN: mọi bảng số liệu, bỏ trống các bảng ảnh (vài MB), giữ 14 bản;
+//  - mỗi tuần một BẢN ĐẦY ĐỦ (có ảnh) làm lúc 1–4 giờ sáng, chỉ khi ổ còn đủ chỗ, giữ 1 bản.
+// Khôi phục bản gọn: thay số liệu, GIỮ NGUYÊN ảnh đang có.
+const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi'];
+const GIU_GON = 14;
+const tenMoi = (nhan) => `thi-dua-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}-${nhan}${DUOI}`;
+const dsSaoLuu = (loc) => (fs.existsSync(THU_MUC_SAO_LUU) ? fs.readdirSync(THU_MUC_SAO_LUU).filter((f) => f.endsWith(DUOI) && loc(f)).sort() : []);
+const tuoiGio = (f) => (Date.now() - fs.statSync(path.join(THU_MUC_SAO_LUU, f)).mtimeMs) / 3600e3;
+
+function taoBanGon() {
+  if (MYSQL) return null;
+  fs.mkdirSync(THU_MUC_SAO_LUU, { recursive: true });
+  const ten = tenMoi('gon');
+  const dich = path.join(THU_MUC_SAO_LUU, ten);
+  const tam = dich + '.tam';
+  try { fs.unlinkSync(tam); } catch { /* chưa có */ }
+  const bangs = db.all("SELECT name, sql FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+  const { DatabaseSync } = require('node:sqlite');
+  const b = new DatabaseSync(tam);
+  try { for (const t of bangs) b.exec(t.sql); } finally { b.close(); }
+  db.exec(`ATTACH DATABASE '${tam.replace(/'/g, "''")}' AS g`);
+  try {
+    db.tx(() => {
+      for (const t of bangs) if (!BANG_ANH.includes(t.name)) db.run(`INSERT INTO g."${t.name}" SELECT * FROM main."${t.name}"`);
+      db.run("INSERT OR REPLACE INTO g.cau_hinh (khoa, gia_tri) VALUES ('sao_luu_gon', '1')");
+    });
+  } finally { db.exec('DETACH DATABASE g'); }
+  fs.renameSync(tam, dich);
+  const ds = dsSaoLuu((f) => f.includes('-gon'));
+  for (const f of ds.slice(0, Math.max(0, ds.length - GIU_GON))) fs.unlinkSync(path.join(THU_MUC_SAO_LUU, f));
+  return { ten, dich };
+}
+
+function choTrong() {
+  try { const st = fs.statfsSync(path.dirname(db.file)); return st.bavail * st.bsize; } catch { return 0; }
+}
+
+/** Gọi mỗi giờ khi chạy trên host (SAO_LUU_GON=1). */
+function tuDongTrenHost() {
+  if (MYSQL) return;
+  const gon = dsSaoLuu((f) => f.includes('-gon'));
+  if (!gon.length || tuoiGio(gon[gon.length - 1]) >= 20) {
+    const b = taoBanGon(); console.log(`Đã sao lưu gọn: ${b.ten} (${(fs.statSync(b.dich).size / 1048576).toFixed(1)} MB)`);
+  }
+  const gioVN = (new Date().getUTCHours() + 7) % 24;
+  const tuan = dsSaoLuu((f) => f.includes('-tuan'));
+  if (gioVN < 1 || gioVN > 4 || (tuan.length && tuoiGio(tuan[tuan.length - 1]) < 6.5 * 24)) return;
+  const can = fs.statSync(db.file).size * 1.3 + 100 * 1048576;
+  if (choTrong() < can && tuan.length) { for (const f of tuan) fs.unlinkSync(path.join(THU_MUC_SAO_LUU, f)); tuan.length = 0; }
+  if (choTrong() < can) { console.warn('!!! Ổ dữ liệu không đủ chỗ cho bản sao lưu đầy đủ hằng tuần — nên nâng dung lượng ổ.'); return; }
+  const b = taoBanSaoLuu('tuan');
+  for (const f of tuan) fs.unlinkSync(path.join(THU_MUC_SAO_LUU, f));
+  console.log(`Đã sao lưu đầy đủ hằng tuần: ${b.ten}`);
 }
 
 function register(r) {
@@ -125,14 +182,17 @@ function khoiPhucTu(file) {
     const giu = new Set(['nhat_ky', 'phien', 'sqlite_sequence']);
     const bangs = db.all("SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map((r) => r.name).filter((t) => !giu.has(t));
     const coSl = new Set(db.all("SELECT name FROM sl.sqlite_master WHERE type='table'").map((r) => r.name));
+    // Bản gọn (1.76.0) không chứa ảnh: giữ nguyên ảnh đang có.
+    const gon = coSl.has('cau_hinh') && !!db.get("SELECT 1 x FROM sl.cau_hinh WHERE khoa = 'sao_luu_gon'");
+    if (gon) for (const t of BANG_ANH) giu.add(t);
     db.tx(() => {
-      for (const t of bangs) {
+      for (const t of bangs.filter((x) => !giu.has(x))) {
         db.run(`DELETE FROM main."${t}"`);
         if (!coSl.has(t)) continue;
         const a = new Set(db.all(`PRAGMA sl.table_info("${t}")`).map((c) => c.name));
         const chung = db.all(`PRAGMA main.table_info("${t}")`).map((c) => c.name).filter((c) => a.has(c));
         if (chung.length) db.run(`INSERT INTO main."${t}" (${chung.map((c) => `"${c}"`).join(',')}) SELECT ${chung.map((c) => `"${c}"`).join(',')} FROM sl."${t}"`);
-      }
+      }      db.run("DELETE FROM main.cau_hinh WHERE khoa = 'sao_luu_gon'");
     });
   } finally { db.exec('DETACH DATABASE sl'); }
   return { tom_tat: tom, ban_truoc: truoc.ten };
@@ -172,4 +232,4 @@ function dangKyKhoiPhuc(r) {
   });
 }
 
-module.exports = { register, taoBanSaoLuu, khoiPhucTu };
+module.exports = { register, taoBanSaoLuu, khoiPhucTu, taoBanGon, tuDongTrenHost };

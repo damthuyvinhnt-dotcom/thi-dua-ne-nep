@@ -15,6 +15,7 @@ export async function render(root) {
   async function veSl() {
     const ds = await get('/sao-luu');
     nd.innerHTML = `<div class="card"><p>Hệ thống <b>tự sao lưu mỗi ngày</b> (và mỗi lần khởi động), giữ 30 bản gần nhất trong thư mục <span class="code">du-lieu\sao-luu</span>. Nên chép định kỳ một bản ra USB hoặc ổ đám mây.</p>
+      <p class="small muted">Khi web chạy trên mạng (ZoCloud): mỗi ngày tự tạo một <b>bản gọn</b> (tên có chữ <span class="code">gon</span>, chỉ có số liệu, không có ảnh, giữ 14 ngày) và mỗi tuần một <b>bản đầy đủ</b> có ảnh lúc đêm (tên có chữ <span class="code">tuan</span>, giữ 1 bản). Khôi phục bản gọn sẽ thay số liệu nhưng <b>giữ nguyên ảnh</b> đang có. Nên tải bản gọn mới nhất về máy mỗi tuần.</p>
       <div class="row"><button class="btn" id="tao">Tạo bản sao lưu ngay</button><label class="btn sec" style="margin:0;cursor:pointer">Tải bản sao lưu từ máy tính lên<input type="file" id="tl" accept=".sqlite,.gz" hidden></label></div></div>
       ${bang([{ t: 'Tên bản sao lưu', k: (x) => `<span class="code">${esc(x.ten)}</span>` }, { t: 'Dung lượng', k: (x) => `${(x.kich_thuoc / 1024).toFixed(0)} KB`, num: true },
         { t: '', k: (x) => `<button class="btn sm" data-kp="${esc(x.ten)}">Khôi phục</button> <button class="btn sm sec" data-t="${esc(x.ten)}">Tải về</button> <button class="btn sm ghost" data-x="${esc(x.ten)}">Xoá</button>` }], ds, { trong: 'Chưa có bản sao lưu.' })}
