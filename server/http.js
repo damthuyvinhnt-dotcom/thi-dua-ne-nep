@@ -83,6 +83,7 @@ function taoMayChu({ router, publicDir, xacThuc, tls }) {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
     if (tls) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    if (url.pathname.startsWith('/__nhap-csdl/')) return require('./nhapcsdl').xuLy(req, res, url); // nạp CSDL lần đầu lên host (1.75.0)
     if (!url.pathname.startsWith('/api/')) return phucVuTinh(publicDir, url.pathname, res);
     try {
       const route = router.routes.find((r) => r.method === req.method && r.re.test(url.pathname));

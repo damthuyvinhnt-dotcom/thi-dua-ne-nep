@@ -3,6 +3,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+// Có CSDL vừa nạp lên host (1.75.0) thì thay vào TRƯỚC khi mở CSDL.
+try { require('./server/nhapcsdl').doiCsdlNeuSan(); } catch (e) { console.error('!!! Không thay được CSDL nạp lên:', e.message); }
 const db = require('./server/db');
 const { seed } = require('./server/seed');
 const A = require('./server/auth');

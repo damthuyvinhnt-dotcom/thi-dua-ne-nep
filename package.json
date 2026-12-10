@@ -1,6 +1,6 @@
 ﻿{
   "name": "thi-dua-ne-nep-thpt-nam-truc",
-  "version": "1.74.5",
+  "version": "1.75.0",
   "description": "Quản lý nề nếp, tính thi đua các lớp và giáo viên chủ nhiệm theo tuần, tháng, học kỳ, năm học. Không cần cài thư viện ngoài.",
   "private": true,
   "optionalDependencies": { "mysql2": "^3.11.0" },

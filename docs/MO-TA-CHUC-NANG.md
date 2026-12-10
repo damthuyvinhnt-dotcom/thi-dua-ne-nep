@@ -316,3 +316,8 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.74.5 (10/12/2026)
 
 - Chuẩn bị chạy trên host đám mây (ZoCloud): thêm `Dockerfile`, `.dockerignore` (không đưa dữ liệu, ảnh có tên người lên). Biến môi trường mới: `SAU_PROXY=1` (lấy địa chỉ thật của người dùng sau proxy, một người gõ sai mật khẩu không khoá đăng nhập cả trường); `MAT_KHAU_ADMIN_DAU` (mật khẩu admin lần đầu khi CSDL trống, ít nhất 8 ký tự; đăng nhập xong vẫn bắt đổi). Chạy trên máy trường không đổi gì.
+
+
+## 1.75.0 (10/12/2026)
+
+- Nạp CSDL lần đầu lên host (ZoCloud): host không cho chép tệp thẳng vào ổ dữ liệu, nên web có thêm cửa `/__nhap-csdl/` nhận tệp CSDL từng phần 6 MB, kiểm mã băm và độ toàn vẹn; lần khởi động sau web tự thay CSDL mới, bản cũ cất trong `nhap-csdl/`. Cửa chỉ mở khi có biến `NHAP_CSDL_MA` (≥ 24 ký tự); xoá biến và deploy lại là cửa đóng. Gửi từ máy trường: `node tools/nap-csdl-len-host.js <địa chỉ web> <mã nạp>`. Chạy trên máy trường không đổi gì.
