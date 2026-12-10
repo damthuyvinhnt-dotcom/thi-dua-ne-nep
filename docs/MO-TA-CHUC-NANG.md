@@ -321,3 +321,9 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.75.0 (10/12/2026)
 
 - Nạp CSDL lần đầu lên host (ZoCloud): host không cho chép tệp thẳng vào ổ dữ liệu, nên web có thêm cửa `/__nhap-csdl/` nhận tệp CSDL từng phần 6 MB, kiểm mã băm và độ toàn vẹn; lần khởi động sau web tự thay CSDL mới, bản cũ cất trong `nhap-csdl/`. Cửa chỉ mở khi có biến `NHAP_CSDL_MA` (≥ 24 ký tự); xoá biến và deploy lại là cửa đóng. Gửi từ máy trường: `node tools/nap-csdl-len-host.js <địa chỉ web> <mã nạp>`. Chạy trên máy trường không đổi gì.
+- Nạp CSDL lần đầu lên host (ZoCloud): host không cho chép tệp thẳng vào ổ dữ liệu, nên web có thêm cửa `/__nhap-csdl/` nhận tệp CSDL từng phần 6 MB, kiểm mã băm và độ toàn vẹn; lần khởi động sau web tự thay CSDL mới, bản cũ cất trong `nhap-csdl/`. Cửa chỉ mở khi có biến `NHAP_CSDL_MA` (≥ 24 ký tự); xoá biến và deploy lại là cửa đóng. Gửi từ máy trường: `node tools/nap-csdl-len-host.js <địa chỉ web> <mã nạp>`. Chạy trên máy trường không đổi gì.
+
+
+## 1.75.1 (10/12/2026)
+
+- Đặt lại mật khẩu admin trên host khi quên: đặt biến `DAT_LAI_MK_ADMIN` (≥ 8 ký tự) rồi deploy — mật khẩu admin thành giá trị đó, đăng nhập xong bắt đổi. Đổi xong phải xoá biến và deploy lại.

@@ -38,6 +38,15 @@ if (db.get("SELECT COUNT(*) n FROM nguoi_dung WHERE vai_tro = 'admin'").n === 0)
   fs.writeFileSync(f, `Tài khoản quản trị lần đầu\r\nTên đăng nhập: admin\r\nMật khẩu: ${mk}\r\n\r\nĐăng nhập xong hệ thống sẽ yêu cầu đổi mật khẩu. Đổi xong hãy XOÁ file này.\r\n`, 'utf8');
   console.log(`\n>>> Đã tạo tài khoản admin. Mật khẩu lần đầu nằm trong file: ${f}\n`);
 }
+// Quên mật khẩu admin trên host (1.75.1): đặt DAT_LAI_MK_ADMIN (>= 8 ký tự) rồi deploy -> mật khẩu admin thành giá trị đó,
+// đăng nhập xong bắt đổi. Đổi xong PHẢI xoá biến và deploy lại, nếu không mỗi lần khởi động sẽ đặt lại.
+{
+  const mkMoi = String(process.env.DAT_LAI_MK_ADMIN || '');
+  if (mkMoi.length >= 8) {
+    const r = db.run("UPDATE nguoi_dung SET mat_khau = ?, doi_mat_khau = 1, hoat_dong = 1 WHERE ten_dang_nhap = 'admin'", A.bamMatKhau(mkMoi));
+    console.log(`>>> Đã đặt lại mật khẩu admin theo biến DAT_LAI_MK_ADMIN (${r.changes} tài khoản). Nhớ xoá biến này rồi deploy lại.`);
+  }
+}
 if (moi) console.log('>>> Đã nạp 33 lớp, danh mục lỗi và tiêu chí GVCN theo QĐ 174/QĐ-THPT NT.');
 
 // HTTPS (mã hoá đường truyền) nếu có chứng chỉ; cổng HTTP cũ chỉ chuyển người dùng sang HTTPS.
