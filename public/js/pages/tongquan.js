@@ -13,7 +13,8 @@ export async function render(root) {
   if (!q.so_tuan) loiTat.push('Chưa có tuần học nào. ' + (vt === 'admin' ? 'Vào <a href="#/tuan">Quản lý tuần</a> để tạo cả năm học một lần.' : 'Nhờ quản trị viên tạo lịch tuần.'));
   if (q.so_khieu_nai_moi && vt !== 'gvcn') loiTat.push(`Có <b>${q.so_khieu_nai_moi}</b> phản hồi mới chờ xử lý → <a href="#/khieu-nai">xem ngay</a>`);
   if (t && !t.lop_truc && vt !== 'gvcn') loiTat.push(`Tuần ${t.so_tuan} chưa chọn lớp trực tuần → <a href="#/tuan">chọn lớp trực</a>`);
-  if (t && q.lop_chua_nhap_gio?.length && ['admin', 'bch'].includes(vt)) loiTat.push(`Tuần ${t.so_tuan}: <b>${q.lop_chua_nhap_gio.length}</b> lớp chưa nhập giờ học (${q.lop_chua_nhap_gio.slice(0, 8).join(', ')}${q.lop_chua_nhap_gio.length > 8 ? '…' : ''})`);
+  if (t && q.lop_chua_nhap_gio?.length && ['admin', 'bch'].includes(vt)) loiTat.push(`Tuần ${t.so_tuan}: <b>${q.lop_chua_nhap_gio.length}</b>${q.so_lop ? '/' + q.so_lop : ''} lớp chưa nhập giờ học (${q.lop_chua_nhap_gio.slice(0, 8).join(', ')}${q.lop_chua_nhap_gio.length > 8 ? '…' : ''})`);
+  if (t && q.lop_cho_duyet_gio?.length && ['admin', 'bch'].includes(vt)) loiTat.push(`Tuần ${t.so_tuan}: <b>${q.lop_cho_duyet_gio.length}</b> lớp đã gửi giờ học, đang chờ duyệt (${q.lop_cho_duyet_gio.slice(0, 8).join(', ')}${q.lop_cho_duyet_gio.length > 8 ? '…' : ''})`);
   if (t && !t.cong_bo && ['admin', 'bch'].includes(vt) && q.ghi_nhan_tuan) loiTat.push(`Tuần ${t.so_tuan} đã có ${q.ghi_nhan_tuan} dòng ghi nhận, chưa công bố cho học sinh`);
 
   root.innerHTML = `

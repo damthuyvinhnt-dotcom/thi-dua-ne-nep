@@ -95,7 +95,13 @@ function register(r) {
     if (tuanNay) {
       o.ghi_nhan_tuan = db.get('SELECT COUNT(*) n FROM ghi_nhan WHERE tuan_id = ? AND da_xoa = 0', tuanNay.id).n;
       const co = new Set(db.all('SELECT lop_id FROM hoc_tap_tuan WHERE tuan_id = ?', tuanNay.id).map((x) => x.lop_id));
-      o.lop_chua_nhap_gio = E.dsLop().filter((l) => !co.has(l.id)).map((l) => l.id);
+      // Lớp đã gửi báo cáo có giờ học, đang chờ duyệt cũng tính là ĐÃ NHẬP (11/12/2026: trước chỉ đếm lớp đã duyệt nên báo sai).
+      const choDuyet = new Set(db.all("SELECT lop_id FROM bao_cao_lop WHERE tuan_id = ? AND trang_thai IN ('cho_duyet','da_duyet') AND gio IS NOT NULL AND gio <> '' AND gio <> 'null'", tuanNay.id)
+        .map((x) => x.lop_id).filter((id) => !co.has(id)));
+      const dsLop = E.dsLop();
+      o.so_lop = dsLop.length;
+      o.lop_cho_duyet_gio = dsLop.filter((l) => choDuyet.has(l.id)).map((l) => l.id);
+      o.lop_chua_nhap_gio = dsLop.filter((l) => !co.has(l.id) && !choDuyet.has(l.id)).map((l) => l.id);
       if (user.vai_tro === 'gvcn') {
         o.lop_cua_toi = user.lop_id;
         const kq = E.tinhTuan(tuanNay.id); const x = kq.ds.find((d) => d.lop_id === user.lop_id);

@@ -332,3 +332,8 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.76.0 (10/12/2026)
 
 - Tự sao lưu khi chạy trên host (ZoCloud, biến `SAO_LUU_GON=1` đã có trong Dockerfile): mỗi ngày một **bản gọn** (tên có `-gon`, chỉ số liệu, bỏ các bảng ảnh, khoảng 2 MB, giữ 14 bản); mỗi tuần một **bản đầy đủ** có ảnh lúc 1–4 giờ sáng (tên có `-tuan`, giữ 1 bản, chỉ làm khi ổ còn đủ chỗ). Khôi phục bản gọn thay số liệu nhưng giữ nguyên ảnh đang có. Chạy trên máy trường không đổi gì.
+
+
+## 1.76.1 (11/12/2026)
+
+- Tổng quan → Việc cần làm: lớp đã gửi báo cáo có giờ học đang **chờ duyệt** được tính là đã nhập (trước chỉ đếm lớp đã duyệt nên tuần 14 báo 32/33 lớp chưa nhập dù 3 lớp đã gửi). Thêm dòng "x lớp đã gửi giờ học, đang chờ duyệt"; dòng "chưa nhập" ghi kèm tổng số lớp lấy từ danh sách lớp (thêm/bớt lớp tự đúng).
