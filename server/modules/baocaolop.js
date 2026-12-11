@@ -733,6 +733,46 @@ function register(r) {
     return { ok: true };
   });
 
+  /**
+   * CHUYỂN báo cáo lớp sang TUẦN KHÁC (chỉ quản trị viên) — 1.78.0, sếp yêu cầu 11/12/2026 (12A10 nhập nhầm tuần 14, đúng là tuần 10).
+   * Báo cáo đã duyệt: gỡ các dòng điểm đã ghi và trả bảng giờ học tuần cũ về như trước (như Hoàn tác duyệt), rồi chuyển sang tuần mới ở
+   * trạng thái CHỜ DUYỆT để duyệt lại. Ngày của từng dòng dời theo đúng thứ trong tuần mới. Ảnh sổ đi theo báo cáo.
+   * Tuần mới đã có báo cáo của lớp đó → không chuyển (tránh đè mất số liệu).
+   */
+  r.post('/api/bao-cao-lop/:id/chuyen-tuan', { roles: [] }, ({ user, params, body }) => {
+    const bc = db.get('SELECT * FROM bao_cao_lop WHERE id = ?', params.id);
+    if (!bc) throw new HttpError(404, 'Không tìm thấy báo cáo');
+    const cu = layTuan(bc.tuan_id); const moi = layTuan(Number(body.tuan_id));
+    if (!moi) throw new HttpError(400, 'Chọn tuần cần chuyển tới');
+    if (moi.id === cu.id) throw new HttpError(400, 'Báo cáo đang ở đúng tuần này rồi');
+    const da = layBc(moi.id, bc.lop_id);
+    if (da) throw new HttpError(400, `Tuần ${moi.so_tuan} lớp ${bc.lop_id} đã có báo cáo (${TRANG_THAI[da.trang_thai] || da.trang_thai}). Xoá hoặc chuyển báo cáo đó trước để không mất số liệu.`);
+    const lech = Math.round((new Date(moi.tu_ngay + 'T00:00:00') - new Date(cu.tu_ngay + 'T00:00:00')) / 86400000);
+    const doiNgay = (ng) => {
+      if (!ng) return ng;
+      const d = new Date(ng + 'T00:00:00'); d.setDate(d.getDate() + lech);
+      let n = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (n < moi.tu_ngay) n = moi.tu_ngay; if (n > moi.den_ngay) n = moi.den_ngay;
+      return n;
+    };
+    const dong = JSON.parse(bc.dong || '[]').map((d) => ({ ...d, ngay: doiNgay(d.ngay) }));
+    const soDong = db.get('SELECT COUNT(*) AS n FROM ghi_nhan WHERE bao_cao_id = ? AND da_xoa = 0', bc.id).n;
+    const daDuyet = bc.trang_thai === 'da_duyet';
+    db.tx(() => {
+      if (daDuyet) {
+        db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE bao_cao_id = ?', bc.id);
+        const g = bc.gio_cu && JSON.parse(bc.gio_cu);
+        if (g && g.khong_co) db.run('DELETE FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', bc.tuan_id, bc.lop_id);
+        else if (g) db.run('UPDATE hoc_tap_tuan SET tong_gio=?, gio_tot=?, gio_kha=?, gio_tb=?, gio_yeu=? WHERE tuan_id = ? AND lop_id = ?', g.tong_gio, g.gio_tot, g.gio_kha, g.gio_tb, g.gio_yeu, bc.tuan_id, bc.lop_id);
+      }
+      db.run(`UPDATE bao_cao_lop SET tuan_id = ?, dong = ?, trang_thai = ?, duyet_boi = NULL, duyet_luc = NULL, gio_cu = NULL,
+        kt_ket_qua = NULL, kt_ghi_chu = '', kt_boi = '', kt_luc = NULL, sua_luc = datetime('now','localtime') WHERE id = ?`,
+      moi.id, JSON.stringify(dong), daDuyet ? 'cho_duyet' : bc.trang_thai, bc.id);
+    });
+    ghiNhatKy(user, 'Chuyển báo cáo lớp sang tuần khác', `${bc.lop_id} · tuần ${cu.so_tuan} → tuần ${moi.so_tuan}`, `Trạng thái trước: ${bc.trang_thai}${daDuyet ? `; đã gỡ ${soDong} dòng điểm ở tuần ${cu.so_tuan}, chờ duyệt lại ở tuần ${moi.so_tuan}` : ''}; dời ngày ${lech} ngày`);
+    return { ok: true, tuan: moi.so_tuan, da_duyet_truoc: daDuyet, so_dong_go: soDong };
+  });
+
   /** Hoàn tác duyệt: xoá mềm các dòng đã ghi từ báo cáo, trả bảng giờ học về như trước, báo cáo về trạng thái chờ duyệt. */
   r.post('/api/bao-cao-lop/:id/hoan-tac', { roles: ['bch'] }, ({ user, params }) => {
     batNhiemVu(user, 'duyet', ['bch']);

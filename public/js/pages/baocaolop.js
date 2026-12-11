@@ -158,7 +158,7 @@ export async function render(root) {
             ${sua && !suaSD ? '<button class="btn bad" id="traLai">Trả lại cho cán sự</button><button class="btn ok" id="duyet">Duyệt & ghi điểm</button>' : ''}
             ${suaSD ? '<button class="btn ghost" id="huySD">Huỷ sửa</button><button class="btn ok" id="luuSD">Lưu chỉnh sửa & cập nhật điểm</button>' : ''}
             ${daDuyet && coQuyenSD && !suaSD ? '<button class="btn pri" id="suaSD" title="Chỉ BCH Đoàn trường và quản trị viên">✏️ Sửa sau duyệt</button>' : ''}
-            ${bch && daDuyet && !suaSD ? '<button class="btn sec" id="hoanTac">Hoàn tác duyệt</button>' : ''}${S.user.vai_tro === 'admin' && !suaSD ? '<button class="btn bad" id="xoaBc" title="Chỉ quản trị viên">🗑️ Xoá báo cáo này</button>' : ''}</div></div></div></div>`;
+            ${bch && daDuyet && !suaSD ? '<button class="btn sec" id="hoanTac">Hoàn tác duyệt</button>' : ''}${S.user.vai_tro === 'admin' && !suaSD ? '<button class="btn sec" id="chuyenTuan" title="Chỉ quản trị viên: báo cáo nhập nhầm tuần">📅 Chuyển sang tuần khác</button><button class="btn bad" id="xoaBc" title="Chỉ quản trị viên">🗑️ Xoá báo cáo này</button>' : ''}</div></div></div></div>`;
     ct.querySelector('#dongCt').addEventListener('click', () => { ct.innerHTML = ''; });
     ct.querySelectorAll('[data-kt]').forEach((b) => b.addEventListener('click', async () => {
       const kq = b.dataset.kt; const gc = ct.querySelector('#ktGc').value;
@@ -235,6 +235,18 @@ export async function render(root) {
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn bad" id="okTl">Trả lại</button></div>`, {
       onMo: (m, dong) => m.querySelector('#okTl').addEventListener('click', async (e) => {
         if (await lam(e.target, () => post(`/bao-cao-lop/${bc.id}/tra-lai`, { ly_do: m.querySelector('#ld').value }), 'Đã trả lại cho cán sự')) { dong(null); moChiTiet(bc.id); taiDs(); }
+      }),
+    }));
+    // 1.78.0: báo cáo nhập nhầm tuần (VD 12A10 nhập số liệu tuần 10 vào tuần 14) → chuyển sang đúng tuần, chờ duyệt lại
+    ct.querySelector('#chuyenTuan')?.addEventListener('click', () => hopThoai(`<h3 style="margin-top:0">Chuyển báo cáo lớp ${esc(bc.lop_id)} — đang ở tuần ${bc.tuan.so_tuan}</h3>
+      <p class="small">Dùng khi lớp <b>nhập nhầm tuần</b>. Máy chuyển cả số liệu, giờ học và ảnh sổ sang tuần được chọn; ngày của từng dòng dời theo đúng thứ trong tuần mới.
+      ${bc.trang_thai === 'da_duyet' ? `<b>Báo cáo này đã duyệt</b>: điểm đã ghi ở tuần ${bc.tuan.so_tuan} sẽ được gỡ, báo cáo về <b>chờ duyệt</b> ở tuần mới — sếp duyệt lại ở tuần đó.` : 'Trạng thái báo cáo giữ nguyên.'}
+      Tuần mới mà lớp đã có báo cáo thì máy không chuyển.</p>
+      <label for="tuanMoi">Chuyển sang tuần</label><select id="tuanMoi">${S.tuans.filter((t) => t.id !== bc.tuan.id).map((t) => `<option value="${t.id}">Tuần ${t.so_tuan} (${ngayVN(t.tu_ngay)} – ${ngayVN(t.den_ngay)})${t.khoa ? ' — đã khoá' : ''}</option>`).join('')}</select>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn" id="okCt">Chuyển</button></div>`, {
+      onMo: (m, dong) => m.querySelector('#okCt').addEventListener('click', async (e) => {
+        const r = await lam(e.target, () => post(`/bao-cao-lop/${bc.id}/chuyen-tuan`, { tuan_id: Number(m.querySelector('#tuanMoi').value) }));
+        if (r) { dong(null); toast(`Đã chuyển báo cáo lớp ${bc.lop_id} sang tuần ${r.tuan}${r.da_duyet_truoc ? ' — đang chờ duyệt lại ở tuần đó' : ''}`, 'ok'); ct.innerHTML = ''; taiDs(); }
       }),
     }));
     ct.querySelector('#xoaBc')?.addEventListener('click', async (e) => {

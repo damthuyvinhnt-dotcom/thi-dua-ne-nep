@@ -6,6 +6,7 @@
 //   4) Kiểm tra hợp lý: tổng số tiết không được nhỏ hơn Tốt + Khá + Đạt + CĐ, không lệch quá 10 — sai thì lấy tổng 4 loại và đánh dấu.
 // Ô máy chưa chắc được tô vàng để người nhập xem lại. Nếu đã bật "đọc ảnh tự động" (khoá API) thì ưu tiên kết quả đó.
 import { esc } from './ui.js';
+import { xoayMacDinh } from './xoay-anh.js';
 import { chuanBiAnh, layCongNhan } from './ocr-bang.js';
 import { taiMau, nhanDang } from './chu-so-viet-tay.js';
 
@@ -175,6 +176,58 @@ export function catRoNet(bmp, gW, kh) {
  * Đọc ảnh trang "Tổng hợp chung": trả về { cat: dataURL ô phóng to, gio: {tong_gio,…} | null, nghi: {khoá: true}, ghi_chu: [] }.
  * soTuan: số tuần đang nhập (để bỏ số tuần ở dòng "Tuần 1/29" khi không thấy dấu "/").
  */
+/** Xoay ảnh (blob) g độ theo chiều kim đồng hồ → blob mới (1.78.0). */
+async function xoayBlob(blob, g) {
+  if (!g) return blob;
+  const bmp = await createImageBitmap(blob);
+  const dung = g === 90 || g === 270;
+  const c = document.createElement('canvas'); c.width = dung ? bmp.height : bmp.width; c.height = dung ? bmp.width : bmp.height;
+  const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate((g * Math.PI) / 180); x.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  return new Promise((ok) => c.toBlob((b) => ok(b || blob), 'image/jpeg', 0.92));
+}
+
+const LOC_TH = /so (tiet|hoc sinh)|^[-–.\s]*(tiet|tet) xep/;
+/**
+ * Điểm "giống trang Tổng hợp chung" của ảnh ở một chiều (1.78.0, sếp yêu cầu 11/12/2026): đọc nhanh chữ in cả trang (ảnh thu nhỏ),
+ * đếm dòng "Số tiết xếp loại…", "Số tiết dạy…", cộng thêm nếu thấy chữ "Tổng hợp chung". Trang ngày (Thứ Hai…) gần như 0 điểm.
+ */
+async function diemTongHop(blob) {
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const w = await layCongNhan(null, 'vie');
+  await w.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '', preserve_interword_spaces: '1' });
+  try {
+    const { data } = await w.recognize(c);
+    const dong = (data.lines || []).filter((l) => LOC_TH.test(boDau(l.text))).length;
+    return dong + (/tong hop chung/.test(boDau(data.text)) ? 2 : 0);
+  } finally { await w.setParameters({ tessedit_pageseg_mode: '6' }); }
+}
+
+/**
+ * Tìm trong các ảnh của tuần trang có ô "Tổng hợp chung" và chiều đúng của nó (ảnh chụp xoay ngang / ngược) — 1.78.0.
+ * dsAnh: [{id, loai}] (loai 'tong_hop' do máy chủ nhận ra thì xét trước, 'so' = trang ngày xét sau cùng); layBlob(id) → blob.
+ * → { id, xoay, diem } hoặc null. baoTienDo(chuỗi) để hiện cho người nhập biết máy đang làm gì.
+ */
+const NHO_DIEM = new Map();
+export async function timTongHop(dsAnh, layBlob, baoTienDo) {
+  const thuTu = [...dsAnh].sort((a, b) => (a.loai === 'tong_hop' ? -1 : a.loai === 'so' ? 1 : 0) - (b.loai === 'tong_hop' ? -1 : b.loai === 'so' ? 1 : 0));
+  let tot = null;
+  for (const [i, a] of thuTu.entries()) {
+    const blob = await layBlob(a.id);
+    for (const g of [0, 90, 270, 180]) {
+      baoTienDo?.(`Máy đang tìm trang “Tổng hợp chung” trong các ảnh: ảnh ${dsAnh.findIndex((x) => x.id === a.id) + 1} (${i + 1}/${thuTu.length})${g ? `, thử xoay ${g}°` : ''}…`);
+      const k = `${a.id}|${g}`;
+      if (!NHO_DIEM.has(k)) NHO_DIEM.set(k, await diemTongHop(await xoayBlob(blob, g)).catch(() => 0));
+      const d = NHO_DIEM.get(k);
+      if (!tot || d > tot.diem) tot = { id: a.id, xoay: g, diem: d };
+      if (d >= 3) return tot; // thấy rõ: dừng ngay
+    }
+  }
+  return tot && tot.diem >= 1 ? tot : null;
+}
+
 export async function docTongHop(blob, soTuan) {
   const g = await chuanBiAnh(blob);
   const kq = { cat: '', gio: null, nghi: {}, ghi_chu: [] };
@@ -214,8 +267,11 @@ export function ganDocGio(el, ch) {
     <select data-chonanh class="sm" style="max-width:220px" aria-label="Chọn ảnh có ô Tổng hợp chung"></select>
     <span class="muted small">Máy chỉ <b>cắt và phóng to</b> ô <b>Tổng hợp chung</b> (ảnh có số tiết Tốt, Khá, Đạt, CĐ) để em nhìn và <b>tự gõ số</b> vào các ô bên dưới.</span></div><div data-kq style="margin-top:8px"></div>`;
   const sel = el.querySelector('[data-chonanh]'); const kq = el.querySelector('[data-kq]'); const nut = el.querySelector('[data-docgio]');
+  let timDuoc = null; // { id, xoay } trang Tổng hợp chung máy tìm thấy (1.78.0)
+  let chonTay = false; // người nhập tự chọn ảnh ở ô chọn → không tự tìm nữa
+  const layBlob = (id) => fetch(ch.urlAnh(id)).then((r) => { if (!r.ok) throw new Error('Không mở được ảnh'); return r.blob(); });
   const veChon = () => {
-    const ds = ch.dsAnh(); const md = ch.anhMacDinh();
+    const ds = ch.dsAnh(); const md = (timDuoc && ds.some((a) => a.id === timDuoc.id)) ? timDuoc.id : ch.anhMacDinh();
     sel.innerHTML = ds.map((a, i) => `<option value="${a.id}" ${a.id === md ? 'selected' : ''}>Ảnh ${i + 1}${a.ten ? ' · ' + esc(a.ten) : ''}${a.id === md ? ' (tổng hợp)' : ''}</option>`).join('');
     nut.disabled = !ds.length; sel.disabled = !ds.length;
     if (!ds.length) kq.innerHTML = '<div class="muted small">Tải ảnh sổ đầu bài ở mục 1 trước.</div>';
@@ -224,14 +280,28 @@ export function ganDocGio(el, ch) {
     id = Number(id || sel.value); if (!id) return;
     nut.disabled = true; kq.innerHTML = '<div class="muted small">Máy đang cắt ô “Tổng hợp chung” trong ảnh (khoảng 5–15 giây)…</div>';
     try {
-      const blob = await fetch(ch.urlAnh(id)).then((r) => { if (!r.ok) throw new Error('Không mở được ảnh'); return r.blob(); });
+      // 1.78.0: ảnh chưa chắc là trang Tổng hợp (máy chủ chưa nhận ra) và người nhập chưa tự chọn → máy dò mọi ảnh, mọi chiều để tìm đúng trang
+      let xoay = 0; let tim = '';
+      const ds = ch.dsAnh(); const a = ds.find((x) => x.id === id);
+      if (timDuoc && timDuoc.id === id) xoay = timDuoc.xoay;
+      else if (!chonTay && a?.loai !== 'tong_hop' && ds.length) {
+        const t = await timTongHop(ds, layBlob, (m) => { kq.innerHTML = `<div class="muted small">${esc(m)}</div>`; });
+        if (t) {
+          timDuoc = t; id = t.id; xoay = t.xoay; veChon(); sel.value = String(id);
+          tim = `Máy đã tìm thấy trang Tổng hợp chung ở <b>ảnh ${ds.findIndex((x) => x.id === id) + 1}</b>${xoay ? ` (ảnh chụp lệch, máy đã xoay ${xoay}°)` : ''}. `;
+          if (xoay) xoayMacDinh(id, xoay);
+        } else tim = 'Máy chưa nhận ra ảnh nào có chữ “Tổng hợp chung / Số tiết xếp loại” — đang cắt tạm ảnh đã chọn; sai thì em chọn đúng ảnh ở ô bên cạnh. ';
+      }
+      const blob = await xoayBlob(await layBlob(id), xoay);
       const may = await docTongHop(blob, ch.soTuan?.());
+      if (tim) may.ghi_chu.unshift(tim.replace(/<[^>]+>/g, ''));
       const hinh = `<div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"><img src="${may.cat}" alt="Ô Tổng hợp chung trong sổ đầu bài" data-xoay-khoa="th${id}" data-phongto style="width:100%;min-width:320px;max-width:620px;display:block;cursor:zoom-in"></div>`;
       kq.innerHTML = `<div class="note ${may.ghi_chu.length ? 'warn' : 'ok'} small">Em nhìn ô phóng to dưới đây (bấm vào ảnh để xem cả màn hình), <b>gõ số</b> vào các ô giờ học rồi bấm <b>💾 Lưu mục 3</b>.${may.ghi_chu.map((x) => `<div>⚠ ${esc(x)}</div>`).join('')}</div>` + hinh;
     } catch (e) { kq.innerHTML = `<div class="note bad small">${esc(e.message)}</div>`; }
     nut.disabled = false;
   };
   nut.addEventListener('click', () => chay());
+  sel.addEventListener('change', () => { chonTay = true; chay(); }); // tự chọn ảnh khác: cắt ngay ảnh đó (vẫn tự xoay nếu máy đã biết chiều)
   veChon();
   return { chay: (id) => { veChon(); if (id) sel.value = String(id); return chay(id); }, lamMoi: veChon };
 }
