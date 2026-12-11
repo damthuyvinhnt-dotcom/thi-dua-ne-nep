@@ -9,6 +9,7 @@ import { bangTich, chiaDong, COT_TICH } from '../bang-tich.js';
 import { napNguoiDung, S } from '../app.js';
 import { ganDocGio } from '../doc-gio-hoc.js';
 import { ganAnhTheoNgay } from '../doc-so-dau-bai.js';
+import { nutXoay, ganXoay } from '../xoay-anh.js';
 
 const TT = { nhap: ['Đang soạn, chưa gửi', 'gray'], cho_duyet: ['Đã gửi, chờ lớp trực tuần duyệt', 'warn'], tra_lai: ['Lớp trực tuần trả lại, em sửa và gửi lại', 'bad'], da_duyet: ['Lớp trực tuần đã duyệt', 'ok'] };
 const KHOA = 'canSuPhien';
@@ -142,7 +143,7 @@ export async function render(root) {
     const loaiAnh = { ...(bc?.anh_loai || {}) }; // máy nhận ra ảnh là trang ngày ('so') hay Tổng hợp ('tong_hop') theo nội dung (1.33.0)
     const veAnh = () => {
       than.querySelector('#dsAnh').innerHTML = anh.length ? anh.map((id) => `<div style="text-align:center"><img src="/api/bao-cao-lop/anh/${id}?t=${P.t}" alt="Ảnh sổ đầu bài" data-xem="${id}" style="width:150px;height:150px;object-fit:cover;border:1px solid var(--line);border-radius:10px;cursor:zoom-in">${khoa ? '' : `<div><button class="btn sm ghost" data-xoa="${id}">Xoá ảnh</button></div>`}</div>`).join('') : '<p class="muted small">Chưa có ảnh nào.</p>';
-      than.querySelectorAll('[data-xem]').forEach((i) => i.addEventListener('click', () => hopThoai(`<div style="overflow:auto;max-height:80vh"><img src="/api/bao-cao-lop/anh/${i.dataset.xem}?t=${P.t}" alt="Ảnh sổ đầu bài" style="max-width:none;width:1100px"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost sm" data-dong="no">Đóng</button></div>`, { rong: true })));
+      than.querySelectorAll('[data-xem]').forEach((i) => i.addEventListener('click', () => hopThoai(`${nutXoay(i.dataset.xem)}<div style="overflow:auto;max-height:80vh"><img src="/api/bao-cao-lop/anh/${i.dataset.xem}?t=${P.t}" data-anh-id="${i.dataset.xem}" alt="Ảnh sổ đầu bài" style="max-width:none;width:1100px"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost sm" data-dong="no">Đóng</button></div>`, { rong: true, onMo: (m) => ganXoay(m) })));
       than.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => {
         if (!(await xacNhan('Xoá ảnh này?', 'Xoá'))) return;
         if (await lam(b, () => goi(`/can-su/anh/${b.dataset.xoa}`, 'DELETE', {}), 'Đã xoá ảnh')) { anh.splice(anh.indexOf(Number(b.dataset.xoa)), 1); veAnh(); docGio?.lamMoi(); anhNgay?.lamMoi(); taiDaNhap(); }

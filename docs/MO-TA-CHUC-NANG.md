@@ -337,3 +337,8 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.76.1 (11/12/2026)
 
 - Tổng quan → Việc cần làm: lớp đã gửi báo cáo có giờ học đang **chờ duyệt** được tính là đã nhập (trước chỉ đếm lớp đã duyệt nên tuần 14 báo 32/33 lớp chưa nhập dù 3 lớp đã gửi). Thêm dòng "x lớp đã gửi giờ học, đang chờ duyệt"; dòng "chưa nhập" ghi kèm tổng số lớp lấy từ danh sách lớp (thêm/bớt lớp tự đúng).
+
+
+## 1.77.0 (11/12/2026)
+
+- Xoay ảnh sổ đầu bài: nút ⟲ Xoay trái / ⟳ Xoay phải trên từng ảnh ở Duyệt số liệu các lớp (ảnh bên cạnh và khung phóng to) và khung phóng to ở trang cán sự. Xoay trên trình duyệt (canvas), nhớ góc theo từng ảnh trong localStorage của máy đang dùng; không sửa ảnh gốc trên máy chủ. Tệp mới `public/js/xoay-anh.js`.

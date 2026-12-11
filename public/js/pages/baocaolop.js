@@ -9,11 +9,12 @@ import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH, cotNeNepTru, cotViecTot } from '../bang-tich.js';
 import { ganDocGio } from '../doc-gio-hoc.js';
 import { ganAnhTheoNgay } from '../doc-so-dau-bai.js';
+import { nutXoay, ganXoay } from '../xoay-anh.js';
 
 const TT = { nhap: ['Đang soạn', 'gray'], cho_duyet: ['Chờ duyệt', 'warn'], tra_lai: ['Đã trả lại', 'bad'], da_duyet: ['Đã duyệt', 'ok'] };
 const chonTuanMacDinh = (ds) => { const h = homNay(); return (ds.find((t) => t.tu_ngay <= h && h <= t.den_ngay) || ds.filter((t) => t.tu_ngay <= h).at(-1) || ds[0])?.id; };
 const loiTuNhap = () => S.loi.filter((l) => l.hoat_dong && l.kieu !== 'tu_dong' && l.kieu !== 'gio' && l.don_vi !== 'nv' && !l.chi_truc);
-const xemAnh = (id) => hopThoai(`<div style="overflow:auto;max-height:80vh"><img src="/api/bao-cao-lop/anh/${id}${qT()}" alt="Ảnh sổ của lớp" style="max-width:none;width:1100px"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><a class="btn sec sm" href="/api/bao-cao-lop/anh/${id}${qT()}" target="_blank" rel="noopener">Mở ảnh gốc ở tab mới</a><button class="btn ghost sm" data-dong="no">Đóng</button></div>`, { rong: true });
+const xemAnh = (id) => hopThoai(`${nutXoay(id)}<div style="overflow:auto;max-height:80vh"><img src="/api/bao-cao-lop/anh/${id}${qT()}" data-anh-id="${id}" alt="Ảnh sổ của lớp" style="max-width:none;width:1100px"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><a class="btn sec sm" href="/api/bao-cao-lop/anh/${id}${qT()}" target="_blank" rel="noopener">Mở ảnh gốc ở tab mới</a><button class="btn ghost sm" data-dong="no">Đóng</button></div>`, { rong: true, onMo: (m) => ganXoay(m) });
 
 const moNhapTuan = (con) => { try { sessionStorage.setItem('nhapTuanMo', con); } catch { /* bỏ qua */ } if (location.hash === '#/nhap-tuan') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/nhap-tuan'; };
 export async function render(root) {
@@ -140,7 +141,7 @@ export async function render(root) {
         <label for="ktGc">Ghi chú (bắt buộc khi có sai sót)</label><textarea id="ktGc" maxlength="300" placeholder="VD: Ngày 05/11 sổ ghi 2 bạn bỏ giờ (STT 4, 12) nhưng lớp nhập 1.">${esc(bc.kt_ghi_chu || '')}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:8px">${bc.kt_ket_qua ? '<button class="btn ghost sm" data-kt="">Bỏ kết quả</button>' : ''}<button class="btn bad" data-kt="sai">⚠ Có sai sót</button><button class="btn ok" data-kt="dung">✓ Khớp với ảnh</button></div></div>` : ''}
       <div class="grid" style="align-items:start;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-        <div style="position:sticky;top:8px;max-height:92vh;overflow:auto"><h3>Ảnh sổ của lớp (${bc.anh.length})</h3>${bc.anh.length ? bc.anh.map((a) => `<img src="/api/bao-cao-lop/anh/${a}${qT()}" alt="Ảnh sổ của lớp" data-xem="${a}" style="width:100%;border:1px solid var(--line);border-radius:10px;cursor:zoom-in;margin-bottom:8px">`).join('') + '<div class="hint">Bấm vào ảnh để phóng to và đối chiếu từng dòng.</div>' : '<div class="note warn small">Báo cáo chưa có ảnh.</div>'}</div>
+        <div style="position:sticky;top:8px;max-height:92vh;overflow:auto"><h3>Ảnh sổ của lớp (${bc.anh.length})</h3>${bc.anh.length ? bc.anh.map((a) => `${nutXoay(a)}<img src="/api/bao-cao-lop/anh/${a}${qT()}" alt="Ảnh sổ của lớp" data-xem="${a}" data-anh-id="${a}" style="width:100%;border:1px solid var(--line);border-radius:10px;cursor:zoom-in;margin-bottom:8px">`).join('') + '<div class="hint">Bấm vào ảnh để phóng to và đối chiếu từng dòng. Ảnh bị ngang/ngược thì bấm <b>⟲ Xoay trái</b> / <b>⟳ Xoay phải</b> (máy nhớ chiều đã xoay).</div>' : '<div class="note warn small">Báo cáo chưa có ảnh.</div>'}</div>
         <div>${h3('2a', 'Học tập — bảng tích theo ngày')}${sua ? '<div class="hint" style="margin:6px 0">Đối chiếu từng ngày với ảnh sổ; bấm ô để sửa nếu cán sự tích nhầm. Tab <b>Tổng cả tuần</b> để xem gộp. Sửa xong mục nào bấm <b>💾 Lưu mục</b> (chưa duyệt, chưa tính điểm).</div>' : ''}<div id="bt"></div>
           <div ${coNnCu ? '' : 'hidden'}>${coNnCu ? '<div class="note warn small" style="margin-top:12px">Báo cáo này có số liệu <b>nề nếp nhập theo cách cũ</b> (trước 07/11/2026). Từ nay nề nếp do lớp trực tuần nhập.</div>' : ''}
           ${h3('2b', 'Lỗi nề nếp (theo học sinh)')}<div id="bn"></div>
@@ -165,6 +166,7 @@ export async function render(root) {
       if (await lam(b, () => post(`/bao-cao-lop/${bc.id}/kiem-tra`, { ket_qua: kq, ghi_chu: gc }), kq === 'dung' ? `Đã kiểm tra lớp ${bc.lop_id}: khớp` : kq === 'sai' ? `Đã báo sai sót cho lớp ${bc.lop_id}` : 'Đã bỏ kết quả kiểm tra') !== undefined) { moChiTiet(bc.id); taiDs(); }
     }));
     ct.querySelectorAll('[data-xem]').forEach((i) => i.addEventListener('click', () => xemAnh(i.dataset.xem)));
+    ganXoay(ct);
     const gio = oGio(ct.querySelector('#gio'), bc.gio || {}, { khoa: !sua });
     const docGio = sua && bc.anh.length ? ganDocGio(ct.querySelector('#docGio'), {
       dsAnh: () => bc.anh.map((id) => ({ id, ten: '', loai: bc.anh_loai?.[id] || '' })), anhMacDinh: () => bc.anh_tong_hop,
