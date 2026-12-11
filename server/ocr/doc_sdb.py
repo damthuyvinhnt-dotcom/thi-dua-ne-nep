@@ -42,7 +42,34 @@ def mo_hinh():
     return _mo_hinh
 
 
+# 1.78.0: BẢN NHẸ cho máy chủ đám mây (ZoCloud): không có mô hình VietOCR (nặng, cần torch) → chỉ CẮT ảnh theo ngày, phân loại trang;
+# chữ in "Thứ Hai…", tiêu đề cột đọc bằng tesseract (tiếng Việt). Không có tesseract thì đoán thứ theo thứ tự ảnh như trước.
+NHE = os.environ.get('OCR_NHE') == '1' or not os.path.exists(os.path.join(GOC, 'vgg_transformer.pth'))
+
+
+def doc_chu_in(anh_bgr):
+    """Đọc một dòng chữ IN bằng tesseract → (chữ, độ tin). Lỗi / thiếu tesseract → ('', 0)."""
+    import subprocess
+    if anh_bgr is None or not anh_bgr.size:
+        return '', 0.0
+    g = cv2.cvtColor(anh_bgr, cv2.COLOR_BGR2GRAY)
+    if g.shape[0] < 48:  # chữ nhỏ: phóng lên cho tesseract đọc chắc hơn
+        tl = 48 / g.shape[0]
+        g = cv2.resize(g, (max(1, int(g.shape[1] * tl)), 48), interpolation=cv2.INTER_CUBIC)
+    g = cv2.copyMakeBorder(g, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+    ok, buf = cv2.imencode('.png', g)
+    if not ok:
+        return '', 0.0
+    try:
+        r = subprocess.run(['tesseract', 'stdin', 'stdout', '-l', 'vie', '--psm', '7'], input=buf.tobytes(), capture_output=True, timeout=30)
+        return r.stdout.decode('utf-8', 'ignore').strip(), 0.9
+    except Exception:  # noqa: BLE001
+        return '', 0.0
+
+
 def doc_chu(anh_bgr):
+    if NHE:
+        return doc_chu_in(anh_bgr)
     from PIL import Image
     im = Image.fromarray(cv2.cvtColor(anh_bgr, cv2.COLOR_BGR2RGB))
     t, p = mo_hinh().predict(im, return_prob=True)
@@ -944,6 +971,28 @@ def phan_loai(im):
     return 'tong_hop'
 
 
+XOAY = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
+def chon_chieu(im):
+    """1.78.0 (sếp yêu cầu 11/12/2026, lớp 12A11): ảnh trang sổ chụp XOAY NGANG hoặc NGƯỢC thì không thấy cột, không cắt được theo ngày.
+    Thử ảnh gốc trước; chưa đọc được chữ in "Thứ …" thì thử xoay 90°, 270°, 180° — chỉ nhận chiều mới khi ĐỌC ĐƯỢC chữ "Thứ …" ở chiều đó
+    (tránh xoay nhầm trang Tổng hợp chung). → (góc xoay theo chiều kim đồng hồ, ảnh đã xoay)."""
+    def doc_duoc(a):
+        try:
+            bc = bo_cuc(a)
+        except ValueError:
+            return False
+        return any(doc_thu(a, t, d, bc['vbang'], bc['vthu']) for t, d in bc['ngay'][:3])
+    if doc_duoc(im):
+        return 0, im
+    for g in (90, 270, 180):
+        a = cv2.rotate(im, XOAY[g])
+        if doc_duoc(a):
+            return g, a
+    return 0, im
+
+
 def cat_ngay(duong_dan, thu_dau=None):
     """Cắt phần cột 5 "Tên học sinh nghỉ" + cột 6 "Kiểm tra, đánh giá" của TỪNG NGÀY trong trang (không đọc chữ viết tay) —
     để bảng tích mục 2 hiện đúng ảnh của ngày đang xem (sếp yêu cầu 07/11/2026, bản 1.29.0).
@@ -951,9 +1000,10 @@ def cat_ngay(duong_dan, thu_dau=None):
     im = cv2.imread(duong_dan)
     if im is None:
         raise ValueError('Không mở được ảnh')
+    goc, im = chon_chieu(im)
     loai = phan_loai(im)
     if loai != 'so':  # trang Tổng hợp chung: không có ngày để cắt (1.33.0)
-        return {'ngay': [], 'loai': loai}
+        return {'ngay': [], 'loai': loai, 'xoay': 0}
     bc = bo_cuc(im)
     H, W = im.shape[:2]
     ra = []
@@ -966,7 +1016,7 @@ def cat_ngay(duong_dan, thu_dau=None):
     for i, n in enumerate(ra):
         if not n['thu']:
             n['thu'] = (ra[biet[0]]['thu'] + i - biet[0]) if biet else (thu_dau or 2) + i
-    return {'ngay': [n for n in ra if 2 <= n['thu'] <= 7 and n['anh']], 'loai': 'so'}
+    return {'ngay': [n for n in ra if 2 <= n['thu'] <= 7 and n['anh']], 'loai': 'so', 'xoay': goc}
 
 
 def main():
@@ -975,7 +1025,8 @@ def main():
         print(json.dumps(doc_anh(sys.argv[2], sys.argv[3].split(',') if len(sys.argv) > 3 else []), ensure_ascii=False, indent=1))
         return
     sys.stdin.reconfigure(encoding='utf-8')
-    mo_hinh()
+    if not NHE:
+        mo_hinh()
     print(json.dumps({'san_sang': True}), flush=True)
     for dong in sys.stdin:
         try:
@@ -985,7 +1036,7 @@ def main():
         try:
             if yc.get('kieu') == 'loai':
                 im_ = cv2.imread(yc['anh'])
-                kq = {'loai': phan_loai(im_) if im_ is not None else ''}
+                kq = {'loai': phan_loai(chon_chieu(im_)[1]) if im_ is not None else ''}
             else:
                 kq = cat_ngay(yc['anh'], yc.get('thu_dau')) if yc.get('kieu') == 'cat' else doc_anh(yc['anh'], yc.get('ten') or [], yc.get('thu_dau'))
             print(json.dumps({'id': yc.get('id'), 'ok': True, **kq}, ensure_ascii=False), flush=True)

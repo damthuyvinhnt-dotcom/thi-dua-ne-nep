@@ -154,13 +154,13 @@ async function docSdbTuAnh(anhId, lopId, nguoi) {
 /** Ảnh cắt cột 5–6 của từng ngày (1.29.0) — giữ trong bộ nhớ theo id ảnh (ảnh không đổi nội dung). */
 const CAT_NHO = new Map();
 async function catSdbTuAnh(a) {
-  if (!MAY.coSan()) return { bat: false };
+  if (!MAY.coSanCat()) return { bat: false }; // 1.78.0: bản nhẹ trên host vẫn cắt được
   if (CAT_NHO.has(a.id)) return CAT_NHO.get(a.id);
   const cac = db.all('SELECT id FROM anh_bao_cao WHERE bao_cao_id = (SELECT bao_cao_id FROM anh_bao_cao WHERE id = ?) AND da_xoa = 0 ORDER BY id', a.id).map((x) => x.id);
   let r;
   try { r = await MAY.catNgay(Buffer.from(a.du_lieu), cac.indexOf(a.id) === 1 ? 5 : 2); }
   catch (e) { throw new HttpError(422, 'Ảnh này không cắt được theo ngày (có thể là trang Tổng hợp hoặc chụp chưa đủ trang): ' + e.message); }
-  const kq = { bat: true, anh_id: a.id, loai: r.loai || '', ngay: (r.ngay || []).filter((n) => Number.isInteger(n.thu) && typeof n.anh === 'string' && n.anh.startsWith('data:image/jpeg;base64,') && n.anh.length < 600000).map((n) => ({ thu: n.thu, anh: n.anh, chac: n.chac !== false })) };
+  const kq = { bat: true, anh_id: a.id, loai: r.loai || '', xoay: [90, 180, 270].includes(r.xoay) ? r.xoay : 0, ngay: (r.ngay || []).filter((n) => Number.isInteger(n.thu) && typeof n.anh === 'string' && n.anh.startsWith('data:image/jpeg;base64,') && n.anh.length < 600000).map((n) => ({ thu: n.thu, anh: n.anh, chac: n.chac !== false })) };
   if (r.loai) db.run('UPDATE anh_bao_cao SET loai = ? WHERE id = ?', r.loai, a.id);
   if (CAT_NHO.size > 300) CAT_NHO.delete(CAT_NHO.keys().next().value);
   CAT_NHO.set(a.id, kq);
@@ -426,7 +426,7 @@ function register(r) {
     const id = Number(db.run('INSERT INTO anh_bao_cao (bao_cao_id, mime, du_lieu, ten) VALUES (?,?,?,?)', bc.id, mime, buf, '').lastInsertRowid);
     ghiNhatKy(cs.nguoi, 'Cán sự tải ảnh báo cáo', `Tuần ${tuan.so_tuan} · ${cs.lop_id}`, `#${id}`);
     let loai = '';
-    if (MAY.coSan()) { try { loai = (await MAY.phanLoai(buf)).loai || ''; if (loai) db.run('UPDATE anh_bao_cao SET loai = ? WHERE id = ?', loai, id); } catch { /* máy chưa nhận ra: để trống, nhận lúc cắt ngày */ } }
+    if (MAY.coSanCat()) { try { loai = (await MAY.phanLoai(buf)).loai || ''; if (loai) db.run('UPDATE anh_bao_cao SET loai = ? WHERE id = ?', loai, id); } catch { /* máy chưa nhận ra: để trống, nhận lúc cắt ngày */ } }
     return { id, loai };
   });
 

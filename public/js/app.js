@@ -1,6 +1,7 @@
 // Khung ứng dụng: trạng thái dùng chung, bộ định tuyến theo "#/", menu theo vai trò.
 import { get, post } from './api.js';
 import { esc, toast, VAI_TRO } from './ui.js';
+import { tuDongXoay } from './xoay-anh.js';
 
 // Mã bản do máy chủ ghi vào thẻ <meta name="ban-dung">: đổi mỗi khi có tệp giao diện/máy chủ được cập nhật. Dùng để tự tải lại trang khi có bản mới.
 // KHÔNG gắn mã bản vào địa chỉ app.js: các trang con nhập '../app.js' (không có ?v=), hai địa chỉ khác nhau thành hai bản app.js chạy song song, mọi tab trắng trang.
@@ -213,6 +214,7 @@ function ganMat(goc) {
   });
 }
 ganMat(document);
+tuDongXoay(); // 1.78.0: mọi ảnh trên web có nút ⟲ ⟳ xoay ảnh
 new MutationObserver((ds) => { for (const d of ds) d.addedNodes.forEach((n) => n.nodeType === 1 && ganMat(n.matches?.('input') ? n.parentNode || n : n)); })
   .observe(document.body, { childList: true, subtree: true });
 

@@ -8,7 +8,9 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const GOC = process.env.OCR_GOC || 'D:\\THI-DUA-NAM-TRUC-OCR';
-const PY = process.env.OCR_PYTHON || path.join(GOC, 'venv', 'Scripts', 'python.exe');
+// 1.78.0: trên máy chủ đám mây (Linux, Dockerfile) dùng /opt/ocr/bin/python — bản NHẸ chỉ cắt ảnh theo ngày, không đọc chữ viết tay
+const PY = process.env.OCR_PYTHON || (process.platform === 'win32' ? path.join(GOC, 'venv', 'Scripts', 'python.exe') : '/opt/ocr/bin/python');
+const coMoHinh = () => fs.existsSync(path.join(GOC, 'vgg_transformer.pth')) && fs.existsSync(path.join(GOC, 'config', 'vgg-transformer.yml'));
 const SCRIPT = path.join(__dirname, 'doc_sdb.py');
 
 let tt = null; // { proc, cho: Map(id → {ok, no, hen}), san: Promise }
@@ -16,12 +18,14 @@ let dem = 0;
 
 /** Máy có bộ đọc chưa (đủ Python, mô hình, cấu hình). */
 function coSan() {
-  return fs.existsSync(PY) && fs.existsSync(path.join(GOC, 'vgg_transformer.pth')) && fs.existsSync(path.join(GOC, 'config', 'vgg-transformer.yml'));
+  return fs.existsSync(PY) && coMoHinh();
 }
+/** Máy cắt được ảnh theo ngày, phân loại trang (chỉ cần Python + OpenCV; bản nhẹ không cần mô hình đọc chữ viết tay) — 1.78.0. */
+function coSanCat() { return fs.existsSync(PY); }
 
 function khoiDong() {
   if (tt) return tt;
-  const proc = spawn(PY, [SCRIPT], { env: { ...process.env, OCR_GOC: GOC, PYTHONIOENCODING: 'utf-8' }, windowsHide: true });
+  const proc = spawn(PY, [SCRIPT], { env: { ...process.env, OCR_GOC: GOC, PYTHONIOENCODING: 'utf-8', ...(coMoHinh() ? {} : { OCR_NHE: '1' }) }, windowsHide: true });
   const cho = new Map(); let dem_ = '';
   let sanOk; let sanNo;
   const san = new Promise((ok, no) => { sanOk = ok; sanNo = no; });
@@ -58,7 +62,7 @@ function khoiDong() {
  * → { ngay: [{thu, muc: [...]}], dong: [...] }
  */
 async function docTrang(buf, ten, thuDau, kieu) {
-  if (!coSan()) throw new Error('Máy chủ chưa cài bộ đọc sổ đầu bài');
+  if (!(kieu === 'cat' || kieu === 'loai' ? coSanCat() : coSan())) throw new Error('Máy chủ chưa cài bộ đọc sổ đầu bài');
   const t = khoiDong();
   await t.san;
   const tep = path.join(os.tmpdir(), `sdb-${process.pid}-${Date.now()}-${++dem}.jpg`);
@@ -83,4 +87,4 @@ const phanLoai = (buf) => docTrang(buf, [], null, 'loai');
 function tat() { if (tt) { try { tt.proc.kill(); } catch { /* đã dừng */ } tt = null; } }
 process.on('exit', tat);
 
-module.exports = { coSan, docTrang, catNgay, phanLoai, tat };
+module.exports = { coSan, coSanCat, docTrang, catNgay, phanLoai, tat };

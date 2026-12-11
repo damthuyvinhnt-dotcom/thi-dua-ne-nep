@@ -8,6 +8,7 @@
 //   Bỏ giờ, phê bình (ghi tên PB), điện thoại, thiếu sách vở, thái độ sai trong KT → cột cùng tên.
 //   Vắng có phép / không phép: KHÔNG tích (nghỉ học do lớp trực tuần ghi ở nề nếp), chỉ liệt kê để đối chiếu.
 import { esc } from './ui.js';
+import { xoayMacDinh } from './xoay-anh.js';
 
 const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 const nfc = (s) => String(s || '').normalize('NFC').toLowerCase().trim();
@@ -248,6 +249,7 @@ export function ganAnhTheoNgay(ch) {
         const r = await ch.goiCat(id); if (toi !== luot) return;
         if (!r.bat) { chuaBat = true; break; }
         if (r.loai) ch.baoLoai?.(id, r.loai);
+        if (r.xoay) xoayMacDinh(id, r.xoay); // 1.78.0: máy nhận ra ảnh chụp xoay ngang/ngược → ảnh lớn ở mục 1 cũng tự hiện đúng chiều
         trang.push({ so: ds.findIndex((a) => a.id === id) + 1, ngay: r.ngay || [] });
         dungThu();
       } catch (e) { loi.push(`Ảnh ${ds.findIndex((a) => a.id === id) + 1}: ${e.message}`); }

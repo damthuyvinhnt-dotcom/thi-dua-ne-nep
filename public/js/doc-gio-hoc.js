@@ -226,7 +226,7 @@ export function ganDocGio(el, ch) {
     try {
       const blob = await fetch(ch.urlAnh(id)).then((r) => { if (!r.ok) throw new Error('Không mở được ảnh'); return r.blob(); });
       const may = await docTongHop(blob, ch.soTuan?.());
-      const hinh = `<div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"><img src="${may.cat}" alt="Ô Tổng hợp chung trong sổ đầu bài" data-phongto style="width:100%;min-width:320px;max-width:620px;display:block;cursor:zoom-in"></div>`;
+      const hinh = `<div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff"><img src="${may.cat}" alt="Ô Tổng hợp chung trong sổ đầu bài" data-xoay-khoa="th${id}" data-phongto style="width:100%;min-width:320px;max-width:620px;display:block;cursor:zoom-in"></div>`;
       kq.innerHTML = `<div class="note ${may.ghi_chu.length ? 'warn' : 'ok'} small">Em nhìn ô phóng to dưới đây (bấm vào ảnh để xem cả màn hình), <b>gõ số</b> vào các ô giờ học rồi bấm <b>💾 Lưu mục 3</b>.${may.ghi_chu.map((x) => `<div>⚠ ${esc(x)}</div>`).join('')}</div>` + hinh;
     } catch (e) { kq.innerHTML = `<div class="note bad small">${esc(e.message)}</div>`; }
     nut.disabled = false;

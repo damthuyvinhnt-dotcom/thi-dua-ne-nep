@@ -430,3 +430,9 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 ## 1.77.0 (11/12/2026)
 
 - Xoay ảnh sổ đầu bài: nút ⟲ Xoay trái / ⟳ Xoay phải trên từng ảnh ở Duyệt số liệu các lớp (ảnh bên cạnh và khung phóng to) và khung phóng to ở trang cán sự. Xoay trên trình duyệt (canvas), nhớ góc theo từng ảnh trong localStorage của máy đang dùng; không sửa ảnh gốc trên máy chủ. Tệp mới `public/js/xoay-anh.js`.
+
+## 1.78.0 (11/12/2026)
+
+- **Mọi ảnh trên web đều xoay được** (sếp yêu cầu): ảnh nào hiện ra (ảnh sổ đầu bài, ô Tổng hợp chung ở mục 3, ảnh cắt theo ngày ở mục 2, ảnh bảng tổng hợp nề nếp, hội thi, biên bản vệ sinh, chất lượng thi, vi phạm quy chế thi, ảnh vừa chọn trước khi tải, khung xem ảnh to…) tự có hai nút ⟲ ⟳ ngay trên ảnh. Ảnh đã lưu trên web được nhớ chiều xoay trên máy đang dùng; ảnh tạm chỉ xoay để xem. Không sửa ảnh gốc, không đổi ảnh gửi lên. `public/js/xoay-anh.js` (`tuDongXoay`, gọi trong `app.js`).
+- **Cắt ảnh theo ngày chạy được trên ZoCloud**: trước đây phần cắt cần bộ đọc ảnh cài ở ổ D: của máy trường nên trên host mục 2 không có ảnh từng thứ (VD lớp 12A11 tuần 14). Nay `Dockerfile` cài bản nhẹ (Python + OpenCV + tesseract đọc chữ in "Thứ …"), `server/ocr/may-doc.js` có `coSanCat()`; `doc_sdb.py` chạy chế độ `OCR_NHE=1` khi không có mô hình đọc chữ viết tay.
+- **Tự xoay ảnh chụp ngang / ngược rồi mới cắt theo thứ**: `chon_chieu()` thử 0°, 90°, 270°, 180°, nhận chiều đọc được chữ in "Thứ …". Trả `xoay` về trình duyệt; ảnh lớn ở mục 1 cũng tự hiện đúng chiều (nếu người dùng chưa tự xoay).
