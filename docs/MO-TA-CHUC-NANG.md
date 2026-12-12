@@ -395,3 +395,7 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.80.4 (13/12/2026)
 
 - **Nhãn đỏ "thiếu tổng hợp xếp loại giờ học"** ở trang Tổng hợp (tên do sếp đặt): lớp đã gửi báo cáo tuần nhưng không có bảng tổng hợp xếp loại giờ học (số tiết Tốt, Khá, Đạt, Chưa đạt). Trước đây lớp này cũng hiện "chờ BCH duyệt" như lớp đủ số liệu. BCH mở báo cáo, bấm **Trả lại** để lớp bổ sung. Engine trả thêm `bc_co_gio`.
+
+## 1.80.5 (13/12/2026)
+
+- **Bảng giờ học rỗng = chưa nhập** (VD 12A6 tuần 14, sếp phát hiện): lớp có dòng giờ học nhưng tổng giờ = 0 và không bị đánh dấu nộp sổ muộn hay kê khai sai thì Tổng hợp hiện "chưa nhập giờ học". Trước đây lớp này không có nhãn nào.

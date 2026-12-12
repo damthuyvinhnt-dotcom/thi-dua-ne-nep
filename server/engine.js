@@ -49,7 +49,9 @@ function tinhTuan(tuanId, ctx = {}) {
       nenep_ct: nn, hoctap_ct: ht, ghi_de: g ? { nenep: g.nenep, hoctap: g.hoctap, ly_do: g.ly_do } : null,
       // 1.80.3 (sếp hỏi 13/12/2026): nhãn "chưa nhập" theo GIỜ HỌC, không phụ thuộc lớp có lỗi nề nếp hay không
       // (trước: lớp không vi phạm nề nếp + chưa có giờ học → "chưa nhập"; lớp có lỗi nề nếp + chưa có giờ học → không nhãn)
-      chua_nhap: !gio.has(l.id) && !recs.some((r) => ['hoctap_tru', 'hoctap_cong'].includes(rules[r.ma_loi]?.nhom)),
+      // 1.80.5: bảng giờ học RỖNG (tổng giờ = 0, không đánh dấu nộp muộn / kê khai sai) cũng là chưa nhập (VD 12A6 tuần 14)
+      chua_nhap: !((gio.get(l.id)?.tong_gio > 0) || gio.get(l.id)?.nop_so_dung_han === 0 || gio.get(l.id)?.ke_khai_sai === 1)
+        && !recs.some((r) => ['hoctap_tru', 'hoctap_cong'].includes(rules[r.ma_loi]?.nhom)),
       bc_trang_thai: bcTT.get(l.id) || '', // nhap | cho_duyet | tra_lai | da_duyet | ''
       bc_co_gio: bcGio.get(l.id) || false,
       la_lop_truc: tuan.lop_truc === l.id,
