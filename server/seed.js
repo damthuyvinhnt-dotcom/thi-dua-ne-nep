@@ -144,8 +144,31 @@ function datHanMoi1790() {
   db.run("INSERT INTO cau_hinh VALUES ('da_dat_han_1790', 'true')");
 }
 
+/** 1.80.1 — một lần duy nhất (sếp yêu cầu 13/12/2026): tuần 14, khối 10 và 11 bị cộng gấp đôi vì lớp trực nhập bảng SỐ LƯỢNG (không tên)
+ *  rồi nhập lại THEO TÊN. Với mỗi ô (lớp, lỗi): nếu tổng lượt nhập theo số lượng (dòng "Từ bảng tổng hợp nề nếp tuần 14", không gắn học sinh)
+ *  BẰNG đúng số lượt nhập theo tên ("Nhập theo danh sách lớp") thì xoá mềm dòng số lượng; ô lệch số thì giữ nguyên, ghi nhật ký để sếp xem. */
+function sua1801Tuan14() {
+  if (db.get("SELECT 1 FROM cau_hinh WHERE khoa = 'da_sua_1801_tuan14'")) return;
+  const t = db.get('SELECT id FROM tuan WHERE so_tuan = 14');
+  const da = []; const lech = [];
+  if (t) {
+    const sl = db.all(`SELECT g.lop_id, g.ma_loi, SUM(g.so_luong) n, GROUP_CONCAT(g.id) ids FROM ghi_nhan g JOIN lop l ON l.id = g.lop_id
+      WHERE g.tuan_id = ? AND g.da_xoa = 0 AND g.hs_ma IS NULL AND (g.ghi_chu LIKE 'Từ bảng tổng hợp nề nếp tuần 14%' OR g.ghi_chu = 'Nhập theo số lượng (không có tên học sinh)') AND l.khoi IN (10, 11)
+      GROUP BY g.lop_id, g.ma_loi`, t.id);
+    for (const r of sl) {
+      const ten = db.get("SELECT COUNT(*) n FROM ghi_nhan WHERE tuan_id = ? AND da_xoa = 0 AND lop_id = ? AND ma_loi = ? AND hs_ma IS NOT NULL AND ghi_chu = 'Nhập theo danh sách lớp'", t.id, r.lop_id, r.ma_loi).n;
+      if (!ten) continue; // chưa nhập theo tên: giữ số lượng
+      if (Number(r.n) === ten) { for (const id of String(r.ids).split(',')) db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', Number(id)); da.push(`${r.lop_id} ${r.ma_loi}: ${r.n}`); }
+      else lech.push(`${r.lop_id} ${r.ma_loi}: số lượng ${r.n} ≠ theo tên ${ten}`);
+    }
+  }
+  db.run("INSERT INTO nhat_ky (nguoi_dung_id, ten, hanh_dong, doi_tuong, chi_tiet) VALUES (NULL, 'Hệ thống', 'Sửa trùng nề nếp tuần 14 (khối 10, 11)', 'Tuần 14', ?)",
+    `Bỏ dòng số lượng trùng với nhập theo tên: ${da.join('; ') || 'không có'}. GIỮ NGUYÊN (lệch số, cần xem tay): ${lech.join('; ') || 'không có'}`);
+  db.run("INSERT INTO cau_hinh VALUES ('da_sua_1801_tuan14', 'true')");
+}
+
 function seed() {
-  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); return false; }
+  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); sua1801Tuan14(); return false; }
   db.tx(() => {
     for (const [k, v] of Object.entries(CAU_HINH)) db.run('INSERT INTO cau_hinh VALUES (?,?)', k, JSON.stringify(v));
     LOI.forEach((r, i) => db.run(SQL_LOI, ...r, i + 1));

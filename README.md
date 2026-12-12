@@ -464,3 +464,8 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 - Quyền xem họ tên: cán sự lớp trực xem được danh sách (có họ tên) các lớp **chỉ trong tuần mình trực, khi tuần chưa khoá** (`/api/hoc-sinh?lop_id=&tuan_id=`); tuần khác bị chặn.
 - Ảnh bảng tổng hợp: điện thoại chọn / chụp từng tờ, các tờ đang chờ được **cộng dồn**, khối tự gợi ý theo tờ còn thiếu; lớp trực **xoá được ảnh mình tải nhầm**. Đầu trang báo đủ / thiếu tờ khối nào.
 - Nhập bù sau hạn dùng được cả ở màn hình này (nút 📝 Nhập bù ở đầu trang).
+
+## 1.80.1 (13/12/2026)
+
+- **Sửa số liệu nề nếp tuần 14 (khối 10, 11) bị gấp đôi**: lớp trực đã nhập bảng *số lượng* (không tên) rồi nhập lại *theo tên*, hai loại dòng cộng dồn. Khi khởi động, web chạy MỘT lần `sua1801Tuan14` (server/seed.js): ô (lớp, lỗi) nào có tổng lượt số lượng **bằng đúng** số lượt theo tên thì xoá mềm dòng số lượng; ô lệch số giữ nguyên. Kết quả ghi Nhật ký: "Sửa trùng nề nếp tuần 14 (khối 10, 11)".
+- **Chặn cộng trùng từ nay**: nhập theo tên ở lớp đã có dòng nhập theo số lượng cùng lỗi → web hỏi **Thay** dòng số lượng bằng danh sách tên (hoặc Huỷ để giữ cả hai). Lưu lại một lớp đang bị gấp đôi cũng hiện câu hỏi này để sửa tay.

@@ -170,9 +170,20 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       if (can > co.length) for (let i = co.length; i < can; i++) them.push(k);
       else if (can < co.length) bo.push(...co.slice(can));
     }
-    if (!bo.length && !them.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
+    // 1.80.1 (sếp báo 13/12/2026: tuần 14 bị gấp đôi): lỗi đã có dòng nhập THEO SỐ LƯỢNG (không tên) mà nay nhập theo tên
+    // → hỏi thay dòng số lượng bằng danh sách tên, để không cộng hai lần
+    const coTen = new Set([...muon].filter(([, n]) => n > 0).map(([k]) => k.split('|')[1]));
+    const thaySl = slCu.filter((g) => coTen.has(g.ma_loi));
+    let boSl = [];
+    if (thaySl.length) {
+      const ten = [...new Set(thaySl.map((g) => S.loi.find((l) => l.ma === g.ma_loi)?.ten || g.ma_loi))].map((x) => x.slice(0, 40));
+      const tong = thaySl.reduce((a, g) => a + Number(g.so_luong || 0), 0);
+      if (await xacNhan(`Lớp ${lop} đã có ${tong} lượt nhập THEO SỐ LƯỢNG (không có tên) ở lỗi: ${ten.join('; ')}. Nếu danh sách tên này là cùng các lượt đó thì THAY dòng số lượng bằng danh sách tên (không cộng hai lần). Bấm "Thay" để thay; bấm Huỷ để giữ cả hai (cộng thêm).`, 'Thay')) boSl = thaySl;
+    }
+    if (!bo.length && !them.length && !boSl.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
     const baoLai = new Set(); let biChan = 0;
     const ok = await lam(btn, async () => {
+      for (const g of boSl) await del(`/ghi-nhan/${g.id}${qb()}`);
       for (const g of bo) await del(`/ghi-nhan/${g.id}${qb()}`);
       for (const k of them) {
         const [hs, ma] = k.split('|');
@@ -181,7 +192,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       }
       return true;
     });
-    if (ok) toast(`Đã lưu lớp ${lop}: thêm ${them.length - biChan} lượt, bớt ${bo.length} lượt`, 'ok');
+    if (ok) toast(`Đã lưu lớp ${lop}: thêm ${them.length - biChan} lượt, bớt ${bo.length} lượt${boSl.length ? `; thay ${boSl.reduce((a, g) => a + Number(g.so_luong || 0), 0)} lượt nhập theo số lượng bằng danh sách tên` : ''}`, 'ok');
     for (const n of baoLai) toast(n, 'bad');
     // tải lại để đồng bộ (kể cả khi lỗi giữa chừng)
     await chonLop(lop); tongKhoi();
