@@ -10,10 +10,11 @@ function ghiNhatKy(user, hanhDong, doiTuong = '', chiTiet = '') {
 
 // ===== HẠN NHẬP / HẠN DUYỆT mỗi tuần (sếp chốt 07/11/2026): nhập học tập, nề nếp xong trước 17h thứ Sáu; duyệt thi đua trước 21h thứ Sáu.
 // Sửa được ở Cấu hình: han_nhap_thu (2–8, 8 = Chủ nhật), han_nhap_gio, han_duyet_gio (HH:MM).
-const HAN_MAC_DINH = { han_nhap_thu: 6, han_nhap_gio: '17:00', han_duyet_gio: '21:00' };
+// 1.79.0 (sếp chốt 12/12/2026): thêm han_duyet_thu (2–9, 9 = thứ Hai tuần kế tiếp); 0/thiếu = cùng ngày hạn nhập như cũ.
+const HAN_MAC_DINH = { han_nhap_thu: 8, han_nhap_gio: '23:59', han_duyet_thu: 9, han_duyet_gio: '23:59' }; // 1.79.0: hết Chủ nhật; duyệt hết thứ Hai tuần sau
 function layHan() {
   const o = { ...HAN_MAC_DINH };
-  for (const r of db.all("SELECT khoa, gia_tri FROM cau_hinh WHERE khoa IN ('han_nhap_thu','han_nhap_gio','han_duyet_gio')")) { try { o[r.khoa] = JSON.parse(r.gia_tri); } catch { /* giữ mặc định */ } }
+  for (const r of db.all("SELECT khoa, gia_tri FROM cau_hinh WHERE khoa IN ('han_nhap_thu','han_nhap_gio','han_duyet_thu','han_duyet_gio')")) { try { o[r.khoa] = JSON.parse(r.gia_tri); } catch { /* giữ mặc định */ } }
   return o;
 }
 const hai = (n) => String(n).padStart(2, '0');
@@ -23,12 +24,13 @@ function hanTuan(tuan, luc = new Date()) {
   const h = layHan();
   const [y, m, d] = String(tuan.tu_ngay).split('-').map(Number);
   const thu = Math.min(Math.max(Math.round(Number(h.han_nhap_thu) || 6), 2), 8);
-  const dat = (gio) => { const [hh, mm] = String(gio || '17:00').split(':').map(Number); return new Date(y, m - 1, d + (thu - 2), hh || 0, mm || 0, 0); };
-  const nhap = dat(h.han_nhap_gio); const duyet = dat(h.han_duyet_gio);
-  return { han_nhap: chuoiLuc(nhap), han_duyet: chuoiLuc(duyet), qua_han_nhap: luc > nhap, qua_han_duyet: luc > duyet, thu, gio_nhap: h.han_nhap_gio, gio_duyet: h.han_duyet_gio };
+  const thuDuyet = Math.min(Math.max(Math.round(Number(h.han_duyet_thu) || thu), thu), 9);
+  const dat = (gio, t) => { const [hh, mm] = String(gio || '17:00').split(':').map(Number); return new Date(y, m - 1, d + (t - 2), hh || 0, mm || 0, 0); };
+  const nhap = dat(h.han_nhap_gio, thu); const duyet = dat(h.han_duyet_gio, thuDuyet);
+  return { han_nhap: chuoiLuc(nhap), han_duyet: chuoiLuc(duyet), qua_han_nhap: luc > nhap, qua_han_duyet: luc > duyet, thu, thu_duyet: thuDuyet, gio_nhap: h.han_nhap_gio, gio_duyet: h.han_duyet_gio };
 }
-const thuVN = (thu) => (thu === 8 ? 'Chủ nhật' : `thứ ${['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][thu]}`);
-const moTaHan = (han, loai = 'nhap') => `${loai === 'nhap' ? han.gio_nhap : han.gio_duyet} ${thuVN(han.thu)} ${han[loai === 'nhap' ? 'han_nhap' : 'han_duyet'].slice(0, 10).split('-').reverse().join('/')}`;
+const thuVN = (thu) => (thu === 8 ? 'Chủ nhật' : thu === 9 ? 'thứ Hai tuần sau' : `thứ ${['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][thu]}`);
+const moTaHan = (han, loai = 'nhap') => `${loai === 'nhap' ? han.gio_nhap : han.gio_duyet} ${thuVN(loai === 'nhap' ? han.thu : (han.thu_duyet || han.thu))} ${han[loai === 'nhap' ? 'han_nhap' : 'han_duyet'].slice(0, 10).split('-').reverse().join('/')}`;
 
 // ===== NHIỆM VỤ được giao (sếp chốt 07/11/2026): 1 đồng chí BCH duyệt thi đua tuần; 1 đồng chí nhập lao động – vệ sinh, chất lượng thi (nhận số liệu từ BGH).
 // Chưa giao cho ai thì giữ quyền mặc định như cũ (để web không bị tắc khi mới cập nhật). Quản trị viên luôn làm được.
@@ -48,14 +50,18 @@ function batNhiemVu(user, nv, macDinh) {
   throw new HttpError(403, ai.length ? `Việc "${NHIEM_VU[nv]}" đã được giao cho đ/c ${ai.map((u) => u.ho_ten).join(', ')}. Tài khoản của bạn chỉ xem được.` : 'Tài khoản không có quyền thực hiện chức năng này');
 }
 
-/** Ai được nhập số liệu tuần: admin, BCH Đoàn; lớp trực tuần đó (GVCN hoặc cán sự của lớp trực — chỉ trước hạn 17h thứ Sáu). Tuần đã khoá: chỉ admin. */
-function kiemTraNhapTuan(user, tuan) {
+/** Ai được nhập số liệu tuần: admin, BCH Đoàn; lớp trực tuần đó (cán sự của lớp trực — trước hạn nhập). Tuần đã khoá: chỉ admin.
+ *  1.79.0 (sếp yêu cầu 12/12/2026): quá hạn nhập, lớp trực bấm "Nhập bù" (nhapBu) thì vẫn lưu được đến khi tuần bị khoá; mỗi lần lưu ghi nhật ký "Nhập bù sau hạn" để BCH Đoàn biết. */
+function kiemTraNhapTuan(user, tuan, nhapBu = false) {
   if (!tuan) throw new HttpError(404, 'Không tìm thấy tuần');
   if (tuan.khoa && user.vai_tro !== 'admin') throw new HttpError(403, 'Tuần này đã khoá số liệu, chỉ quản trị viên được sửa');
   if (user.vai_tro === 'admin' || user.vai_tro === 'bch') return;
   if (user.vai_tro === 'gvcn' && user.can_su && tuan.lop_truc && tuan.lop_truc === user.lop_id) { // 1.71.1 (sếp chốt 02/12/2026): GVCN không nhập; chỉ CÁN SỰ lớp trực (tài khoản tạm có can_su)
     const han = hanTuan(tuan);
-    if (han.qua_han_nhap) throw new HttpError(403, `Đã quá hạn nhập của tuần ${tuan.so_tuan} (${moTaHan(han)}). Cần sửa thì báo BCH Đoàn trường.`);
+    if (han.qua_han_nhap) {
+      if (!nhapBu || nhapBu === '0') throw new HttpError(403, `Đã quá hạn nhập của tuần ${tuan.so_tuan} (${moTaHan(han)}). Bấm nút "Nhập bù" ở đầu trang để lưu số liệu muộn, hoặc báo BCH Đoàn trường.`);
+      ghiNhatKy(user, 'Nhập bù sau hạn', `Tuần ${tuan.so_tuan}`, `Lớp trực ${tuan.lop_truc} lưu số liệu sau hạn ${moTaHan(han)}`);
+    }
     return;
   }
   throw new HttpError(403, 'Bạn không có quyền nhập số liệu cho tuần này (chỉ BCH Đoàn và cán sự lớp trực tuần; giáo viên chủ nhiệm không nhập số liệu)');

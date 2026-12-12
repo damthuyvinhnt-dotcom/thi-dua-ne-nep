@@ -12,7 +12,7 @@ function register(r) {
   /** Lưu ảnh vào tuần (đã thu nhỏ ở trình duyệt). Nếu bật và người dùng chọn thì đọc bằng AI ra bản nháp. Lỗi đọc KHÔNG làm mất ảnh. */
   r.post('/api/nen-nep/anh', { bodyMax: 14 * 1024 * 1024, truc: true }, async ({ user, body }) => {
     const tuan = bat(layTuan(body.tuan_id), body.tuan_id);
-    kiemTraNhapTuan(user, tuan);
+    kiemTraNhapTuan(user, tuan, body.nhap_bu);
     const buf = Buffer.from(String(body.anh || ''), 'base64');
     if (buf.length < 200) throw new HttpError(400, 'Ảnh rỗng hoặc quá nhỏ');
     if (buf.length > TOI_DA) throw new HttpError(400, 'Ảnh lớn hơn 8 MB, hãy chụp lại ở độ phân giải thấp hơn');

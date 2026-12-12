@@ -27,10 +27,11 @@ export async function render(root) {
     const bangGiai = (k, nhan) => `<h3>${nhan}</h3><div class="grid g4">${['nhat', 'nhi', 'ba', 'kk', 'nam', 'tren_tb'].map((g) => `<div><label>${{ nhat: 'Nhất', nhi: 'Nhì', ba: 'Ba', kk: 'Tư', nam: 'Năm', tren_tb: 'Trên TB khối' }[g]}</label><input name="${k}.${g}" type="number" step="0.5" value="${c[k][g] ?? (g === 'nam' ? (k === 'giai_lop' ? 3 : 0.5) : '')}"></div>`).join('')}</div>`;
     nd.innerHTML = `<form id="f" class="card"><h2>Thông tin chung</h2><div class="fgrid"><div><label>Tên trường</label><input name="truong" value="${esc(c.truong)}"></div><div><label>Năm học</label><input name="nam_hoc" value="${esc(c.nam_hoc)}"></div></div>
       <h3>Hạn nhập và hạn duyệt hằng tuần</h3><div class="fgrid">
-        <div><label>Ngày hạn trong tuần</label><select name="han_nhap_thu">${[2, 3, 4, 5, 6, 7, 8].map((t) => `<option value="${t}" ${Number(c.han_nhap_thu ?? 6) === t ? 'selected' : ''}>${t === 8 ? 'Chủ nhật' : 'Thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][t]}</option>`).join('')}</select></div>
+        <div><label>Ngày hạn nhập</label><select name="han_nhap_thu">${[2, 3, 4, 5, 6, 7, 8].map((t) => `<option value="${t}" ${Number(c.han_nhap_thu ?? 6) === t ? 'selected' : ''}>${t === 8 ? 'Chủ nhật' : 'Thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][t]}</option>`).join('')}</select></div>
         <div><label>Giờ hạn nhập (học tập của các lớp, nề nếp của lớp trực)</label><input name="han_nhap_gio" type="time" value="${esc(c.han_nhap_gio || '17:00')}"></div>
+        <div><label>Ngày hạn duyệt</label><select name="han_duyet_thu">${[2, 3, 4, 5, 6, 7, 8, 9].map((t) => `<option value="${t}" ${(Number(c.han_duyet_thu) || Number(c.han_nhap_thu ?? 6)) === t ? 'selected' : ''}>${t === 8 ? 'Chủ nhật' : t === 9 ? 'Thứ Hai tuần sau' : 'Thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][t]}</option>`).join('')}</select></div>
         <div><label>Giờ hạn duyệt thi đua (đồng chí được giao duyệt)</label><input name="han_duyet_gio" type="time" value="${esc(c.han_duyet_gio || '21:00')}"></div></div>
-      <div class="hint">Quá giờ hạn nhập: cán sự các lớp và lớp trực không sửa được nữa (lớp bị trả lại được sửa đến giờ hạn duyệt); BCH Đoàn và quản trị viên vẫn sửa được. Giờ hạn duyệt dùng để nhắc và đánh dấu quá hạn.</div>
+      <div class="hint">Quá giờ hạn nhập: cán sự các lớp và lớp trực không sửa được nữa (lớp bị trả lại được sửa đến giờ hạn duyệt); BCH Đoàn và quản trị viên vẫn sửa được. Quá hạn duyệt: lớp trực tuần không duyệt được nữa, báo BCH Đoàn. Muốn hết cả ngày thì đặt giờ 23:59.</div>
       <h3>Hằng số</h3><div class="fgrid">${HANG_SO.map(([k, t]) => `<div><label>${t}</label><input name="${k}" type="number" step="any" value="${c[k]}"></div>`).join('')}</div>
       ${bangGiai('giai_lop', 'Điểm cộng giải của LỚP (mỗi nội dung / học kỳ)')}${bangGiai('giai_gvcn', 'Điểm cộng giải của GVCN')}
       <h3>Quy đổi điểm GVCN theo thứ hạng toàn trường (đủ điều kiện)</h3><div class="grid g4">${c.quy_doi_gvcn.map((b, i) => `<div><label>Đến hạng</label><input name="qd${i}.den" type="number" value="${b.den}"><label style="margin-top:6px">Quy đổi thành điểm</label><input name="qd${i}.diem" type="number" step="any" value="${b.diem}"></div>`).join('')}</div>
@@ -39,7 +40,7 @@ export async function render(root) {
     nd.querySelector('#f').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target; const v = (n) => f.elements[n].value;
-      const body = { truong: v('truong'), nam_hoc: v('nam_hoc'), han_nhap_thu: v('han_nhap_thu'), han_nhap_gio: v('han_nhap_gio'), han_duyet_gio: v('han_duyet_gio') };
+      const body = { truong: v('truong'), nam_hoc: v('nam_hoc'), han_nhap_thu: v('han_nhap_thu'), han_nhap_gio: v('han_nhap_gio'), han_duyet_thu: v('han_duyet_thu'), han_duyet_gio: v('han_duyet_gio') };
       for (const [k] of HANG_SO) body[k] = v(k);
       for (const k of ['giai_lop', 'giai_gvcn']) { body[k] = {}; for (const g of ['nhat', 'nhi', 'ba', 'kk', 'nam', 'tren_tb']) body[k][g] = v(`${k}.${g}`); }
       body.quy_doi_gvcn = c.quy_doi_gvcn.map((_, i) => ({ den: v(`qd${i}.den`), diem: v(`qd${i}.diem`) }));

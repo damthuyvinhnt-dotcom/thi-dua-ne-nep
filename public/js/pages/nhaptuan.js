@@ -42,7 +42,8 @@ export async function render(root) {
     root.innerHTML = `<h1>Nhập số liệu tuần</h1><div class="note">${vt === 'gvcn' ? `Lớp ${esc(S.user.lop_id)} hiện chưa được phân công trực tuần nào. Khi đến lượt trực, quản trị viên sẽ chọn lớp em ở mục Quản lý tuần.` : 'Chưa có tuần học nào. Quản trị viên cần tạo lịch tuần trước.'}</div>`;
     return;
   }
-  const st = { tuan: chonTuanMacDinh(ds), tab: 'nenep' };
+  const st = { tuan: chonTuanMacDinh(ds), tab: 'nenep', nhapBu: new Set() }; // nhapBu (1.79.0): các tuần quá hạn lớp trực đã bấm "Nhập bù"
+  const bu = () => st.nhapBu.has(st.tuan); // đang nhập bù tuần đang chọn → gửi kèm nhap_bu
   const laTruc = vt === 'gvcn'; // GVCN hoặc cán sự của lớp trực tuần: chỉ nhập NỀ NẾP các lớp (1.23.0)
 
   root.innerHTML = `<h1>${laTruc ? `Lớp trực tuần ${esc(S.user.lop_id)} — nhập nề nếp, duyệt học tập các lớp` : 'Nhập số liệu tuần'}</h1><div id="dau"></div><div id="than"></div>`;
@@ -57,11 +58,13 @@ export async function render(root) {
       ${['admin', 'bch'].includes(vt) ? `<div class="row"><button class="btn sec sm" id="cb">${t.cong_bo ? 'Gỡ công bố' : 'Công bố cho học sinh'}</button><button class="btn sec sm" id="kh">${t.khoa ? 'Mở khoá' : 'Khoá số liệu'}</button></div>` : ''}</div>
       ${t.khoa ? '<div class="note warn small">Tuần này đã khoá, chỉ quản trị viên được sửa.</div>' : ''}
       ${!t.lop_truc ? '<div class="note warn small">Tuần này chưa chọn lớp trực — GVCN lớp trực chưa nhập được. Quản trị viên chọn ở mục Quản lý tuần.</div>' : ''}
-      ${t.han_nhap ? `<div class="note ${t.qua_han_nhap ? 'bad' : 'warn'} small" style="margin-top:8px">⏰ Hạn nhập học tập, nề nếp: <b>${esc(t.gio_nhap)} ngày ${ngayVN(t.han_nhap.slice(0, 10))}</b>${t.qua_han_nhap ? ' — <b>đã hết hạn</b>' + (laTruc ? ', lớp trực không sửa được nữa; cần sửa thì báo BCH Đoàn trường.' : ' (BCH Đoàn vẫn sửa được).') : ''} · Hạn duyệt thi đua: <b>${esc(t.gio_duyet)} ngày ${ngayVN(t.han_duyet.slice(0, 10))}</b>.</div>` : ''}
+      ${t.han_nhap ? `<div class="note ${t.qua_han_nhap ? 'bad' : 'warn'} small" style="margin-top:8px">⏰ Hạn nhập học tập, nề nếp: <b>${esc(t.gio_nhap)} ngày ${ngayVN(t.han_nhap.slice(0, 10))}</b>${t.qua_han_nhap ? ' — <b>đã hết hạn</b>' + (laTruc ? (t.khoa ? ', tuần đã khoá.' : bu() ? ', <b>đang nhập bù</b>: số liệu lưu được và tính điểm như thường, mỗi lần lưu web ghi nhật ký để BCH Đoàn biết.' : ', lớp trực bấm <b>Nhập bù</b> để lưu số liệu muộn.') : ' (BCH Đoàn vẫn sửa được).') : ''} · Hạn duyệt thi đua: <b>${esc(t.gio_duyet)} ngày ${ngayVN(t.han_duyet.slice(0, 10))}</b>.
+        ${laTruc && t.qua_han_nhap && !t.khoa && !bu() ? '<div style="margin-top:6px"><button class="btn sm" id="nhapBu" type="button">📝 Nhập bù (đã quá hạn)</button></div>' : ''}</div>` : ''}
       ${laTruc ? `<div class="note small" style="margin-top:8px"><b>Việc của lớp trực tuần:</b> (1) nhập nề nếp của các lớp và <b>tải ảnh bảng tổng hợp nề nếp</b> của tuần ở khung dưới; (2) <b>duyệt số liệu học tập các lớp</b> ở mục <b>Duyệt số liệu các lớp</b> (so với ảnh sổ đầu bài rồi bấm Duyệt hoặc Trả lại). Học tập do cán sự từng lớp tự nhập. <b>Nề nếp do lớp trực nhập là số liệu chính thức, không cần ai duyệt lại.</b></div><div id="ttAnhNn" class="small" style="margin-top:6px"></div>` : ''}</div>`;
     if (laTruc) get(`/nen-nep/anh?tuan_id=${t.id}`).then((a) => { const el = dau_.querySelector('#ttAnhNn'); if (el) el.innerHTML = a.length ? `✓ Đã gửi <b>${a.length}</b> ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}.` : `<span class="pill bad">Chưa gửi ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}</span> — bắt buộc, để BCH Đoàn đối chiếu.`; }).catch(() => {});
     dau_.querySelector('#selT').addEventListener('change', (e) => { st.tuan = Number(e.target.value); veDau(); veTab(); });
     dau_.querySelector('#cb')?.addEventListener('click', async (e) => { if (await lam(e.target, () => post(`/tuan/${t.id}/cong-bo`, { cong_bo: !t.cong_bo }), t.cong_bo ? 'Đã gỡ công bố' : 'Đã công bố cho học sinh') !== undefined) { await lamMoiTuan(); veDau(); } });
+    dau_.querySelector('#nhapBu')?.addEventListener('click', async () => { if (await xacNhan(`Tuần ${t.so_tuan} đã quá hạn nhập. Mở nhập bù để lưu số liệu nề nếp muộn? Mỗi lần lưu, web ghi nhật ký để BCH Đoàn biết.`, 'Mở nhập bù')) { st.nhapBu.add(st.tuan); veDau(); } });
     dau_.querySelector('#kh')?.addEventListener('click', async (e) => { if (await lam(e.target, () => post(`/tuan/${t.id}/khoa`, { khoa: !t.khoa }), t.khoa ? 'Đã mở khoá' : 'Đã khoá số liệu tuần') !== undefined) { await lamMoiTuan(); veDau(); } });
   }
 
@@ -146,7 +149,7 @@ export async function render(root) {
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = giaTri(f);
-      const r = await lam(e.submitter, () => post('/ghi-nhan', { ...v, tuan_id: st.tuan, so_luong: Number(v.so_luong) }), (() => { const l = quy.find((x) => x.ma === v.ma_loi); return l && l.kieu !== 'bac' ? `Đã lưu: lớp ${v.lop_id} ${l.nhom.endsWith('_tru') ? 'bị trừ' : 'được cộng'} ${l.diem * Number(v.so_luong)} điểm` : 'Đã lưu'; })());
+      const r = await lam(e.submitter, () => post('/ghi-nhan', { ...v, tuan_id: st.tuan, so_luong: Number(v.so_luong), nhap_bu: bu() }), (() => { const l = quy.find((x) => x.ma === v.ma_loi); return l && l.kieu !== 'bac' ? `Đã lưu: lớp ${v.lop_id} ${l.nhom.endsWith('_tru') ? 'bị trừ' : 'được cộng'} ${l.diem * Number(v.so_luong)} điểm` : 'Đã lưu'; })());
       if (r?.nhac) toast(r.nhac, 'bad');
       if (r) { f.ma_loi.value = ''; f.hs_ma.value = ''; f.so_luong.value = 1; f.ghi_chu.value = ''; f.cho_phep_trung.checked = false; hint.textContent = ''; tai(); }
     });
@@ -163,7 +166,7 @@ export async function render(root) {
         { t: '', k: (g) => (vt !== 'gvcn' || g.nguoi_ghi === (S.user.id ?? null) ? `<button class="btn sm ghost" data-xoa="${g.id}">Xoá</button>` : '') }, // lớp trực chỉ xoá dòng mình nhập
       ], dsGn, { trong: 'Chưa có dòng nào trong tuần này.' });
       dsEl.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => {
-        if (await xacNhan('Xoá dòng ghi nhận này?', 'Xoá')) { await lam(b, () => del(`/ghi-nhan/${b.dataset.xoa}`), 'Đã xoá'); tai(); }
+        if (await xacNhan('Xoá dòng ghi nhận này?', 'Xoá')) { await lam(b, () => del(`/ghi-nhan/${b.dataset.xoa}${bu() ? '?nhap_bu=1' : ''}`), 'Đã xoá'); tai(); }
       }));
     }
     tai();
@@ -271,7 +274,7 @@ export async function render(root) {
         try {
           tt.textContent = `${dau}đang lưu ảnh…`;
           const { b64 } = await thuNhoAnh(f);
-          const r = await post('/nen-nep/anh', { tuan_id: st.tuan, anh: b64, dung_ai: dungAi });
+          const r = await post('/nen-nep/anh', { tuan_id: st.tuan, anh: b64, dung_ai: dungAi, nhap_bu: bu() });
           anhId = r.anh_id; tt.textContent = `${dau}đã lưu ảnh #${r.anh_id}. Đang tìm các ô có chữ viết… (khoảng 10–20 giây)`;
           // 1) máy tìm ô có chữ (luôn chạy, không cần mạng)
           let kq = null;
@@ -338,7 +341,7 @@ export async function render(root) {
         if (chuaXn && !(await xacNhan(`Còn ${chuaXn} ô nền vàng (số học sinh máy tạm điền, chưa được sếp sửa hay xác nhận). Lưu với số đang hiện?`, 'Lưu'))) return;
         // mỗi khối ghi thành một lô gắn với ảnh tờ của khối đó (để Hoàn tác theo từng ảnh)
         const theoKhoi = new Map(); for (const d of dong) { const k = Number(String(d.lop_id).slice(0, 2)); (theoKhoi.get(k) || theoKhoi.set(k, []).get(k)).push(d); }
-        const r = await lam(e.target, async () => { let hsMoi = []; for (const [k, ds] of theoKhoi) { const x = await post('/ghi-nhan/lo', { tuan_id: st.tuan, ngay: el.querySelector('#ngayNn').value, anh_id: anhKhoi.get(k) ?? (theoKhoi.size === 1 ? anhId : null), dong: ds }); hsMoi = hsMoi.concat(x.hs_moi || []); for (const n of x.nhac || []) toast(n, 'bad'); } return { hs_moi: hsMoi }; }, `Đã lưu ${dong.length} dòng vào tuần ${t.so_tuan}`);
+        const r = await lam(e.target, async () => { let hsMoi = []; for (const [k, ds] of theoKhoi) { const x = await post('/ghi-nhan/lo', { tuan_id: st.tuan, nhap_bu: bu(), ngay: el.querySelector('#ngayNn').value, anh_id: anhKhoi.get(k) ?? (theoKhoi.size === 1 ? anhId : null), dong: ds }); hsMoi = hsMoi.concat(x.hs_moi || []); for (const n of x.nhac || []) toast(n, 'bad'); } return { hs_moi: hsMoi }; }, `Đã lưu ${dong.length} dòng vào tuần ${t.so_tuan}`);
         if (r) { if (r.hs_moi && r.hs_moi.length) toast(`Đã tự thêm ${r.hs_moi.length} mã học sinh mới vào danh sách lớp`, 'ok'); veTab(); }
       });
       tong();

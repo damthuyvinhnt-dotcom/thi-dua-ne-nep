@@ -135,8 +135,17 @@ function datMacDinhChiTruc() {
   db.run("INSERT INTO cau_hinh VALUES ('da_dat_chi_truc', 'true')");
 }
 
+/** 1.79.0 — một lần duy nhất (sếp chốt 12/12/2026): nới hạn nhập của lớp trực tuần, cán sự lớp đến hết Chủ nhật (23:59);
+ *  hạn duyệt của BCH đến hết thứ Hai tuần kế tiếp (23:59). Sau đó admin vẫn tự đổi ở Cấu hình, không ghi đè nữa. */
+function datHanMoi1790() {
+  if (db.get("SELECT 1 FROM cau_hinh WHERE khoa = 'da_dat_han_1790'")) return;
+  const dat = (k, v) => db.run('INSERT INTO cau_hinh VALUES (?,?) ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri', k, JSON.stringify(v));
+  dat('han_nhap_thu', 8); dat('han_nhap_gio', '23:59'); dat('han_duyet_thu', 9); dat('han_duyet_gio', '23:59');
+  db.run("INSERT INTO cau_hinh VALUES ('da_dat_han_1790', 'true')");
+}
+
 function seed() {
-  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); return false; }
+  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); return false; }
   db.tx(() => {
     for (const [k, v] of Object.entries(CAU_HINH)) db.run('INSERT INTO cau_hinh VALUES (?,?)', k, JSON.stringify(v));
     LOI.forEach((r, i) => db.run(SQL_LOI, ...r, i + 1));

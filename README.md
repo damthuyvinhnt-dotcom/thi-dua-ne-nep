@@ -438,3 +438,8 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 - **Tự xoay ảnh chụp ngang / ngược rồi mới cắt theo thứ**: `chon_chieu()` thử 0°, 90°, 270°, 180°, nhận chiều đọc được chữ in "Thứ …". Trả `xoay` về trình duyệt; ảnh lớn ở mục 1 cũng tự hiện đúng chiều (nếu người dùng chưa tự xoay).
 - Mục 3 (Giờ học): máy **tự dò mọi ảnh** của tuần, tìm trang có chữ “Tổng hợp chung / Số tiết xếp loại…”, tự xoay nếu chụp ngang/ngược rồi mới cắt ô — không còn lấy nhầm trang ngày khi ảnh tổng hợp không nằm ở vị trí thứ 3. Chọn tay ảnh khác ở ô bên cạnh thì máy cắt ngay ảnh đó.
 - Quản trị viên: nút **📅 Chuyển sang tuần khác** ở chi tiết báo cáo lớp (Duyệt số liệu các lớp) — dùng khi lớp nhập nhầm tuần. Chuyển cả số liệu, giờ học, ảnh; ngày dời theo đúng thứ. Báo cáo đã duyệt thì gỡ điểm ở tuần cũ và về *chờ duyệt* ở tuần mới. Tuần mới đã có báo cáo của lớp thì không chuyển.
+
+## 1.79.0 (12/12/2026)
+
+- **Nới hạn hằng tuần**: lớp trực tuần, cán sự các lớp nhập đến **23:59 Chủ nhật**; duyệt thi đua đến **23:59 thứ Hai tuần kế tiếp**. Web tự đặt một lần khi khởi động; quản trị viên vẫn đổi được ở *Cấu hình & danh mục* (có thêm ô **Ngày hạn duyệt**, chọn được "Thứ Hai tuần sau").
+- **Lớp trực nhập bù nề nếp sau hạn**: nút **📝 Nhập bù (đã quá hạn)** ở trang *Nhập số liệu tuần*. Lưu được đến khi tuần bị khoá, tính điểm như thường; mỗi lần lưu web ghi nhật ký "Nhập bù sau hạn" để BCH Đoàn biết.

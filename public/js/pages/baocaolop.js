@@ -3,7 +3,7 @@
 import { get, post, put, del, luuChuoi, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie)
 import { S, lamMoiTuan } from '../app.js';
-import { esc, lam, toast, xacNhan, hopThoai, hienKetQuaBiMat, ngayVN, homNay, optionsLop, optionsTuan, pill, bang } from '../ui.js';
+import { esc, lam, toast, xacNhan, hopThoai, hienKetQuaBiMat, ngayVN, homNay, optionsLop, optionsTuan, pill, bang, hanNhapCfg, hanDuyetCfg } from '../ui.js';
 import { bangDong, oGio, moTaDong } from '../bao-cao-dong.js';
 import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH, cotNeNepTru, cotViecTot } from '../bang-tich.js';
@@ -30,9 +30,9 @@ export async function render(root) {
   const dsTuan = csTruc ? S.tuans.filter((t) => t.lop_truc === S.user.lop_id) : S.tuans;
   const st = { tuan: chonTuanMacDinh(dsTuan.length ? dsTuan : S.tuans), lopCs: vt === 'gvcn' ? S.user.lop_id : '' };
   const nguoiDuyet = (S.user.giao?.duyet || []).join(', ');
-  const thuHan = ((t) => (t === 8 ? 'Chủ nhật' : 'thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][t]))(Number(S.cfg.han_nhap_thu) || 6);
+
   root.innerHTML = `<h1>${csTruc ? 'Duyệt học tập các lớp (lớp trực tuần)' : 'Duyệt số liệu các lớp'}</h1>
-    <p class="muted small">Quy trình mỗi tuần: <b>cán sự từng lớp</b> nhập học tập + giờ học từ sổ đầu bài, tải <b>ảnh sổ đầu bài</b>, gửi trước <b>${esc(S.cfg.han_nhap_gio || '17:00')} ${thuHan}</b> → <b>lớp trực tuần</b> đối chiếu với ảnh rồi <b>duyệt</b> (báo cáo của chính lớp trực do ${nguoiDuyet ? `đ/c <b>${esc(nguoiDuyet)}</b>` : 'BCH Đoàn'} duyệt) trước <b>${esc(S.cfg.han_duyet_gio || '21:00')} ${thuHan}</b>. <b>Chưa duyệt thì không tính điểm.</b> Nề nếp do lớp trực tuần nhập ở mục Nhập số liệu tuần.</p>
+    <p class="muted small">Quy trình mỗi tuần: <b>cán sự từng lớp</b> nhập học tập + giờ học từ sổ đầu bài, tải <b>ảnh sổ đầu bài</b>, gửi trước <b>${esc(hanNhapCfg(S.cfg))}</b> → <b>lớp trực tuần</b> đối chiếu với ảnh rồi <b>duyệt</b> (báo cáo của chính lớp trực do ${nguoiDuyet ? `đ/c <b>${esc(nguoiDuyet)}</b>` : 'BCH Đoàn'} duyệt) trước <b>${esc(hanDuyetCfg(S.cfg))}</b>. <b>Chưa duyệt thì không tính điểm.</b> Nề nếp do lớp trực tuần nhập ở mục Nhập số liệu tuần.</p>
     ${!bch && vt === 'bch' && nguoiDuyet ? `<div class="note small">Việc duyệt thi đua tuần đã giao cho đ/c <b>${esc(nguoiDuyet)}</b>. Tài khoản của đồng chí xem được, không duyệt / trả lại được.</div>` : ''}
     <div class="card" id="tienDo"></div>
     <div class="card"><div class="row between"><h2 style="margin:0" id="tdDs">Báo cáo học tập các lớp</h2><div style="min-width:260px"><select id="selT">${optionsTuan(dsTuan.length ? dsTuan : S.tuans, st.tuan)}</select></div></div><div id="ds" style="margin-top:10px"></div></div>

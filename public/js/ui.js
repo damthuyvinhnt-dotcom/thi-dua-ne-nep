@@ -74,6 +74,10 @@ export const hangHtml = (h) => (h == null ? '<span class="muted">—</span>' : `
 export const pill = (t, loai = '') => `<span class="pill ${loai}">${esc(t)}</span>`;
 export const dau = (n) => (n > 0 ? `<span class="pos">+${so(n)}</span>` : n < 0 ? `<span class="neg">${so(n)}</span>` : '0');
 
+/** 1.79.0: tên thứ của hạn (2–7, 8 = Chủ nhật, 9 = thứ Hai tuần sau) và mô tả hạn nhập / hạn duyệt lấy từ Cấu hình. */
+export const tenThu = (t) => (t === 8 ? 'Chủ nhật' : t === 9 ? 'thứ Hai tuần sau' : 'thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][t]);
+export const hanNhapCfg = (c = {}) => `${c.han_nhap_gio || '17:00'} ${tenThu(Number(c.han_nhap_thu) || 6)}`;
+export const hanDuyetCfg = (c = {}) => `${c.han_duyet_gio || '21:00'} ${tenThu(Math.max(Number(c.han_duyet_thu) || Number(c.han_nhap_thu) || 6, Number(c.han_nhap_thu) || 6))}`;
 export const ngayVN = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 export const homNay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 

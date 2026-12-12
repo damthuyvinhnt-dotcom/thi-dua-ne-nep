@@ -228,7 +228,7 @@ function veDangNhap(root) {
     <div class="card"><h2>Em cần làm gì?</h2><ol class="small">
       <li>Mỗi tuần, chép <b>học tập</b> của lớp từ <b>sổ đầu bài</b>: bỏ giờ, ghi tên phê bình, điện thoại, điểm kém, điểm 10, điểm 8–9… và <b>giờ học</b> Tốt/Khá/Đ/CĐ.</li>
       <li>Chụp ảnh các trang sổ đầu bài và tải lên — lớp trực tuần đối chiếu từng dòng với ảnh.</li>
-      <li>Bấm <b>Lưu &amp; gửi</b> <b>trước 17h thứ Sáu</b>. Lớp trực tuần duyệt xong mới tính điểm. Bị trả lại thì em xem lý do, sửa và gửi lại.</li>
+      <li>Bấm <b>Lưu &amp; gửi</b> <b>trước hạn nhập</b> (giờ, ngày hạn ghi ở đầu phiếu). Lớp trực tuần duyệt xong mới tính điểm. Bị trả lại thì em xem lý do, sửa và gửi lại.</li>
       <li>Nề nếp (đi muộn, trang phục, trực nhật, việc tốt…) do <b>lớp trực tuần</b> nhập. Tuần lớp em trực, trang này sẽ có thêm nút <b>Nhập nề nếp các lớp</b>.</li>
       <li>Nhập trung thực, đúng như sổ. Không cho bạn khác biết mã nhập liệu.</li></ol></div></div>`;
   root.querySelector('#f').addEventListener('submit', async (e) => {

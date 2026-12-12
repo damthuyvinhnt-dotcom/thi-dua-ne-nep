@@ -98,6 +98,11 @@ function register(r) {
         else if (CHUOI.includes(k)) val = chuoi(v, 120);
         else if (GIO.includes(k)) { val = chuoi(v, 5); if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(val)) throw new HttpError(400, 'Giờ hạn phải dạng HH:MM, VD 17:00'); }
         else if (k === 'han_nhap_thu') val = batSo(v, 'Thứ của hạn nhập', { min: 2, max: 8 });
+        else if (k === 'han_duyet_thu') { // 1.79.0: ngày hạn duyệt riêng (9 = thứ Hai tuần kế tiếp), không sớm hơn ngày hạn nhập
+          val = batSo(v, 'Thứ của hạn duyệt', { min: 2, max: 9 });
+          const nhapThu = Number(body.han_nhap_thu ?? require('../tienich').layHan().han_nhap_thu);
+          if (val < nhapThu) throw new HttpError(400, 'Ngày hạn duyệt không được sớm hơn ngày hạn nhập');
+        }
         else if (BANG_GIAI.includes(k)) {
           if (typeof v !== 'object' || !v) throw new HttpError(400, `${k} không hợp lệ`);
           val = {}; for (const g of ['nhat', 'nhi', 'ba', 'kk', 'nam', 'tren_tb']) val[g] = batSo(v[g] ?? (g === 'nam' ? (k === 'giai_lop' ? 3 : 0.5) : v[g]), `${k}.${g}`);

@@ -40,7 +40,7 @@ function register(r) {
 
   r.post('/api/ghi-nhan', { truc: true }, ({ user, body }) => {
     const tuan = bat(layTuan(body.tuan_id), body.tuan_id);
-    kiemTraNhapTuan(user, tuan);
+    kiemTraNhapTuan(user, tuan, body.nhap_bu);
     const lop = batLop(body.lop_id);
     const rule = db.get('SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1', body.ma_loi);
     if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, 'Mục này không nhập trực tiếp (hệ thống tự tính hoặc nhập ở bảng giờ học)');
@@ -70,7 +70,7 @@ function register(r) {
   // Nhập cả lô từ bảng tổng hợp nề nếp của tuần (ảnh/giấy): mỗi dòng = một lớp + một lỗi + số học sinh. Một dòng sai thì cả lô không ghi.
   r.post('/api/ghi-nhan/lo', { truc: true }, ({ user, body }) => {
     const tuan = bat(layTuan(body.tuan_id), body.tuan_id);
-    kiemTraNhapTuan(user, tuan);
+    kiemTraNhapTuan(user, tuan, body.nhap_bu);
     const { ngay, chuaRo } = layNgay(body.ngay, tuan, 'Ngày ghi nhận');
     const dong = Array.isArray(body.dong) ? body.dong : [];
     if (!dong.length || dong.length > 400) throw new HttpError(400, 'Lô ghi nhận trống hoặc quá lớn (tối đa 400 dòng)');
@@ -130,11 +130,11 @@ function register(r) {
     return { ok: true, so_dong: ds.length, hs_moi: moi.map((h) => h.ma), nhac };
   });
 
-  r.del('/api/ghi-nhan/:id', { truc: true }, ({ user, params }) => {
+  r.del('/api/ghi-nhan/:id', { truc: true }, ({ user, params, query }) => {
     const g = db.get('SELECT * FROM ghi_nhan WHERE id = ? AND da_xoa = 0', params.id);
     if (!g) throw new HttpError(404, 'Không tìm thấy dòng ghi nhận');
     const tuan = layTuan(g.tuan_id);
-    kiemTraNhapTuan(user, tuan);
+    kiemTraNhapTuan(user, tuan, query.nhap_bu);
     if (user.vai_tro === 'gvcn' && g.nguoi_ghi !== user.id) throw new HttpError(403, 'Chỉ xoá được dòng do chính mình nhập');
     db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', g.id);
     db.run('UPDATE ve_sinh SET da_xoa = 1 WHERE ghi_nhan_id = ?', g.id);
