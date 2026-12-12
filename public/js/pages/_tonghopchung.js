@@ -4,7 +4,9 @@ import { S } from '../app.js';
 import { esc, so, hangHtml, hopThoai, lam, giaTri, dau, bang } from '../ui.js';
 // 1.36.0: lớp đã lưu báo cáo tuần nhưng BCH chưa bấm Duyệt thì số liệu chưa được cộng — nhắc rõ để khỏi tưởng lớp chưa nhập
 const NHAN_BC = { cho_duyet: ['warn', 'chờ BCH duyệt', 'Lớp đã gửi báo cáo, BCH bấm Duyệt ở mục “Duyệt số liệu các lớp” thì số liệu mới được cộng vào đây'], nhap: ['warn', 'đang soạn, chưa duyệt', 'Báo cáo lớp đang soạn / BCH mới lưu nháp, chưa bấm Duyệt nên chưa được cộng vào đây'], tra_lai: ['warn', 'bị trả lại', 'Báo cáo bị trả lại, lớp sửa và gửi lại'] };
-export const choDuyet = (x) => { const n = NHAN_BC[x.bc_trang_thai]; return n ? ` <span class="pill ${n[0]}" title="${n[2]}">${n[1]}</span>` : ''; };
+// 1.80.4 (sếp duyệt 13/12/2026): đã gửi báo cáo nhưng KHÔNG có bảng giờ học → nhãn đỏ "thiếu tổng hợp xếp loại giờ học" (sếp đặt tên), để BCH trả lại cho lớp bổ sung
+const THIEU_GIO = ['bad', 'thiếu tổng hợp xếp loại giờ học', 'Lớp đã gửi báo cáo nhưng chưa nhập bảng tổng hợp xếp loại giờ học (số tiết Tốt, Khá, Đạt, Chưa đạt trong sổ đầu bài). Mở báo cáo, bấm Trả lại để lớp bổ sung rồi gửi lại'];
+export const choDuyet = (x) => { const n = x.bc_trang_thai === 'cho_duyet' && !x.bc_co_gio ? THIEU_GIO : NHAN_BC[x.bc_trang_thai]; return n ? ` <span class="pill ${n[0]}" title="${n[2]}">${n[1]}</span>` : ''; };
 
 export const KHOI = [10, 11, 12];
 

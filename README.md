@@ -478,3 +478,7 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 ## 1.80.3 (13/12/2026)
 
 - **Nhãn ở Tổng hợp thống nhất** (sếp hỏi 13/12/2026): nhãn xám đổi thành **"chưa nhập giờ học"** và chỉ dựa vào số liệu giờ học (sổ đầu bài) của tuần. Trước đây lớp không có lỗi nề nếp hiện "chưa nhập", còn lớp có lỗi nề nếp mà chưa có giờ học lại không hiện nhãn nào. Nhãn "chờ BCH duyệt" giữ nguyên: lớp đã gửi báo cáo, BCH chưa bấm Duyệt.
+
+## 1.80.4 (13/12/2026)
+
+- **Nhãn đỏ "thiếu tổng hợp xếp loại giờ học"** ở trang Tổng hợp (tên do sếp đặt): lớp đã gửi báo cáo tuần nhưng không có bảng tổng hợp xếp loại giờ học (số tiết Tốt, Khá, Đạt, Chưa đạt). Trước đây lớp này cũng hiện "chờ BCH duyệt" như lớp đủ số liệu. BCH mở báo cáo, bấm **Trả lại** để lớp bổ sung. Engine trả thêm `bc_co_gio`.

@@ -26,8 +26,13 @@ function tinhTuan(tuanId, ctx = {}) {
   const gio = new Map(db.all('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ?', tuanId).map((r) => [r.lop_id, r]));
   const de = new Map(db.all('SELECT * FROM ghi_de_tuan WHERE tuan_id = ?', tuanId).map((r) => [r.lop_id, r]));
   // 1.36.0: báo cáo lớp tự nhập tuần này chưa duyệt → Tổng hợp nhắc "chờ duyệt" thay vì chỉ ghi "chưa nhập" (web chỉ cộng số liệu ĐÃ DUYỆT)
-  let bcTT = new Map();
-  try { bcTT = new Map(db.all('SELECT lop_id, trang_thai FROM bao_cao_lop WHERE tuan_id = ?', tuanId).map((r) => [r.lop_id, r.trang_thai])); } catch { /* chưa có bảng báo cáo lớp */ }
+  let bcTT = new Map(); let bcGio = new Map();
+  try {
+    const bcs = db.all('SELECT lop_id, trang_thai, gio FROM bao_cao_lop WHERE tuan_id = ?', tuanId);
+    bcTT = new Map(bcs.map((r) => [r.lop_id, r.trang_thai]));
+    // 1.80.4: báo cáo có bảng giờ học (sổ đầu bài) chưa — để nhắc "đã gửi, thiếu giờ học"
+    bcGio = new Map(bcs.map((r) => [r.lop_id, !!r.gio && r.gio !== 'null' && r.gio !== '{}']));
+  } catch { /* chưa có bảng báo cáo lớp */ }
   const rows = lops.map((l) => {
     const recs = ghi.filter((g) => g.lop_id === l.id);
     const nn = S.tinhNeNep({ rules, records: recs, goc: cfg.diem_goc });
@@ -46,6 +51,7 @@ function tinhTuan(tuanId, ctx = {}) {
       // (trước: lớp không vi phạm nề nếp + chưa có giờ học → "chưa nhập"; lớp có lỗi nề nếp + chưa có giờ học → không nhãn)
       chua_nhap: !gio.has(l.id) && !recs.some((r) => ['hoctap_tru', 'hoctap_cong'].includes(rules[r.ma_loi]?.nhom)),
       bc_trang_thai: bcTT.get(l.id) || '', // nhap | cho_duyet | tra_lai | da_duyet | ''
+      bc_co_gio: bcGio.get(l.id) || false,
       la_lop_truc: tuan.lop_truc === l.id,
     };
   });
