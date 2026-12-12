@@ -356,3 +356,9 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 - **Nới hạn hằng tuần** (sếp chốt 12/12/2026): lớp trực tuần và cán sự các lớp nhập đến **23:59 Chủ nhật**; BCH Đoàn (và lớp trực khi duyệt học tập các lớp khác) duyệt đến **23:59 thứ Hai tuần kế tiếp**. Web tự đặt một lần khi khởi động (`datHanMoi1790` trong `server/seed.js`); sau đó quản trị viên vẫn đổi được ở *Cấu hình & danh mục*.
 - *Cấu hình*: thêm ô **Ngày hạn duyệt** (thứ Hai → Chủ nhật, hoặc **Thứ Hai tuần sau**), tách khỏi ngày hạn nhập. Không cho đặt hạn duyệt sớm hơn hạn nhập. Mọi dòng hướng dẫn (Duyệt số liệu các lớp, Hướng dẫn) hiện đúng giờ, ngày theo cấu hình thay cho chữ cố định "17h / 21h thứ Sáu".
 - **Lớp trực nhập bù nề nếp khi đã quá hạn**: ở trang *Nhập số liệu tuần*, quá hạn mà tuần chưa khoá thì hiện nút **📝 Nhập bù (đã quá hạn)**. Bấm và xác nhận thì lưu, xoá dòng, tải ảnh bảng tổng hợp nề nếp được như trước hạn; số liệu tính điểm như thường. Mỗi lần lưu, web ghi nhật ký **"Nhập bù sau hạn"** (tuần, lớp trực, hạn đã qua) để BCH Đoàn theo dõi ở mục Nhật ký. Không bấm thì máy chủ vẫn chặn và nhắc. Tuần đã khoá: chỉ quản trị viên sửa.
+
+## 1.79.1 (12/12/2026)
+
+- **Tải ảnh bảng tổng hợp nề nếp bằng điện thoại** (sếp báo: điện thoại chỉ cho chọn 1 ảnh mà cần 3 tờ cho 3 khối): mỗi lần chụp / chọn ảnh, tờ mới **cộng thêm** vào các tờ đã tải, không xoá tờ trước; ô chọn ảnh tự trống lại để chụp tiếp. Hướng dẫn ghi rõ cách làm trên điện thoại.
+- Mỗi tờ có ô **"Tờ này là khối 10 / 11 / 12"**: máy đọc ra khối thì chọn sẵn; không đọc ra thì đoán theo thứ tự tải (khối còn thiếu đầu tiên), sai thì chọn lại. Khối được lưu cùng ảnh (lớp trực được ghi khối cho ảnh mình tải). Trước đây tờ không nhận ra khối đều bị coi là khối 10.
+- Dòng trạng thái đầu trang của lớp trực: đã gửi mấy ảnh, đã nhận tờ khối nào, **còn thiếu tờ khối nào** (cần đủ 3 tờ).

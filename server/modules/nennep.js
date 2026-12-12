@@ -54,10 +54,12 @@ function register(r) {
   });
 
   /** Đổi khối của ảnh (10/11/12) để đối chiếu đúng khi nhập theo danh sách. */
-  r.put('/api/nen-nep/anh/:id/khoi', { roles: ['bch'] }, ({ user, params, body }) => {
+  // 1.79.1: lớp trực tuần ghi được khối cho ảnh do chính mình tải (máy đọc ra tờ khối nào) để web đếm đủ tờ 3 khối
+  r.put('/api/nen-nep/anh/:id/khoi', { roles: ['bch', 'gvcn'], truc: true }, ({ user, params, body }) => {
     const a = db.get('SELECT * FROM anh_nen_nep WHERE id = ? AND da_xoa = 0', params.id);
     if (!a) throw new HttpError(404, 'Không tìm thấy ảnh');
-    kiemTraNhapTuan(user, layTuan(a.tuan_id));
+    if (user.vai_tro === 'gvcn' && a.tao_boi !== user.id) throw new HttpError(403, 'Chỉ sửa được khối của ảnh do chính mình tải');
+    kiemTraNhapTuan(user, layTuan(a.tuan_id), body.nhap_bu);
     const khoi = [10, 11, 12].includes(Number(body.khoi)) ? Number(body.khoi) : null;
     db.run('UPDATE anh_nen_nep SET khoi = ? WHERE id = ?', khoi, a.id);
     return { ok: true };

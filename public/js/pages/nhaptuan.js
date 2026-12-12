@@ -50,6 +50,18 @@ export async function render(root) {
   const dau_ = root.querySelector('#dau'); const than = root.querySelector('#than');
   const tuan = () => S.tuans.find((t) => t.id === st.tuan);
 
+  /** 1.79.1: dòng trạng thái ảnh bảng tổng hợp nề nếp của lớp trực: đã gửi mấy tờ, khối nào còn thiếu (cần đủ 3 tờ: khối 10, 11, 12). */
+  function veTtAnh() {
+    const t = tuan(); if (!laTruc || !t) return;
+    get(`/nen-nep/anh?tuan_id=${t.id}`).then((a) => {
+      const o = dau_.querySelector('#ttAnhNn'); if (!o) return;
+      if (!a.length) { o.innerHTML = `<span class="pill bad">Chưa gửi ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}</span> — bắt buộc đủ 3 tờ (khối 10, 11, 12), để BCH Đoàn đối chiếu.`; return; }
+      const co = new Set(a.map((x) => x.khoi).filter(Boolean)); const thieu = [10, 11, 12].filter((k) => !co.has(k));
+      const chuaRo = a.filter((x) => !x.khoi).length;
+      o.innerHTML = `${thieu.length ? '⚠' : '✓'} Đã gửi <b>${a.length}</b> ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}${co.size ? ` (đã nhận tờ khối ${[...co].sort().join(', ')})` : ''}.`
+        + (thieu.length ? ` <span class="pill ${a.length >= 3 && chuaRo ? 'warn' : 'bad'}">Còn thiếu tờ khối ${thieu.join(', ')}</span>${chuaRo ? ` <span class="small muted">(${chuaRo} ảnh máy chưa nhận ra khối)</span>` : ''} — chụp / chọn thêm ở khung tải ảnh bên dưới.` : '');
+    }).catch(() => {});
+  }
   function veDau() {
     const t = tuan();
     dau_.innerHTML = `<div class="card"><div class="fgrid">
@@ -61,7 +73,7 @@ export async function render(root) {
       ${t.han_nhap ? `<div class="note ${t.qua_han_nhap ? 'bad' : 'warn'} small" style="margin-top:8px">⏰ Hạn nhập học tập, nề nếp: <b>${esc(t.gio_nhap)} ngày ${ngayVN(t.han_nhap.slice(0, 10))}</b>${t.qua_han_nhap ? ' — <b>đã hết hạn</b>' + (laTruc ? (t.khoa ? ', tuần đã khoá.' : bu() ? ', <b>đang nhập bù</b>: số liệu lưu được và tính điểm như thường, mỗi lần lưu web ghi nhật ký để BCH Đoàn biết.' : ', lớp trực bấm <b>Nhập bù</b> để lưu số liệu muộn.') : ' (BCH Đoàn vẫn sửa được).') : ''} · Hạn duyệt thi đua: <b>${esc(t.gio_duyet)} ngày ${ngayVN(t.han_duyet.slice(0, 10))}</b>.
         ${laTruc && t.qua_han_nhap && !t.khoa && !bu() ? '<div style="margin-top:6px"><button class="btn sm" id="nhapBu" type="button">📝 Nhập bù (đã quá hạn)</button></div>' : ''}</div>` : ''}
       ${laTruc ? `<div class="note small" style="margin-top:8px"><b>Việc của lớp trực tuần:</b> (1) nhập nề nếp của các lớp và <b>tải ảnh bảng tổng hợp nề nếp</b> của tuần ở khung dưới; (2) <b>duyệt số liệu học tập các lớp</b> ở mục <b>Duyệt số liệu các lớp</b> (so với ảnh sổ đầu bài rồi bấm Duyệt hoặc Trả lại). Học tập do cán sự từng lớp tự nhập. <b>Nề nếp do lớp trực nhập là số liệu chính thức, không cần ai duyệt lại.</b></div><div id="ttAnhNn" class="small" style="margin-top:6px"></div>` : ''}</div>`;
-    if (laTruc) get(`/nen-nep/anh?tuan_id=${t.id}`).then((a) => { const el = dau_.querySelector('#ttAnhNn'); if (el) el.innerHTML = a.length ? `✓ Đã gửi <b>${a.length}</b> ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}.` : `<span class="pill bad">Chưa gửi ảnh bảng tổng hợp nề nếp tuần ${t.so_tuan}</span> — bắt buộc, để BCH Đoàn đối chiếu.`; }).catch(() => {});
+    if (laTruc) veTtAnh();
     dau_.querySelector('#selT').addEventListener('change', (e) => { st.tuan = Number(e.target.value); veDau(); veTab(); });
     dau_.querySelector('#cb')?.addEventListener('click', async (e) => { if (await lam(e.target, () => post(`/tuan/${t.id}/cong-bo`, { cong_bo: !t.cong_bo }), t.cong_bo ? 'Đã gỡ công bố' : 'Đã công bố cho học sinh') !== undefined) { await lamMoiTuan(); veDau(); } });
     dau_.querySelector('#nhapBu')?.addEventListener('click', async () => { if (await xacNhan(`Tuần ${t.so_tuan} đã quá hạn nhập. Mở nhập bù để lưu số liệu nề nếp muộn? Mỗi lần lưu, web ghi nhật ký để BCH Đoàn biết.`, 'Mở nhập bù')) { st.nhapBu.add(st.tuan); veDau(); } });
@@ -181,7 +193,7 @@ export async function render(root) {
     const ngayMd = (() => { const d = new Date(`${t.tu_ngay}T00:00:00`); d.setDate(d.getDate() + 4); const x = d.toISOString().slice(0, 10); return x > t.den_ngay ? t.den_ngay : x; })();
     const gt = new Map(); const nghi = new Set(); const hinh = new Map(); const stt = new Map(); const vs = new Map();
     let khoi = 10; let anhId = null; let urlAnh = null; let docKq = null;
-    const docKhoi = new Map(); const anhKhoi = new Map(); let urlAnhs = []; // nhiều tờ: kết quả đọc và ảnh theo từng khối
+    const docKhoi = new Map(); const anhKhoi = new Map(); const khoiCuaAnh = new Map(); let urlAnhs = []; // nhiều tờ: kết quả đọc và ảnh theo từng khối
     const xem = ['admin', 'bch', 'bgh'].includes(vt);
     let ai = { bat: false };
     try { ai = await Promise.race([get('/trich-xuat/trang-thai'), new Promise((_, no) => setTimeout(() => no(new Error('hết giờ')), 4000))]); } catch { /* không bắt buộc */ }
@@ -197,7 +209,7 @@ export async function render(root) {
     const tenCot = (ma) => COT.find((c) => c.ma === ma)?.ten || ma;
     el.innerHTML = `<div class="card"><h2>Tải ảnh bảng tổng hợp nề nếp của tuần ${t.so_tuan}</h2>
       <p class="small muted">Chụp bảng "Tổng hợp học sinh vi phạm nề nếp" của lớp trực tuần (mỗi tờ một khối) rồi tải lên. Máy tự tìm <b>lớp nào, cột nào có chữ viết</b> và điền vào bảng; chữ viết tay máy không đọc chính xác nên số học sinh máy tạm điền 1 (nền vàng), sếp xem hình ô rồi gõ số đúng. Ảnh được lưu vào tuần để đối chiếu. Hệ thống không lưu tên học sinh: muốn ghi lỗi cho từng em, gõ <b>STT học sinh trong lớp</b> vào ô nhỏ dưới số (VD <code>5, 9</code> → mã lớp-05, lớp-09), số lượng tự đếm theo STT; lỗi sẽ hiện ở mục <b>Học sinh → Vi phạm theo tuần</b>.</p>
-      <div class="fgrid"><div><label for="anhNn">Ảnh bảng tổng hợp (chọn được nhiều tờ: mỗi khối một tờ)</label><input id="anhNn" type="file" accept="image/*" multiple><div class="hint">Giữ Ctrl để chọn cùng lúc tờ khối 10, 11, 12. Máy đọc lần lượt, tự nhận tờ của khối nào. Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div>
+      <div class="fgrid"><div><label for="anhNn">Ảnh bảng tổng hợp (mỗi khối một tờ: khối 10, 11, 12)</label><input id="anhNn" type="file" accept="image/*" multiple><div class="hint"><b>Điện thoại:</b> chụp / chọn từng tờ, tải xong tờ này thì bấm lại ô trên để thêm tờ tiếp theo (ảnh đã tải vẫn giữ). <b>Máy tính:</b> giữ Ctrl để chọn cùng lúc 3 tờ. Máy đọc lần lượt, tự nhận tờ của khối nào. Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div>
         <div><label for="ngayNn">Ngày ghi nhận (để trống nếu bảng không ghi ngày)</label><input id="ngayNn" type="date" min="${t.tu_ngay}" max="${t.den_ngay}" value=""></div>
         ${ai.bat ? `<div class="full" style="grid-column:span 2"><label class="chk"><input type="checkbox" id="aiNn"> Nhờ thêm AI đếm số học sinh (ảnh gửi qua Internet, có tên học sinh viết tay)</label></div>` : ''}</div>
       <div id="canhBaoNn"></div>
@@ -213,6 +225,15 @@ export async function render(root) {
     const khuAnh = el.querySelector('#khuAnh'); const khuBang = el.querySelector('#khuBang'); const khuKt = el.querySelector('#khuKt'); const cb = el.querySelector('#canhBaoNn');
     const hienCb = (txt, loai = 'warn') => { cb.innerHTML = txt ? `<div class="note ${loai} small">${esc(txt)}</div>` : ''; };
     const lopId = (idx) => `${khoi}A${idx}`;
+    khuAnh.addEventListener('change', async (e) => { // 1.79.1: sửa khối của một tờ đã tải
+      const sel = e.target.closest('[data-chonkhoi]'); if (!sel) return;
+      const id = Number(sel.dataset.chonkhoi); const cu = khoiCuaAnh.get(id); const moi = Number(sel.value);
+      if (await lam(sel, () => put(`/nen-nep/anh/${id}/khoi`, { khoi: moi, nhap_bu: bu() }), `Đã ghi tờ #${id} là khối ${moi}`) === undefined) { sel.value = cu; return; }
+      khoiCuaAnh.set(id, moi);
+      if (anhKhoi.get(cu) === id) { anhKhoi.delete(cu); const khac = [...khoiCuaAnh].find(([a, kk]) => kk === cu && a !== id); if (khac) anhKhoi.set(cu, khac[0]); if (docKhoi.has(cu) && !khac) { docKhoi.set(moi, docKhoi.get(cu)); docKhoi.delete(cu); } }
+      if (!anhKhoi.has(moi)) anhKhoi.set(moi, id);
+      khoi = moi; docKq = docKhoi.get(khoi) || null; if (docKq) apDung(); ve(); veKt(); veTtAnh();
+    });
 
     async function taiDsAnh() {
       const ds = el.querySelector('#dsAnh');
@@ -264,13 +285,15 @@ export async function render(root) {
     };
 
     el.querySelector('#anhNn').addEventListener('change', async (e) => {
-      const tep = [...e.target.files]; urlAnhs.forEach((u) => URL.revokeObjectURL(u));
-      urlAnhs = tep.map((f) => URL.createObjectURL(f)); urlAnh = urlAnhs[0] || null; anhId = null; docKq = null; docKhoi.clear(); anhKhoi.clear(); hienCb('');
-      khuAnh.innerHTML = urlAnhs.map((u, i) => `<div style="margin-bottom:10px"><a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Ảnh bảng tổng hợp nề nếp ${i + 1}" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></a><div class="hint" data-tt="${i}">${tep.length > 1 ? `Tờ ${i + 1}/${tep.length}: ` : ''}chờ đọc…</div></div>`).join('');
+      // 1.79.1 (sếp báo 12/12/2026): điện thoại thường chỉ chọn / chụp được 1 ảnh mỗi lần → ảnh mới CỘNG THÊM vào các tờ đã tải, không xoá tờ trước
+      const tep = [...e.target.files]; e.target.value = ''; // để chọn / chụp tiếp lần sau (kể cả cùng một tệp)
       if (!tep.length) return;
+      const urlMoi = tep.map((f) => URL.createObjectURL(f)); urlAnhs = [...urlAnhs, ...urlMoi]; urlAnh = urlAnhs[0] || null; hienCb('');
+      khuAnh.insertAdjacentHTML('beforeend', urlMoi.map((u, i) => `<div style="margin-bottom:10px"><a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Ảnh bảng tổng hợp nề nếp ${i + 1}" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></a><div class="hint" data-tt="${urlAnhs.length - urlMoi.length + i}">chờ đọc…</div></div>`).join(''));
       const dungAi = !!el.querySelector('#aiNn')?.checked; const tomTat = []; const canhBao = [];
+      const batDau = urlAnhs.length - urlMoi.length;
       for (const [i, f] of tep.entries()) {
-        const tt = khuAnh.querySelector(`[data-tt="${i}"]`); const dau = tep.length > 1 ? `Tờ ${i + 1}/${tep.length}: ` : '';
+        const tt = khuAnh.querySelector(`[data-tt="${batDau + i}"]`); const dau = `Tờ ${batDau + i + 1}: `;
         try {
           tt.textContent = `${dau}đang lưu ảnh…`;
           const { b64 } = await thuNhoAnh(f);
@@ -279,8 +302,13 @@ export async function render(root) {
           // 1) máy tìm ô có chữ (luôn chạy, không cần mạng)
           let kq = null;
           try { kq = await docBangNenNep(f, (p) => { tt.textContent = `${dau}đã lưu ảnh #${r.anh_id}. Đang đọc bảng… ${p}%`; }); } catch (err) { kq = { ok: false, loi: err.message || 'Lỗi khi đọc ảnh' }; }
-          const k = (kq.ok && kq.khoi) || khoi;
+          // 1.79.1: máy không nhận ra khối → đoán theo thứ tự tải (khối còn thiếu đầu tiên); người dùng sửa ở ô "Tờ này là khối"
+          const doan = !(kq.ok && kq.khoi);
+          const k = doan ? ([10, 11, 12].find((x) => !anhKhoi.has(x)) || khoi) : kq.khoi;
           if (!anhKhoi.has(k)) anhKhoi.set(k, r.anh_id);
+          khoiCuaAnh.set(r.anh_id, k);
+          put(`/nen-nep/anh/${r.anh_id}/khoi`, { khoi: k, nhap_bu: bu() }).then(veTtAnh).catch(() => {}); // ghi khối để đếm đủ 3 tờ
+          tt.insertAdjacentHTML('afterend', `<div class="row small" style="gap:6px;align-items:center;margin-top:2px"><label for="ck${r.anh_id}" style="margin:0">Tờ này là khối${doan ? ' <span class="muted">(máy đoán theo thứ tự, sai thì chọn lại)</span>' : ''}:</label><select id="ck${r.anh_id}" data-chonkhoi="${r.anh_id}" style="width:auto">${[10, 11, 12].map((x) => `<option ${x === k ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`);
           if (kq.ok) {
             const cu = docKhoi.get(k); // hai tờ cùng một khối (bảng dài chụp hai lần): gộp
             docKq = cu ? { ...kq, dong: [...cu.dong, ...kq.dong], khac: [...(cu.khac || []), ...(kq.khac || [])], canhBao: [...cu.canhBao, ...kq.canhBao] } : kq;
@@ -293,7 +321,9 @@ export async function render(root) {
           } else { tt.textContent = `${dau}đã lưu ảnh #${r.anh_id}, nhưng ${kq.loi}`; canhBao.push(`${dau}${kq.loi}`); }
         } catch (err) { tt.textContent = `${dau}${err.message || 'Không lưu được ảnh'}`; canhBao.push(`${dau}${err.message || 'không lưu được ảnh'}`); }
       }
-      hienCb(`Đã lưu ${tep.length - canhBao.filter((x) => /lưu/i.test(x)).length}/${tep.length} ảnh. Sếp xem ảnh bên cạnh, chọn khối → chọn lớp rồi tick từng học sinh và bấm Lưu.`, 'ok');
+      const thieu = [10, 11, 12].filter((k) => !anhKhoi.has(k));
+      hienCb(`Đã lưu ${tep.length - canhBao.filter((x) => /lưu/i.test(x)).length}/${tep.length} ảnh vừa chọn.${thieu.length ? ` Còn thiếu tờ khối ${thieu.join(', ')}: bấm lại ô chọn ảnh để chụp / chọn thêm (ảnh đã tải vẫn giữ).` : ' Đã đủ tờ 3 khối.'} Sếp xem ảnh, chọn khối → chọn lớp rồi tick từng học sinh và bấm Lưu.`, thieu.length ? 'warn' : 'ok');
+      veTtAnh();
 
       ve(); veKt(); taiDsAnh();
     });
