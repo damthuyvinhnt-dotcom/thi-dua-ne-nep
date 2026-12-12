@@ -78,7 +78,12 @@ function register(r) {
     if (hocTap) chanHocTapLopTruc(user, 'hoctap');
     const nhan = hocTap ? `Từ bảng học tập tuần ${tuan.so_tuan}` : `Từ bảng tổng hợp nề nếp tuần ${tuan.so_tuan}`;
     const anhId = !hocTap && body.anh_id ? Number(body.anh_id) : null;
-    if (anhId && !db.get('SELECT 1 FROM anh_nen_nep WHERE id = ? AND tuan_id = ? AND da_xoa = 0', anhId, tuan.id)) throw new HttpError(400, 'Ảnh không thuộc tuần này hoặc đã bị huỷ');
+    const batAnh = (id) => { if (id && !db.get('SELECT 1 FROM anh_nen_nep WHERE id = ? AND tuan_id = ? AND da_xoa = 0', id, tuan.id)) throw new HttpError(400, 'Ảnh không thuộc tuần này hoặc đã bị huỷ'); return id || null; };
+    batAnh(anhId);
+    // 1.79.2 (sếp báo 12/12/2026: lớp trực lưu lại bảng thì khối 12 không vào): thay_the = LƯU / CẬP NHẬT bảng tổng hợp nề nếp —
+    // ô (lớp, lỗi) đã lưu từ bảng tổng hợp tuần này thì thay bằng số mới thay vì báo trùng. Cả 3 khối gửi một lần, lưu trọn hoặc không lưu gì.
+    const thayThe = !hocTap && !!body.thay_the;
+    const cuThay = [];
     const nhac = [];
     const ds = dong.map((d, i) => {
       const lop = batLop(d.lop_id);
@@ -98,7 +103,11 @@ function register(r) {
         if (dt.chan) throw new HttpError(409, dt.chan);
         if (dt.nhac) nhac.push(dt.nhac);
       }
-      if (!body.cho_phep_trung) {
+      if (thayThe) {
+        const cu = db.all('SELECT id, nguoi_ghi FROM ghi_nhan WHERE tuan_id=? AND lop_id=? AND ma_loi=? AND ghi_chu LIKE ? AND da_xoa=0', tuan.id, lop.id, rule.ma, `${nhan}%`);
+        if (user.vai_tro === 'gvcn' && cu.some((g) => g.nguoi_ghi != null && g.nguoi_ghi !== user.id)) throw new HttpError(409, `Ô ${lop.id} · "${rule.ten}" đã được BCH Đoàn / quản trị viên nhập. Lớp trực không ghi đè được, nhờ BCH Đoàn sửa.`);
+        cuThay.push(...cu.map((g) => g.id));
+      } else if (!body.cho_phep_trung) {
         if (maHs.length) {
           const trung = maHs.filter((m) => db.get('SELECT 1 FROM ghi_nhan WHERE tuan_id=? AND ma_loi=? AND hs_ma=? AND ghi_chu LIKE ? AND da_xoa=0', tuan.id, rule.ma, m, `${nhan}%`));
           if (trung.length) throw new HttpError(409, `${trung.join(', ')} đã được ghi lỗi "${rule.ten}" ở tuần ${tuan.so_tuan}. Nếu cần ghi thêm, xoá dòng cũ trước hoặc cho phép ghi trùng.`);
@@ -106,7 +115,7 @@ function register(r) {
           throw new HttpError(409, `Lớp ${lop.id} đã có dòng "${rule.ten}" nhập từ "${nhan}". Nếu cần nhập thêm, tick "cho phép ghi trùng" hoặc xoá dòng cũ trước.`);
         }
       }
-      return { lop, rule, sl, maHs, ghiChu: chuoi(d.ghi_chu, 200) };
+      return { lop, rule, sl, maHs, ghiChu: chuoi(d.ghi_chu, 200), anh: d.anh_id != null && !hocTap ? batAnh(Number(d.anh_id)) : anhId };
     });
     // học sinh chưa có trong danh sách lớp: BCH/quản trị tự thêm theo mã (không tên); GVCN lớp trực không được tạo học sinh lớp khác
     const moi = [];
@@ -118,16 +127,17 @@ function register(r) {
     }
     const sqlGn = 'INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,anh_nn_id,ngay_chua_ro) VALUES (?,?,?,?,?,?,?,?,?,?)';
     db.tx(() => {
+      for (const id of cuThay) { db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', id); db.run('UPDATE ve_sinh SET da_xoa = 1 WHERE ghi_nhan_id = ?', id); }
       for (const h of moi) db.run("INSERT INTO hs (ma, lop_id, ho_ten, pin) VALUES (?,?,'',NULL)", h.ma, h.lop_id);
       for (const l of new Set(moi.map((h) => h.lop_id))) db.run('UPDATE lop SET si_so = (SELECT COUNT(*) FROM hs WHERE lop_id = ? AND hoat_dong = 1) WHERE id = ?', l, l);
       for (const d of ds) {
         const gc = d.ghiChu ? `${nhan} · ${d.ghiChu}` : nhan;
-        if (d.maHs.length) for (const m of d.maHs) db.run(sqlGn, tuan.id, d.lop.id, d.rule.ma, 1, m, ngay, gc, user.id, anhId, chuaRo);
-        else db.run(sqlGn, tuan.id, d.lop.id, d.rule.ma, d.sl, null, ngay, gc, user.id, anhId, chuaRo);
+        if (d.maHs.length) for (const m of d.maHs) db.run(sqlGn, tuan.id, d.lop.id, d.rule.ma, 1, m, ngay, gc, user.id, d.anh, chuaRo);
+        else db.run(sqlGn, tuan.id, d.lop.id, d.rule.ma, d.sl, null, ngay, gc, user.id, d.anh, chuaRo);
       }
     });
-    ghiNhatKy(user, 'Ghi nhận theo lô', `Tuần ${tuan.so_tuan}`, `${ds.length} dòng từ ${hocTap ? 'bảng học tập' : 'bảng tổng hợp nề nếp'}${moi.length ? `; thêm ${moi.length} mã học sinh mới` : ''}`);
-    return { ok: true, so_dong: ds.length, hs_moi: moi.map((h) => h.ma), nhac };
+    ghiNhatKy(user, 'Ghi nhận theo lô', `Tuần ${tuan.so_tuan}`, `${ds.length} dòng từ ${hocTap ? 'bảng học tập' : 'bảng tổng hợp nề nếp'}${cuThay.length ? `; cập nhật (thay ${cuThay.length} dòng cũ)` : ''}${moi.length ? `; thêm ${moi.length} mã học sinh mới` : ''}`);
+    return { ok: true, so_dong: ds.length, thay: cuThay.length, hs_moi: moi.map((h) => h.ma), nhac };
   });
 
   r.del('/api/ghi-nhan/:id', { truc: true }, ({ user, params, query }) => {

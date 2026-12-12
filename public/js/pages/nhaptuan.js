@@ -193,7 +193,8 @@ export async function render(root) {
     const ngayMd = (() => { const d = new Date(`${t.tu_ngay}T00:00:00`); d.setDate(d.getDate() + 4); const x = d.toISOString().slice(0, 10); return x > t.den_ngay ? t.den_ngay : x; })();
     const gt = new Map(); const nghi = new Set(); const hinh = new Map(); const stt = new Map(); const vs = new Map();
     let khoi = 10; let anhId = null; let urlAnh = null; let docKq = null;
-    const docKhoi = new Map(); const anhKhoi = new Map(); const khoiCuaAnh = new Map(); let urlAnhs = []; // nhiều tờ: kết quả đọc và ảnh theo từng khối
+    const docKhoi = new Map(); const anhKhoi = new Map(); const anhKhoiSv = new Map(); const khoiCuaAnh = new Map(); // anhKhoiSv: tờ mới nhất của mỗi khối đã có trên máy chủ (1.79.2)
+    let urlAnhs = []; // nhiều tờ: kết quả đọc và ảnh theo từng khối
     const xem = ['admin', 'bch', 'bgh'].includes(vt);
     let ai = { bat: false };
     try { ai = await Promise.race([get('/trich-xuat/trang-thai'), new Promise((_, no) => setTimeout(() => no(new Error('hết giờ')), 4000))]); } catch { /* không bắt buộc */ }
@@ -237,8 +238,9 @@ export async function render(root) {
 
     async function taiDsAnh() {
       const ds = el.querySelector('#dsAnh');
+      const d = await get(`/nen-nep/anh?tuan_id=${st.tuan}`).catch(() => []); // lớp trực cũng đọc được danh sách ảnh tuần mình trực
+      anhKhoiSv.clear(); for (const a of d) if (a.khoi && !anhKhoiSv.has(a.khoi)) anhKhoiSv.set(a.khoi, a.id); // danh sách xếp mới nhất trước
       if (!xem) { ds.innerHTML = '<div class="muted small">Chỉ BCH Đoàn, BGH và quản trị viên xem được danh sách ảnh.</div>'; return; }
-      const d = await get(`/nen-nep/anh?tuan_id=${st.tuan}`);
       ds.innerHTML = bang([
         { t: 'Ảnh', k: (a) => `<a href="/api/nen-nep/anh/${a.id}/tep${qT()}" target="_blank" rel="noopener">Xem ảnh #${a.id}</a>` },
         { t: 'Tải lúc', k: 'tao_luc' }, { t: 'Người tải', k: (a) => esc(a.nguoi_tai || '') },
@@ -369,9 +371,13 @@ export async function render(root) {
         if (thieuHs.length && !(await xacNhan(hoiThemHs(thieuHs), 'Tiếp tục'))) return;
         const chuaXn = co.filter(([k]) => nghi.has(k)).length;
         if (chuaXn && !(await xacNhan(`Còn ${chuaXn} ô nền vàng (số học sinh máy tạm điền, chưa được sếp sửa hay xác nhận). Lưu với số đang hiện?`, 'Lưu'))) return;
-        // mỗi khối ghi thành một lô gắn với ảnh tờ của khối đó (để Hoàn tác theo từng ảnh)
-        const theoKhoi = new Map(); for (const d of dong) { const k = Number(String(d.lop_id).slice(0, 2)); (theoKhoi.get(k) || theoKhoi.set(k, []).get(k)).push(d); }
-        const r = await lam(e.target, async () => { let hsMoi = []; for (const [k, ds] of theoKhoi) { const x = await post('/ghi-nhan/lo', { tuan_id: st.tuan, nhap_bu: bu(), ngay: el.querySelector('#ngayNn').value, anh_id: anhKhoi.get(k) ?? (theoKhoi.size === 1 ? anhId : null), dong: ds }); hsMoi = hsMoi.concat(x.hs_moi || []); for (const n of x.nhac || []) toast(n, 'bad'); } return { hs_moi: hsMoi }; }, `Đã lưu ${dong.length} dòng vào tuần ${t.so_tuan}`);
+        // 1.79.2: cả 3 khối gửi MỘT lần (lưu trọn hoặc không lưu gì); mỗi dòng gắn với ảnh tờ của khối đó (để Hoàn tác theo từng ảnh);
+        // thay_the: ô đã lưu trước đó từ bảng tổng hợp thì CẬP NHẬT bằng số mới (không báo trùng, không bỏ sót khối sau)
+        const soKhoi = new Set(dong.map((d) => Number(String(d.lop_id).slice(0, 2)))).size;
+        const dongGui = dong.map((d) => ({ ...d, anh_id: anhKhoi.get(Number(String(d.lop_id).slice(0, 2))) ?? anhKhoiSv.get(Number(String(d.lop_id).slice(0, 2))) ?? (soKhoi === 1 ? anhId : null) }));
+        const r = await lam(e.target, async () => { const x = await post('/ghi-nhan/lo', { tuan_id: st.tuan, nhap_bu: bu(), thay_the: true, ngay: el.querySelector('#ngayNn').value, dong: dongGui }); for (const n of x.nhac || []) toast(n, 'bad'); return x; },
+          `Đã lưu ${dong.length} ô của ${soKhoi} khối vào tuần ${t.so_tuan}`);
+        if (r?.thay) toast(`Đã cập nhật: ${r.thay} dòng cũ của các ô này được thay bằng số mới`, 'ok');
         if (r) { if (r.hs_moi && r.hs_moi.length) toast(`Đã tự thêm ${r.hs_moi.length} mã học sinh mới vào danh sách lớp`, 'ok'); veTab(); }
       });
       tong();

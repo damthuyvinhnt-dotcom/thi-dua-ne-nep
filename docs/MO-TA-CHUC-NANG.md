@@ -362,3 +362,11 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 - **Tải ảnh bảng tổng hợp nề nếp bằng điện thoại** (sếp báo: điện thoại chỉ cho chọn 1 ảnh mà cần 3 tờ cho 3 khối): mỗi lần chụp / chọn ảnh, tờ mới **cộng thêm** vào các tờ đã tải, không xoá tờ trước; ô chọn ảnh tự trống lại để chụp tiếp. Hướng dẫn ghi rõ cách làm trên điện thoại.
 - Mỗi tờ có ô **"Tờ này là khối 10 / 11 / 12"**: máy đọc ra khối thì chọn sẵn; không đọc ra thì đoán theo thứ tự tải (khối còn thiếu đầu tiên), sai thì chọn lại. Khối được lưu cùng ảnh (lớp trực được ghi khối cho ảnh mình tải). Trước đây tờ không nhận ra khối đều bị coi là khối 10.
 - Dòng trạng thái đầu trang của lớp trực: đã gửi mấy ảnh, đã nhận tờ khối nào, **còn thiếu tờ khối nào** (cần đủ 3 tờ).
+
+## 1.79.2 (12/12/2026)
+
+- **Sửa lỗi lớp trực lưu bảng tổng hợp nề nếp không vào khối 12** (sếp báo, lớp trực 11A10 thử trên điện thoại): trước đây bấm *Lưu* gửi lần lượt từng khối; bảng còn ô đã lưu lần trước thì máy chủ báo trùng ở khối đầu và **dừng, các khối sau không được gửi**. Nay:
+  - Bấm **Lưu số liệu vào tuần** = **lưu / cập nhật**: ô (lớp, lỗi) đã lưu từ bảng tổng hợp tuần này được **thay bằng số mới** (không cộng dồn, không báo trùng); nhật ký ghi "cập nhật (thay N dòng cũ)".
+  - Cả 3 khối gửi **một lần, lưu trọn hoặc không lưu gì** — không còn cảnh lưu dở khối 10, 11 mà sót khối 12.
+  - Ô do BCH Đoàn / quản trị viên đã nhập thì lớp trực không ghi đè (báo rõ ô nào, nhờ BCH sửa).
+  - Mỗi dòng gắn đúng tờ ảnh của khối đó; lưu lần sau (đã tải lại trang) vẫn gắn vào tờ mới nhất của khối trên máy chủ.
