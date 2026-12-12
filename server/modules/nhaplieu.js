@@ -165,6 +165,8 @@ function register(r) {
       tot: batSo(body.gio_tot ?? 0, 'Giờ Tốt', { min: 0, max: 80 }), kha: batSo(body.gio_kha ?? 0, 'Giờ Khá', { min: 0, max: 80 }),
       tb: batSo(body.gio_tb ?? 0, 'Giờ Đạt (Đ)', { min: 0, max: 80 }), yeu: batSo(body.gio_yeu ?? 0, 'Giờ Chưa đạt (CĐ)', { min: 0, max: 80 }),
     };
+    // 1.80.6 (12A6 tuần 14 bị lưu tổng giờ = 0): tổng giờ 0 chỉ hợp lệ khi lớp bị đánh dấu nộp sổ muộn / kê khai sai (học tập = 0 theo quy chế)
+    if (!(g.tong > 0) && !(body.nop_so_dung_han === 0 || body.nop_so_dung_han === false || body.ke_khai_sai)) throw new HttpError(400, `Lớp ${lop.id}: tổng số giờ thực học phải lớn hơn 0 (xem trang Tổng hợp chung của sổ đầu bài)`);
     if (g.tot + g.kha + g.tb + g.yeu > g.tong) throw new HttpError(400, `Tổng giờ Tốt+Khá+Đ+CĐ (${g.tot + g.kha + g.tb + g.yeu}) đang lớn hơn tổng số giờ thực học (${g.tong})`);
     db.run(`INSERT INTO hoc_tap_tuan (tuan_id,lop_id,tong_gio,gio_tot,gio_kha,gio_tb,gio_yeu,nop_so_dung_han,ke_khai_sai,ghi_chu) VALUES (?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(tuan_id,lop_id) DO UPDATE SET tong_gio=excluded.tong_gio, gio_tot=excluded.gio_tot, gio_kha=excluded.gio_kha, gio_tb=excluded.gio_tb,

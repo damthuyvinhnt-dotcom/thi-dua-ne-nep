@@ -486,3 +486,14 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 ## 1.80.5 (13/12/2026)
 
 - **Bảng giờ học rỗng = chưa nhập** (VD 12A6 tuần 14, sếp phát hiện): lớp có dòng giờ học nhưng tổng giờ = 0 và không bị đánh dấu nộp sổ muộn hay kê khai sai thì Tổng hợp hiện "chưa nhập giờ học". Trước đây lớp này không có nhãn nào.
+
+## 1.80.6 (13/12/2026)
+
+- **Không nhận tổng giờ = 0**: bảng Giờ học (BCH / quản trị nhập) chặn tổng số giờ thực học bằng 0, trừ lớp bị đánh dấu nộp sổ muộn hoặc kê khai sai. Đây là nguyên nhân 12A6 tuần 14 bị lưu bảng rỗng. Báo cáo cán sự có tổng giờ 0 thì coi như chưa có bảng giờ học (không ghi bảng rỗng khi duyệt).
+- **Bộ kiểm tra mới `tests/luong-ghi.js`** (45 mục) cho các luồng ghi, sửa, xoá:
+  - giờ học: tổng 0, nộp muộn, sửa, tuần khoá;
+  - báo cáo lớp: cần ảnh, gửi, sửa sau gửi, lớp trực duyệt, duyệt hai lần, sửa sau duyệt, hoàn tác;
+  - nề nếp theo lô (cập nhật không cộng dồn), theo tên, xoá; ảnh nề nếp: tải, đổi khối, xoá;
+  - phản hồi, cấu hình, học sinh, khoá tuần.
+  Chạy sau `tools/du-lieu-mau.js`: `node tests/luong-ghi.js`.
+- Rà soát 13/12/2026: mở 24 trang theo 4 vai (quản trị, BCH, BGH, GVCN), ở cỡ máy tính và điện thoại 375 px. Không lỗi JS, không tràn ngang. Luồng cán sự gửi báo cáo → lớp trực trả lại → gửi lại → duyệt chạy được trên điện thoại, điểm học tập khớp công thức.

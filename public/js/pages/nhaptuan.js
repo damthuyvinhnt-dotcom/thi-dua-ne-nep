@@ -484,7 +484,7 @@ export async function render(root) {
       card.querySelectorAll('tbody tr').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
         const g = (n) => tr.querySelector(`[name=${n}]`);
         const body = { tuan_id: st.tuan, lop_id: tr.dataset.lop, tong_gio: g('tong_gio').value, gio_tot: g('gio_tot').value || 0, gio_kha: g('gio_kha').value || 0, gio_tb: g('gio_tb').value || 0, gio_yeu: g('gio_yeu').value || 0, nop_so_dung_han: g('nop').checked && !g('tre').checked ? 1 : 0, ke_khai_sai: g('sai').checked ? 1 : 0 };
-        if (body.tong_gio === '') return toast('Cần nhập tổng số giờ thực học', 'bad');
+        if (body.tong_gio === '' || (!(Number(body.tong_gio) > 0) && body.nop_so_dung_han && !body.ke_khai_sai)) return toast('Cần nhập tổng số giờ thực học (lớn hơn 0)', 'bad');
         const r = await lam(e.target, () => put('/hoc-tap-tuan', body), `Đã lưu lớp ${tr.dataset.lop}`);
         if (r) { m.set(tr.dataset.lop, { ...body }); tr.querySelector('.pill')?.remove(); }
       }));
