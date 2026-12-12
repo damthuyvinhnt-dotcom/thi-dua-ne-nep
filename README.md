@@ -469,3 +469,8 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 
 - **Sửa số liệu nề nếp tuần 14 (khối 10, 11) bị gấp đôi**: lớp trực đã nhập bảng *số lượng* (không tên) rồi nhập lại *theo tên*, hai loại dòng cộng dồn. Khi khởi động, web chạy MỘT lần `sua1801Tuan14` (server/seed.js): ô (lớp, lỗi) nào có tổng lượt số lượng **bằng đúng** số lượt theo tên thì xoá mềm dòng số lượng; ô lệch số giữ nguyên. Kết quả ghi Nhật ký: "Sửa trùng nề nếp tuần 14 (khối 10, 11)".
 - **Chặn cộng trùng từ nay**: nhập theo tên ở lớp đã có dòng nhập theo số lượng cùng lỗi → web hỏi **Thay** dòng số lượng bằng danh sách tên (hoặc Huỷ để giữ cả hai). Lưu lại một lớp đang bị gấp đôi cũng hiện câu hỏi này để sửa tay.
+
+## 1.80.2 (13/12/2026)
+
+- **Tuần 14 — danh sách tên là số đúng** (sếp chốt 13/12/2026, VD 11A4 Trang phục: bảng chi tiết 1 nhưng tổng hợp 3): khi khởi động, web chạy MỘT lần `sua1802Tuan14` — ô (lớp, lỗi) nào đã có dòng nhập theo tên thì xoá mềm MỌI dòng nhập theo số lượng của ô đó (kể cả lệch số), mọi khối. Nhật ký: "Sửa trùng nề nếp tuần 14 (lần 2: tên là số đúng)".
+- Bảng **Học sinh vi phạm của lớp** cộng cả lượt nhập theo số lượng còn lại (ghi "+N lượt nhập theo số lượng (không tên)") để khớp bảng **Số lượt vi phạm theo lớp** của cả khối.

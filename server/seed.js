@@ -167,8 +167,30 @@ function sua1801Tuan14() {
   db.run("INSERT INTO cau_hinh VALUES ('da_sua_1801_tuan14', 'true')");
 }
 
+/** 1.80.2 — một lần duy nhất (sếp chốt 13/12/2026: "nhập từ tên thì số liệu phải tự tính đúng"): tuần 14, MỌI khối — ô (lớp, lỗi) nào đã có
+ *  dòng nhập THEO TÊN thì danh sách tên là số đúng: xoá mềm mọi dòng nhập THEO SỐ LƯỢNG (không gắn học sinh) của ô đó, kể cả khi lệch số
+ *  (VD 11A4 Trang phục: số lượng 2 + tên 1 = 3 → còn 1). Ô chưa nhập theo tên giữ nguyên. Ghi nhật ký từng ô. */
+function sua1802Tuan14() {
+  if (db.get("SELECT 1 FROM cau_hinh WHERE khoa = 'da_sua_1802_tuan14'")) return;
+  const t = db.get('SELECT id FROM tuan WHERE so_tuan = 14');
+  const da = [];
+  if (t) {
+    const sl = db.all(`SELECT g.lop_id, g.ma_loi, SUM(g.so_luong) n, GROUP_CONCAT(g.id) ids FROM ghi_nhan g
+      WHERE g.tuan_id = ? AND g.da_xoa = 0 AND g.hs_ma IS NULL AND (g.ghi_chu LIKE 'Từ bảng tổng hợp nề nếp tuần 14%' OR g.ghi_chu = 'Nhập theo số lượng (không có tên học sinh)')
+      GROUP BY g.lop_id, g.ma_loi`, t.id);
+    for (const r of sl) {
+      const ten = db.get("SELECT COUNT(*) n FROM ghi_nhan WHERE tuan_id = ? AND da_xoa = 0 AND lop_id = ? AND ma_loi = ? AND hs_ma IS NOT NULL", t.id, r.lop_id, r.ma_loi).n;
+      if (!ten) continue;
+      for (const id of String(r.ids).split(',')) db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', Number(id));
+      da.push(`${r.lop_id} ${r.ma_loi}: bỏ ${r.n} lượt số lượng, giữ ${ten} lượt theo tên`);
+    }
+  }
+  db.run("INSERT INTO nhat_ky (nguoi_dung_id, ten, hanh_dong, doi_tuong, chi_tiet) VALUES (NULL, 'Hệ thống', 'Sửa trùng nề nếp tuần 14 (lần 2: tên là số đúng)', 'Tuần 14', ?)", da.join('; ') || 'Không còn ô trùng');
+  db.run("INSERT INTO cau_hinh VALUES ('da_sua_1802_tuan14', 'true')");
+}
+
 function seed() {
-  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); sua1801Tuan14(); return false; }
+  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); sua1801Tuan14(); sua1802Tuan14(); return false; }
   db.tx(() => {
     for (const [k, v] of Object.entries(CAU_HINH)) db.run('INSERT INTO cau_hinh VALUES (?,?)', k, JSON.stringify(v));
     LOI.forEach((r, i) => db.run(SQL_LOI, ...r, i + 1));

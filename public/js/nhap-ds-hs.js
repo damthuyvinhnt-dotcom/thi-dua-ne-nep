@@ -151,10 +151,12 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
 
   // Bảng tên học sinh theo từng lỗi (cập nhật ngay khi tick)
   const veTong = () => {
-    const dong = [...COT.map((c) => ({ ten: c.ten, ds: dsHs.filter((h) => nHs(h.ma, c.ma) > 0).map((h) => ({ h, n: nHs(h.ma, c.ma) })) })),
-      ...LOI_KHAC.map((l) => ({ ten: l.ten.slice(0, 60), ds: dsHs.filter((h) => khac.get(h.ma)?.ma === l.ma).map((h) => ({ h, n: khac.get(h.ma).n })) })).filter((d) => d.ds.length)];
+    // 1.80.2: cộng cả lượt nhập THEO SỐ LƯỢNG (không tên) còn lại của lớp để khớp bảng tổng hợp cả khối
+    const slKhong = (ma) => slCu.filter((g) => (ma === 'KHAC' ? maKhac.has(g.ma_loi) : g.ma_loi === ma)).reduce((a, g) => a + Number(g.so_luong || 0), 0);
+    const dong = [...COT.map((c) => ({ ten: c.ten, ds: dsHs.filter((h) => nHs(h.ma, c.ma) > 0).map((h) => ({ h, n: nHs(h.ma, c.ma) })), k: slKhong(c.ma) })),
+      ...LOI_KHAC.map((l) => ({ ten: l.ten.slice(0, 60), ds: dsHs.filter((h) => khac.get(h.ma)?.ma === l.ma).map((h) => ({ h, n: khac.get(h.ma).n })), k: slCu.filter((g) => g.ma_loi === l.ma).reduce((a, g) => a + Number(g.so_luong || 0), 0) })).filter((d) => d.ds.length || d.k)];
     q('#dsTong').innerHTML = `<h3 style="margin:14px 0 6px">Học sinh vi phạm của lớp ${esc(lop)}</h3><div class="tw"><table class="table-in"><thead><tr><th>Lỗi</th><th>Số HS</th><th>Số lượt</th><th>Họ tên (số lần)</th></tr></thead><tbody>
-      ${dong.map((d) => `<tr><td>${esc(d.ten)}</td><td class="num">${d.ds.length}</td><td class="num">${d.ds.reduce((a, x) => a + x.n, 0)}</td><td>${d.ds.map(({ h, n }) => `${esc(h.ho_ten || h.ma)}${n > 1 ? ` <b>×${n}</b>` : ''}`).join(', ') || '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      ${dong.map((d) => `<tr><td>${esc(d.ten)}</td><td class="num">${d.ds.length}</td><td class="num">${d.ds.reduce((a, x) => a + x.n, 0) + (d.k || 0)}</td><td>${d.ds.map(({ h, n }) => `${esc(h.ho_ten || h.ma)}${n > 1 ? ` <b>×${n}</b>` : ''}`).join(', ') || (d.k ? '' : '<span class="muted">—</span>')}${d.k ? ` <span class="pill warn">+${d.k} lượt nhập theo số lượng (không tên)</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   };
 
   async function luu(btn) {
