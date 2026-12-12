@@ -21,7 +21,14 @@ const quyenLop = (user, lopId) => {
 
 function register(r) {
   r.get('/api/hoc-sinh', { truc: true }, ({ user, query }) => {
-    const lopId = user.vai_tro === 'gvcn' ? user.lop_id : chuoi(query.lop_id, 10);
+    let lopId = user.vai_tro === 'gvcn' ? user.lop_id : chuoi(query.lop_id, 10);
+    // 1.80.0 (sếp chốt 13/12/2026): CÁN SỰ LỚP TRỰC TUẦN xem danh sách (cả họ tên) các lớp khác để tick học sinh vi phạm nề nếp —
+    // chỉ khi gửi tuan_id của tuần chưa khoá mà lớp mình đang trực
+    if (user.vai_tro === 'gvcn' && user.can_su && query.lop_id && query.tuan_id) {
+      const t = db.get('SELECT lop_truc, khoa FROM tuan WHERE id = ?', Number(query.tuan_id));
+      if (!t || t.khoa || t.lop_truc !== user.lop_id) throw new HttpError(403, 'Chỉ lớp trực của tuần này (tuần chưa khoá) xem được danh sách các lớp khác');
+      lopId = chuoi(query.lop_id, 10);
+    }
     if (!lopId) throw new HttpError(400, 'Cần chọn lớp');
     return db.all(`SELECT h.ma, h.lop_id, h.ho_ten, h.hoat_dong, (h.pin IS NOT NULL) AS co_pin,
       (SELECT COUNT(*) FROM ghi_nhan g JOIN danh_muc_loi d ON d.ma = g.ma_loi WHERE g.hs_ma = h.ma AND g.da_xoa = 0 AND d.nhom LIKE '%_tru') AS so_loi

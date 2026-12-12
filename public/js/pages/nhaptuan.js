@@ -188,7 +188,7 @@ export async function render(root) {
   // → sếp xem hình từng ô, đếm và sửa số học sinh → Lưu. Chạy trên trình duyệt, không cần AI hay mã khoá.
   async function nhapTuAnh(el) {
     const t = tuan();
-    const moi = ['admin', 'bch'].includes(vt);
+    const moi = ['admin', 'bch'].includes(vt) || laTruc; // 1.80.0 (sếp chốt 13/12/2026): lớp trực cũng nhập theo DANH SÁCH HỌC SINH (tick tên) như máy tính
     const COT = COT_NEN_NEP.map((c) => ({ ...c, loi: S.loi.find((l) => l.ma === c.ma && l.hoat_dong) })).filter((c) => c.loi);
     const ngayMd = (() => { const d = new Date(`${t.tu_ngay}T00:00:00`); d.setDate(d.getDate() + 4); const x = d.toISOString().slice(0, 10); return x > t.den_ngay ? t.den_ngay : x; })();
     const gt = new Map(); const nghi = new Set(); const hinh = new Map(); const stt = new Map(); const vs = new Map();
@@ -221,7 +221,7 @@ export async function render(root) {
       for (const x of ['.fgrid', 'p.small.muted']) { const n = el.querySelector(x); if (n) n.style.display = 'none'; }
       const dsA = el.querySelector('#dsAnh')?.closest('.card'); if (dsA) dsA.style.display = 'none';
       el.querySelector('#khuAnh').style.display = 'none'; el.querySelector('#khuKt').style.display = 'none';
-      khungNhapDs(el.querySelector('#khuDs'), t);
+      khungNhapDs(el.querySelector('#khuDs'), t, { bu, sauAnh: veTtAnh });
     }
     const khuAnh = el.querySelector('#khuAnh'); const khuBang = el.querySelector('#khuBang'); const khuKt = el.querySelector('#khuKt'); const cb = el.querySelector('#canhBaoNn');
     const hienCb = (txt, loai = 'warn') => { cb.innerHTML = txt ? `<div class="note ${loai} small">${esc(txt)}</div>` : ''; };

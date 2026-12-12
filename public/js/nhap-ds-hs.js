@@ -8,7 +8,9 @@ import { COT_NEN_NEP } from './doc-nen-nep.js';
 
 const GHI_CHU = 'Nhập theo danh sách lớp';
 
-export function khungNhapDs(el, t) {
+export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {}) {
+  // 1.80.0: lớp trực tuần (cán sự) dùng chung khung này; bu() = đang nhập bù sau hạn → gửi kèm nhap_bu
+  const nb = () => (bu() ? { nhap_bu: true } : {}); const qb = () => (bu() ? '?nhap_bu=1' : '');
   const COT_ALL = COT_NEN_NEP.map((c) => ({ ...c, loi: S.loi.find((l) => l.ma === c.ma && l.hoat_dong) })).filter((c) => c.loi);
   // Cột Vệ sinh KHÔNG nhập tay theo học sinh: lấy tự động từ biên bản ở tab Lao động – vệ sinh (1.49.2)
   const COT = COT_ALL.filter((c) => c.ma !== 'TRUC_NHAT');
@@ -56,6 +58,7 @@ export function khungNhapDs(el, t) {
     <div id="dsUp" style="margin-bottom:12px">
       <div id="dsAnhDa"></div>
       <details id="dsThem" style="margin-top:6px"><summary style="cursor:pointer"><b>➕ Tải thêm / thay ảnh</b> <span class="small muted">(chỉ cần khi chưa có ảnh hoặc ảnh chụp lại)</span></summary>
+        <div class="hint" style="margin:6px 0"><b>Điện thoại:</b> chụp / chọn từng tờ (khối 10, 11, 12); chọn xong tờ này thì bấm lại ô chọn tệp để thêm tờ tiếp — các tờ đang chờ vẫn giữ. Kiểm tra khối của từng tờ rồi bấm <b>Lưu ảnh</b>.</div>
         <div style="margin-top:8px"><label for="dsFile">Chọn ảnh (được chọn cùng lúc 3 tờ: khối 10, 11, 12), kiểm tra khối rồi bấm Lưu ảnh</label>
         <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="dsFile" type="file" accept="image/*" multiple><button class="btn" id="dsLuuAnh" type="button" disabled>💾 Lưu ảnh</button><span class="small muted" id="dsLuuGy">Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên</span></div><div id="dsChon"></div></div></details></div>
     <div class="row" style="gap:12px;align-items:end;flex-wrap:wrap"><div class="seg" id="dsKhoi" role="group"></div>
@@ -79,7 +82,7 @@ export function khungNhapDs(el, t) {
   async function chonLop(id) {
     lop = id; veLop(); q('#dsBang').innerHTML = '<div class="muted small">Đang tải danh sách…</div>';
     try {
-      const [hs, gn] = await Promise.all([get(`/hoc-sinh?lop_id=${id}`), get(`/ghi-nhan?tuan_id=${t.id}&lop_id=${id}&nhom=nenep`)]);
+      const [hs, gn] = await Promise.all([get(`/hoc-sinh?lop_id=${id}&tuan_id=${t.id}`), get(`/ghi-nhan?tuan_id=${t.id}&lop_id=${id}&nhom=nenep`)]);
       dsHs = hs.filter((h) => h.hoat_dong).sort((a, b) => stt(a.ma) - stt(b.ma));
       cu = gn.filter((g) => g.hs_ma);
       slCu = gn.filter((g) => !g.hs_ma && (maKhac.has(g.ma_loi) || COT.some((c) => c.ma === g.ma_loi)));
@@ -116,8 +119,8 @@ export function khungNhapDs(el, t) {
     if (!doi.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
     await lam(btn, async () => {
       for (const [ma, n] of doi) {
-        for (const g of slCu.filter((x) => x.ma_loi === ma)) await del(`/ghi-nhan/${g.id}`);
-        if (n > 0) await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, so_luong: n, ngay, ghi_chu: GHI_CHU_SL });
+        for (const g of slCu.filter((x) => x.ma_loi === ma)) await del(`/ghi-nhan/${g.id}${qb()}`);
+        if (n > 0) await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, so_luong: n, ngay, ghi_chu: GHI_CHU_SL, ...nb() });
       }
       return true;
     }, `Đã lưu số lượng lớp ${lop} (${doi.length} lỗi thay đổi)`);
@@ -170,10 +173,10 @@ export function khungNhapDs(el, t) {
     if (!bo.length && !them.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
     const baoLai = new Set(); let biChan = 0;
     const ok = await lam(btn, async () => {
-      for (const g of bo) await del(`/ghi-nhan/${g.id}`);
+      for (const g of bo) await del(`/ghi-nhan/${g.id}${qb()}`);
       for (const k of them) {
         const [hs, ma] = k.split('|');
-        try { const r = await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, hs_ma: hs, so_luong: 1, ngay, ghi_chu: GHI_CHU, cho_phep_trung: true }); if (r.nhac) baoLai.add(r.nhac); }
+        try { const r = await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, hs_ma: hs, so_luong: 1, ngay, ghi_chu: GHI_CHU, cho_phep_trung: true, ...nb() }); if (r.nhac) baoLai.add(r.nhac); }
         catch (e) { if (e.status !== 409) throw e; biChan++; baoLai.add(e.message); } // trùng điện thoại: bỏ dòng này, lưu tiếp các dòng khác
       }
       return true;
@@ -221,24 +224,28 @@ export function khungNhapDs(el, t) {
   };
   q('#dsLuuAnh').addEventListener('click', (e) => luuAnh(e.target));
   q('#dsFile').addEventListener('change', (e) => {
-    chon.forEach((c) => URL.revokeObjectURL(c.url));
-    chon = [...e.target.files].map((f, i) => ({ f, url: URL.createObjectURL(f), khoi: [10, 11, 12][i] || null }));
+    // 1.80.0: điện thoại chọn / chụp từng ảnh → CỘNG THÊM vào các ảnh đang chờ lưu; khối gợi ý = khối chưa có ảnh (đã lưu hoặc đang chờ)
+    const tep = [...e.target.files]; e.target.value = '';
+    for (const f of tep) {
+      const da = new Set([...anhDa.map((a) => a.khoi), ...chon.map((c) => c.khoi)].filter(Boolean));
+      chon.push({ f, url: URL.createObjectURL(f), khoi: [10, 11, 12].find((k) => !da.has(k)) || null });
+    }
     veChon();
   });
   async function luuAnh(btn) {
     if (chon.some((c) => !c.khoi)) { toast('Chọn khối cho từng ảnh trước khi lưu', 'bad'); return; }
     let n = 0;
-    await lam(btn, async () => { for (const c of chon) { const { b64 } = await thuNhoAnh(c.f); await post('/nen-nep/anh', { tuan_id: t.id, anh: b64, dung_ai: false, khoi: c.khoi }); n++; } }, null);
+    await lam(btn, async () => { for (const c of chon) { const { b64 } = await thuNhoAnh(c.f); await post('/nen-nep/anh', { tuan_id: t.id, anh: b64, dung_ai: false, khoi: c.khoi, ...nb() }); n++; } }, null);
     if (n) { toast(`Đã lưu ${n} ảnh. Bấm khối → lớp để đối chiếu`, 'ok'); chon.forEach((c) => URL.revokeObjectURL(c.url)); chon = []; q('#dsFile').value = ''; veChon(); }
-    await taiAnh();
+    await taiAnh(); sauAnh();
   }
   async function taiAnh() {
     try { anhDa = await get(`/nen-nep/anh?tuan_id=${t.id}`); } catch { anhDa = []; }
     q('#dsAnhDa').innerHTML = anhDa.length ? `<div class="small muted">✓ Ảnh đã lưu của tuần ${t.so_tuan} (đổi khối nếu cần; ảnh khối nào hiện cạnh bảng lớp của khối đó):</div><div class="row" style="gap:10px;flex-wrap:wrap">${anhDa.map((a) => `<div style="width:130px"><a href="${urlAnh(a.id)}" target="_blank" rel="noopener"><img src="${urlAnh(a.id)}" data-xem="${urlAnh(a.id)}" data-tdx="Ảnh đã lưu #${a.id} (khối ${a.khoi || '?'})" title="Bấm để xem ảnh to" alt="Ảnh #${a.id}" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"></a>
         <select data-ak="${a.id}" aria-label="Khối của ảnh ${a.id}" style="width:100%">${optKhoi(a.khoi)}</select><button class="btn sm ghost" data-ax="${a.id}" type="button">Xoá ảnh</button></div>`).join('')}</div>` : '<div class="small muted">Tuần này chưa lưu ảnh nào.</div>';
     guiXem(q('#dsAnhDa'));
-    q('#dsAnhDa').querySelectorAll('[data-ak]').forEach((x) => x.addEventListener('change', async () => { if (await lam(x, () => put(`/nen-nep/anh/${x.dataset.ak}/khoi`, { khoi: Number(x.value) || null }), 'Đã đổi khối của ảnh') !== undefined) { await taiAnh(); anhBenBang(); } }));
-    q('#dsAnhDa').querySelectorAll('[data-ax]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá ảnh này?', 'Xoá') && await lam(b, () => post(`/nen-nep/anh/${b.dataset.ax}/hoan-tac`, {}), 'Đã xoá ảnh') !== undefined) { await taiAnh(); anhBenBang(); } }));
+    q('#dsAnhDa').querySelectorAll('[data-ak]').forEach((x) => x.addEventListener('change', async () => { if (await lam(x, () => put(`/nen-nep/anh/${x.dataset.ak}/khoi`, { khoi: Number(x.value) || null, ...nb() }), 'Đã đổi khối của ảnh') !== undefined) { await taiAnh(); anhBenBang(); sauAnh(); } }));
+    q('#dsAnhDa').querySelectorAll('[data-ax]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá ảnh này?', 'Xoá') && await lam(b, () => post(`/nen-nep/anh/${b.dataset.ax}/hoan-tac`, { ...nb() }), 'Đã xoá ảnh') !== undefined) { await taiAnh(); anhBenBang(); sauAnh(); } }));
     q('#dsThem').open = !anhDa.length || q('#dsThem').open;
     anhBenBang();
   }

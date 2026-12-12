@@ -35,7 +35,8 @@ function register(r) {
     const ds = db.all(`SELECT g.*, d.ten, d.nhom, d.don_vi, d.kieu, d.diem AS diem_don, h.ho_ten AS hs_ten, n.ho_ten AS nguoi_ghi_ten
       FROM ghi_nhan g JOIN danh_muc_loi d ON d.ma = g.ma_loi LEFT JOIN hs h ON h.ma = g.hs_ma LEFT JOIN nguoi_dung n ON n.id = g.nguoi_ghi
       WHERE ${dk.join(' AND ')} ORDER BY g.ngay DESC, g.id DESC`, ...p);
-    return ds.filter((g) => quyenXemLop(user, tuan, g.lop_id)).map((g) => (xemTen(user, g.lop_id) ? g : { ...g, hs_ten: null }));
+    const lopTruc = user.vai_tro === 'gvcn' && !!user.can_su && tuan.lop_truc === user.lop_id; // 1.80.0: lớp trực thấy tên trong tuần mình trực
+    return ds.filter((g) => quyenXemLop(user, tuan, g.lop_id)).map((g) => (lopTruc || xemTen(user, g.lop_id) ? g : { ...g, hs_ten: null }));
   });
 
   r.post('/api/ghi-nhan', { truc: true }, ({ user, body }) => {

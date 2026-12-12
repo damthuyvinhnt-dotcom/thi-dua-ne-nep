@@ -370,3 +370,10 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Cả 3 khối gửi **một lần, lưu trọn hoặc không lưu gì** — không còn cảnh lưu dở khối 10, 11 mà sót khối 12.
   - Ô do BCH Đoàn / quản trị viên đã nhập thì lớp trực không ghi đè (báo rõ ô nào, nhờ BCH sửa).
   - Mỗi dòng gắn đúng tờ ảnh của khối đó; lưu lần sau (đã tải lại trang) vẫn gắn vào tờ mới nhất của khối trên máy chủ.
+
+## 1.80.0 (13/12/2026)
+
+- **Lớp trực tuần nhập nề nếp theo danh sách học sinh** (sếp chốt 13/12/2026): trên điện thoại và máy tính, cán sự lớp trực dùng cùng màn hình với BCH — chọn **Khối → Lớp**, danh sách học sinh có **họ tên**, **gõ tên** để tìm (không cần dấu), **🎤 Nói tên**, **Xoá tìm**, gõ số lần vi phạm ở từng cột, **Lưu nề nếp lớp …**; có kiểu **Theo số lượng (tuần thi)**, bảng tổng hợp số lượt cả khối, ảnh của khối hiện cạnh bảng để đối chiếu. Lưu lại = cập nhật (thêm / bớt đúng số lượt).
+- Quyền xem họ tên: cán sự lớp trực xem được danh sách (có họ tên) các lớp **chỉ trong tuần mình trực, khi tuần chưa khoá** (`/api/hoc-sinh?lop_id=&tuan_id=`); tuần khác bị chặn.
+- Ảnh bảng tổng hợp: điện thoại chọn / chụp từng tờ, các tờ đang chờ được **cộng dồn**, khối tự gợi ý theo tờ còn thiếu; lớp trực **xoá được ảnh mình tải nhầm**. Đầu trang báo đủ / thiếu tờ khối nào.
+- Nhập bù sau hạn dùng được cả ở màn hình này (nút 📝 Nhập bù ở đầu trang).

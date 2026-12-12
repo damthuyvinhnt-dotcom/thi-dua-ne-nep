@@ -66,11 +66,12 @@ function register(r) {
   });
 
   /** Hoàn tác: xoá mềm ảnh và mọi dòng ghi nhận sinh ra từ ảnh đó. */
-  r.post('/api/nen-nep/anh/:id/hoan-tac', { roles: ['bch'] }, ({ user, params }) => {
+  r.post('/api/nen-nep/anh/:id/hoan-tac', { roles: ['bch', 'gvcn'], truc: true }, ({ user, params, body }) => {
     const a = db.get('SELECT * FROM anh_nen_nep WHERE id = ? AND da_xoa = 0', params.id);
     if (!a) throw new HttpError(404, 'Không tìm thấy ảnh');
+    if (user.vai_tro === 'gvcn' && a.tao_boi !== user.id) throw new HttpError(403, 'Chỉ xoá được ảnh do chính mình tải'); // 1.80.0: lớp trực xoá ảnh mình tải nhầm
     const tuan = layTuan(a.tuan_id);
-    kiemTraNhapTuan(user, tuan);
+    kiemTraNhapTuan(user, tuan, body?.nhap_bu);
     let n = 0;
     db.tx(() => {
       n = Number(db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE anh_nn_id = ? AND da_xoa = 0', a.id).changes);
