@@ -474,3 +474,7 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 
 - **Tuần 14 — danh sách tên là số đúng** (sếp chốt 13/12/2026, VD 11A4 Trang phục: bảng chi tiết 1 nhưng tổng hợp 3): khi khởi động, web chạy MỘT lần `sua1802Tuan14` — ô (lớp, lỗi) nào đã có dòng nhập theo tên thì xoá mềm MỌI dòng nhập theo số lượng của ô đó (kể cả lệch số), mọi khối. Nhật ký: "Sửa trùng nề nếp tuần 14 (lần 2: tên là số đúng)".
 - Bảng **Học sinh vi phạm của lớp** cộng cả lượt nhập theo số lượng còn lại (ghi "+N lượt nhập theo số lượng (không tên)") để khớp bảng **Số lượt vi phạm theo lớp** của cả khối.
+
+## 1.80.3 (13/12/2026)
+
+- **Nhãn ở Tổng hợp thống nhất** (sếp hỏi 13/12/2026): nhãn xám đổi thành **"chưa nhập giờ học"** và chỉ dựa vào số liệu giờ học (sổ đầu bài) của tuần. Trước đây lớp không có lỗi nề nếp hiện "chưa nhập", còn lớp có lỗi nề nếp mà chưa có giờ học lại không hiện nhãn nào. Nhãn "chờ BCH duyệt" giữ nguyên: lớp đã gửi báo cáo, BCH chưa bấm Duyệt.

@@ -30,7 +30,7 @@ export function bangTuanHtml(kq, { goiY = false } = {}) {
     ${KHOI.map((k) => {
     const ds = kq.ds.filter((x) => x.khoi === k).sort((a, b) => (a.hang_khoi ?? 99) - (b.hang_khoi ?? 99) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
     return `<h3>Khối ${k}</h3>${bang([
-      { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>${x.la_lop_truc ? ' <span class="pill warn">trực</span>' : ''}${choDuyet(x) || (x.chua_nhap ? ' <span class="pill gray">chưa nhập</span>' : '')}${x.ghi_de ? ' <span class="pill bad" title="Điểm đã được ghi đè">ghi đè</span>' : ''}` },
+      { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>${x.la_lop_truc ? ' <span class="pill warn">trực</span>' : ''}${choDuyet(x) || (x.chua_nhap ? ' <span class="pill gray" title="Lớp chưa có số liệu giờ học (sổ đầu bài) tuần này nên điểm Học tập đang là 0. Nề nếp vẫn tính bình thường.">chưa nhập giờ học</span>' : '')}${x.ghi_de ? ' <span class="pill bad" title="Điểm đã được ghi đè">ghi đè</span>' : ''}` },
       { t: 'Học tập', k: (x) => so(x.hoctap, 1), num: true }, { t: 'XL học tập', k: (x) => hangHtml(x.hang_hoctap), num: true },
       { t: 'Nề nếp gốc', k: (x) => so(x.nenep_ct.goc, 0), num: true }, { t: 'Trừ', k: (x) => `<span class="neg">${x.nenep_ct.tru ? '-' + so(x.nenep_ct.tru) : '0'}</span>`, num: true },
       { t: 'Cộng', k: (x) => (x.nenep_ct.cong ? `<span class="pos">+${so(x.nenep_ct.cong)}</span>` : '0'), num: true }, { t: 'Nề nếp còn lại', k: (x) => so(x.nenep, 1), num: true },

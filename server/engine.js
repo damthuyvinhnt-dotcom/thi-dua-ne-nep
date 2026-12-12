@@ -42,7 +42,9 @@ function tinhTuan(tuanId, ctx = {}) {
       lop_id: l.id, khoi: l.khoi, ten: l.ten, lop_chon: l.lop_chon,
       nenep, hoctap, tong: S.lamTron(nenep + hoctap),
       nenep_ct: nn, hoctap_ct: ht, ghi_de: g ? { nenep: g.nenep, hoctap: g.hoctap, ly_do: g.ly_do } : null,
-      chua_nhap: recs.length === 0 && !gio.has(l.id),
+      // 1.80.3 (sếp hỏi 13/12/2026): nhãn "chưa nhập" theo GIỜ HỌC, không phụ thuộc lớp có lỗi nề nếp hay không
+      // (trước: lớp không vi phạm nề nếp + chưa có giờ học → "chưa nhập"; lớp có lỗi nề nếp + chưa có giờ học → không nhãn)
+      chua_nhap: !gio.has(l.id) && !recs.some((r) => ['hoctap_tru', 'hoctap_cong'].includes(rules[r.ma_loi]?.nhom)),
       bc_trang_thai: bcTT.get(l.id) || '', // nhap | cho_duyet | tra_lai | da_duyet | ''
       la_lop_truc: tuan.lop_truc === l.id,
     };
