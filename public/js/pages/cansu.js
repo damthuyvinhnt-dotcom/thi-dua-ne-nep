@@ -126,7 +126,7 @@ export async function render(root) {
         ${quaHan ? `<div class="note warn" style="margin-top:8px"><b>⏰ Đã quá hạn nhập tuần ${tuan.so_tuan}</b> (hạn ${esc(han.gio_nhap)} ngày ${ngayVN(han.han_nhap.slice(0, 10))}). ${tt === 'nhap' ? 'Số liệu tuần này <b>chưa được gửi</b>.' : 'Báo cáo đã gửi, đang chờ duyệt.'}<div class="row" style="margin-top:8px;align-items:center;gap:10px"><button type="button" class="btn" id="nhapBu">✍️ Nhập bù</button><span class="small muted">Bấm để mở phiếu và nhập. Báo cáo nhập muộn do BCH Đoàn / quản trị viên duyệt.</span></div></div>` : ''}
         ${kt}
         ${tt === 'da_duyet' ? '<div class="small" style="margin-top:6px">Số liệu đã được ghi vào điểm thi đua của lớp. Nếu thấy sai, em báo GVCN hoặc BCH Đoàn.</div>' : khoa ? '' : '<div class="small" style="margin-top:6px">Nhập xong mục nào bấm <b>💾 Lưu mục</b> ở mục đó cho khỏi mất. Lưu chưa phải là gửi: cuối trang bấm <b>Lưu &amp; gửi</b>.</div>'}</div>
-      <div class="card">${dauMuc(1, 'Ảnh sổ đầu bài của tuần', `(${P.thu ? 'không bắt buộc khi admin nhập thay' : 'bắt buộc'})`, khoa)}
+      <div class="card">${dauMuc(1, 'Ảnh sổ đầu bài của tuần', '(không bắt buộc — không tải được ảnh vẫn nhập, tính phiếu, lưu và gửi được)', khoa)}
         <p class="small muted">Chụp rõ, thẳng <b>các trang sổ đầu bài</b> của tuần (tối đa 6 ảnh). <b>Lớp trực tuần</b> sẽ so từng dòng em nhập với ảnh này. Ảnh tự lưu ngay khi tải lên.</p>
         <div class="row" id="dsAnh"></div>
         ${khoa ? '' : '<div class="fgrid" style="margin-top:10px"><div class="full"><label for="fa">Chọn ảnh (chụp bằng điện thoại cũng được)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div></div><div class="hint" id="ttA"></div>'}</div>
@@ -204,7 +204,7 @@ export async function render(root) {
       if (r) { b.textContent = `✓ Đã lưu mục ${b.dataset.luu}`; setTimeout(() => { b.textContent = `💾 Lưu mục ${b.dataset.luu}`; }, 2500); taiDaNhap(); }
     }));
     const luu = async (btn, gui) => {
-      if (gui && !(await xacNhan('Gửi báo cáo học tập tuần này? Lớp trực tuần sẽ đối chiếu và duyệt. Em đã đối chiếu kỹ với sổ đầu bài chưa?', 'Gửi'))) return;
+      if (gui && !(await xacNhan(anh.length ? 'Gửi báo cáo học tập tuần này? Lớp trực tuần sẽ đối chiếu và duyệt. Em đã đối chiếu kỹ với sổ đầu bài chưa?' : 'Báo cáo chưa có ảnh sổ đầu bài. Vẫn gửi được: lớp trực tuần / BCH Đoàn sẽ đối chiếu trực tiếp với sổ. Em đã chép đúng như sổ chưa?', 'Gửi'))) return;
       const r = await lam(btn, () => goi('/can-su/bao-cao', 'PUT', { tuan_id: st.tuan, dong: docDong(), gio: gio.doc(), ghi_chu: than.querySelector('#gcc').value, gui }), gui ? 'Đã gửi. Em theo dõi trạng thái ở trang này nhé.' : 'Đã lưu nháp');
       if (r) { await taiDaNhap(); ve(); }
     };
@@ -227,7 +227,7 @@ function veDangNhap(root) {
 </div>
     <div class="card"><h2>Em cần làm gì?</h2><ol class="small">
       <li>Mỗi tuần, chép <b>học tập</b> của lớp từ <b>sổ đầu bài</b>: bỏ giờ, ghi tên phê bình, điện thoại, điểm kém, điểm 10, điểm 8–9… và <b>giờ học</b> Tốt/Khá/Đ/CĐ.</li>
-      <li>Chụp ảnh các trang sổ đầu bài và tải lên — lớp trực tuần đối chiếu từng dòng với ảnh.</li>
+      <li>Chụp ảnh các trang sổ đầu bài và tải lên để lớp trực tuần đối chiếu. Không tải được ảnh thì em <b>vẫn nhập, tính phiếu, lưu và gửi</b> bình thường.</li>
       <li>Bấm <b>Lưu &amp; gửi</b> <b>trước hạn nhập</b> (giờ, ngày hạn ghi ở đầu phiếu). Lớp trực tuần duyệt xong mới tính điểm. Bị trả lại thì em xem lý do, sửa và gửi lại.</li>
       <li>Nề nếp (đi muộn, trang phục, trực nhật, việc tốt…) do <b>lớp trực tuần</b> nhập. Tuần lớp em trực, trang này sẽ có thêm nút <b>Nhập nề nếp các lớp</b>.</li>
       <li>Nhập trung thực, đúng như sổ. Không cho bạn khác biết mã nhập liệu.</li></ol></div></div>`;

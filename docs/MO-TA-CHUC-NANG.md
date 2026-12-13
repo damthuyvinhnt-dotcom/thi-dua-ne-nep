@@ -410,3 +410,9 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - phản hồi, cấu hình, học sinh, khoá tuần.
   Chạy sau `tools/du-lieu-mau.js`: `node tests/luong-ghi.js`.
 - Rà soát 13/12/2026: mở 24 trang theo 4 vai (quản trị, BCH, BGH, GVCN), ở cỡ máy tính và điện thoại 375 px. Không lỗi JS, không tràn ngang. Luồng cán sự gửi báo cáo → lớp trực trả lại → gửi lại → duyệt chạy được trên điện thoại, điểm học tập khớp công thức.
+
+## 1.80.7 (13/12/2026)
+
+- **Ảnh sổ đầu bài không còn bắt buộc** (sếp chốt 13/12/2026): cán sự không tải được ảnh vẫn nhập, tính phiếu, lưu và gửi báo cáo. Khi gửi mà chưa có ảnh, máy hỏi lại một lần. Lớp trực tuần / BCH thấy nhãn "Báo cáo không kèm ảnh sổ đầu bài, hãy đối chiếu trực tiếp với sổ". Báo cáo trống (không có dòng nào, tổng giờ 0) vẫn không gửi được.
+- **Sửa lỗi điện thoại báo "Hãy chọn file ảnh (JPG, PNG)" dù đúng là ảnh**: chọn ảnh qua "Tệp", Zalo, Google Photos trên Android thường không có đuôi tên hoặc mang nhãn "application/octet-stream", nên trước đây bị chặn oan. Giờ web không xét nhãn hay đuôi nữa: cứ mở thử ảnh, mở được thì đổi sang JPG rồi gửi. Không mở được thì xét byte đầu tệp: ảnh HEIC/HEIF thì hướng dẫn chụp bằng "Máy ảnh" ngay trong web hoặc tắt HEIF.
+- `tests/luong-ghi.js` nay có 47 mục: chưa có ảnh vẫn tính phiếu, lưu nháp và gửi được.

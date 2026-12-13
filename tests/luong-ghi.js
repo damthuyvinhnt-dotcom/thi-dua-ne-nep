@@ -1,5 +1,5 @@
 'use strict';
-// 1.80.6 — Kiểm tra các LUỒNG GHI / SỬA / XOÁ quan trọng trên bản DEMO đang chạy: node tests/luong-ghi.js [http://localhost:3001]
+// 1.80.7 — Kiểm tra các LUỒNG GHI / SỬA / XOÁ quan trọng trên bản DEMO đang chạy: node tests/luong-ghi.js [http://localhost:3001]
 // Chạy SAU khi tạo demo mới (tools/du-lieu-mau.js). Dùng tuần 14 (chưa khoá) và tuần 1 (đã khoá) của dữ liệu mẫu.
 const BASE = process.argv[2] || 'http://localhost:3001';
 let ok = 0; let loi = 0;
@@ -36,7 +36,10 @@ const anhPng = () => { // ảnh PNG 1x1 đủ lớn (> 200 byte) cho máy chủ 
   const hs = (await g('GET', `/hoc-sinh?lop_id=${lopBc}`, null, AD)).d[0];
   const cs = (await g('POST', '/can-su', { hs_ma: hs.ma }, AD)).d;
   const p = (await g('POST', '/can-su/dang-nhap', { ma: cs.hs_ma, ma_nhap: cs.ma_nhap })).d; const CS = { 'X-Can-Su': p.t };
-  r = await g('PUT', '/can-su/bao-cao', { tuan_id: tId, dong: [], gio: { tong_gio: 28, gio_tot: 20, gio_kha: 8 }, gui: true }, CS); chk('chưa có ảnh thì không gửi được', r.s === 400);
+  // 1.80.7: ảnh sổ đầu bài không bắt buộc — chưa có ảnh vẫn tính phiếu, lưu nháp, gửi được
+  r = await g('POST', '/can-su/tam-tinh', { tuan_id: tId, dong: [], gio: { tong_gio: 28, gio_tot: 20, gio_kha: 8 } }, CS); chk('chưa có ảnh vẫn tính phiếu', r.s === 200, JSON.stringify(r.d));
+  r = await g('PUT', '/can-su/bao-cao', { tuan_id: tId, dong: [], gio: { tong_gio: 28, gio_tot: 20, gio_kha: 8 } }, CS); chk('chưa có ảnh vẫn lưu nháp', r.s === 200, JSON.stringify(r.d));
+  r = await g('PUT', '/can-su/bao-cao', { tuan_id: tId, dong: [], gio: { tong_gio: 28, gio_tot: 20, gio_kha: 8 }, gui: true }, CS); chk('chưa có ảnh vẫn gửi được', r.s === 200 && r.d.trang_thai === 'cho_duyet', JSON.stringify(r.d).slice(0, 200));
   r = await g('POST', '/can-su/anh', { tuan_id: tId, anh: anhPng() }, CS); chk('cán sự tải ảnh', r.s === 200, JSON.stringify(r.d));
   r = await g('PUT', '/can-su/bao-cao', { tuan_id: tId, dong: [], gio: { tong_gio: 0 }, gui: true }, CS); chk('báo cáo trống (tổng giờ 0) không gửi được', r.s === 400, r.s);
   r = await g('PUT', '/can-su/bao-cao', { tuan_id: tId, dong: [], gio: { tong_gio: 28, gio_tot: 20, gio_kha: 8 }, gui: true }, CS); chk('cán sự gửi báo cáo', r.s === 200, JSON.stringify(r.d));

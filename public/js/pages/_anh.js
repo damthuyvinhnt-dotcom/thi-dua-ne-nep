@@ -7,9 +7,10 @@ import { docPhieu, rgbaSangXam } from '../omr.js';
 
 /** Thu nhỏ ảnh (cạnh dài tối đa 1800px, JPEG) để tải nhanh mà chữ viết tay vẫn đọc được. */
 export async function thuNhoAnh(file, canhMax = 1800) {
-  const duoi = (file.name || '').toLowerCase().split('.').pop();
-  if (file.type && !file.type.startsWith('image/')) throw new Error('Hãy chọn file ảnh (JPG, PNG)');
-  if (!file.type && !['jpg', 'jpeg', 'png', 'webp', 'jfif', 'bmp', 'gif'].includes(duoi)) throw new Error('Hãy chọn file ảnh (JPG, PNG)');
+  // 1.80.7: KHÔNG xét nhãn (file.type) hay đuôi tên tệp nữa. Ảnh chọn qua "Tệp", Zalo, Google Photos trên Android
+  // hay mang nhãn "application/octet-stream" hoặc không có đuôi → trước đây bị chặn oan "Hãy chọn file ảnh (JPG, PNG)".
+  // Giờ cứ thử mở ảnh: mở được thì đổi sang JPG; không mở được mới xét các byte đầu tệp.
+  if (/^(video|audio|text)\//.test(file.type || '') || file.type === 'application/pdf') throw new Error('Tệp này không phải ảnh. Hãy chọn ảnh chụp sổ.');
   const docB64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
   let bmp = null;
   try { bmp = await createImageBitmap(file); } catch { /* thử đường khác bên dưới */ }
@@ -22,8 +23,13 @@ export async function thuNhoAnh(file, canhMax = 1800) {
   }
   if (!bmp) {
     // Không giải mã được: nếu đã là JPG/PNG/WebP vừa cỡ thì vẫn gửi nguyên bản để web LƯU ẢNH, sếp nhập tay.
-    if (file.size <= 7.5 * 1024 * 1024 && ['jpg', 'jpeg', 'png', 'webp', 'jfif'].includes(duoi)) return { b64: await docB64(file), kichThuoc: file.size, nguyenBan: true };
-    throw new Error('Không mở được ảnh này. Nếu là ảnh HEIC của iPhone, hãy chụp lại ở chế độ "Tương thích nhất" hoặc gửi ảnh qua Zalo rồi tải về (Zalo tự đổi sang JPG).');
+    // Xét theo byte đầu tệp (giống máy chủ), không theo đuôi tên.
+    const dau = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const chu = (a, b) => String.fromCharCode(...dau.slice(a, b));
+    const laAnhMayChuNhan = (dau[0] === 0xff && dau[1] === 0xd8 && dau[2] === 0xff) || (dau[0] === 0x89 && chu(1, 4) === 'PNG') || (chu(0, 4) === 'RIFF' && chu(8, 12) === 'WEBP');
+    if (laAnhMayChuNhan && file.size <= 7.5 * 1024 * 1024) return { b64: await docB64(file), kichThuoc: file.size, nguyenBan: true };
+    if (chu(4, 8) === 'ftyp') throw new Error('Điện thoại này chụp ảnh dạng HEIC/HEIF mà trình duyệt không mở được. Cách nhanh nhất: bấm chọn ảnh → chọn "Máy ảnh" để chụp thẳng trong web; hoặc tắt chế độ HEIF / "Hiệu suất cao" trong cài đặt máy ảnh rồi chụp lại. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
+    throw new Error('Không mở được ảnh này (tệp hỏng hoặc chưa tải xong về máy). Hãy bấm chọn ảnh → chọn "Máy ảnh" để chụp thẳng trong web. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
   }
   const w0 = bmp.width; const h0 = bmp.height;
   let canh = canhMax; let chat = 0.88; let blob = null;

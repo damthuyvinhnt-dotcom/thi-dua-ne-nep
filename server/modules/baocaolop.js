@@ -388,14 +388,14 @@ function register(r) {
     return { bao_cao: bc, trang_thai_ten: TRANG_THAI, han: hanTuan(tuan), truc: cs.thu ? [] : tuanTrucCua(cs.lop_id), loi: loiChoCanSu() };
   });
 
-  /** Lưu nháp (gui = false) hoặc lưu & gửi BCH (gui = true, cần ít nhất một ảnh để đối chiếu). */
+  /** Lưu nháp (gui = false) hoặc lưu & gửi BCH (gui = true; ảnh sổ không bắt buộc từ 1.80.7). */
   r.put('/api/can-su/bao-cao', { public: true }, ({ req, query, body }) => {
     const cs = canSu(req, query); const tuan = tuanCuaCanSu(body.tuan_id, cs.thu); const lop = batLop(cs.lop_id);
     const dong = chuanDong(tuan, lop, body.dong); const gio = chuanGio(body.gio);
     const bc = taoHoacLay(tuan, cs);
     kiemHanCanSu(tuan, bc, cs);
     const soAnh = db.get('SELECT COUNT(*) n FROM anh_bao_cao WHERE bao_cao_id = ? AND da_xoa = 0', bc.id).n;
-    if (body.gui && !soAnh && !cs.thu) throw new HttpError(400, 'Em cần tải lên ít nhất một ảnh sổ đầu bài của tuần để lớp trực tuần và BCH Đoàn đối chiếu rồi mới gửi được');
+    // 1.80.7 (sếp chốt 13/12/2026): ảnh sổ đầu bài KHÔNG còn bắt buộc — không tải được ảnh vẫn nhập, tính, lưu và gửi được; người duyệt thấy nhãn "không kèm ảnh".
     // số liệu đổi sau khi lớp trực đã kiểm tra → phải kiểm tra lại
     const doi = bc.dong !== JSON.stringify(dong) || (bc.gio || null) !== (gio ? JSON.stringify(gio) : null);
     if (doi && bc.kt_ket_qua) db.run("UPDATE bao_cao_lop SET kt_ket_qua = NULL, kt_ghi_chu = '', kt_boi = '', kt_luc = NULL WHERE id = ?", bc.id);

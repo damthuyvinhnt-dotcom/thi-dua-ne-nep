@@ -24,7 +24,7 @@ Trang **Hội thi** → "Tải ảnh kết quả hội thi" → chọn ảnh ch�
 ## Duyệt số liệu các lớp (học sinh cán sự nhập, BCH ãoàn duyệt) — từ bản 1.10.0
 
 1. **GVCN** → menu **Duyệt số liệu các lớp** → chọn mã học sinh → *Giao & cấp mã nhập liệu* (mã 8 ký tự, chỉ hiện một lần; mỗi lớp tối đa 3 em).
-2. **Học sinh** → mục **Lớp nhập số liệu (cán sự)** → Mã HS + mã nhập liệu → tải ảnh sổ theo dõi nề nếp / sổ đầu bài (bắt buộc) → nhập lỗi, việc tốt (gõ số thứ tự HS), giờ học → *Lưu & gửi BCH ãoàn*.
+2. **Học sinh** → mục **Lớp nhập số liệu (cán sự)** → Mã HS + mã nhập liệu → tải ảnh sổ theo dõi nề nếp / sổ đầu bài (không bắt buộc từ 1.80.7) → nhập lỗi, việc tốt (gõ số thứ tự HS), giờ học → *Lưu & gửi BCH ãoàn*.
 3. **BCH ãoàn** → **Duyệt số liệu các lớp** → *ãối chiếu & duyệt*: ảnh bên trái, số liệu bên phải → bỏ tick / sửa dòng sai → *Duyệt & ghi điểm*; hoặc *Trả lại* kèm lý do; duyệt nhầm thì *Hoàn tác duyệt*; phát hiện sai sót sau khi duyệt thì *✏️ Sửa sau duyệt* (chỉ BCH ãoàn trường và admin, bắt buộc ghi lý do). **Chưa duyệt thì không tính điểm.**
 4. Ảnh sổ giữ suốt năm học, chỉ BCH, BGH, quản trị, GVCN lớp đó và cán sự lớp đó xem được.
 
@@ -186,7 +186,7 @@ Tuần mở từ thứ Hai; từng dòng chỉ nhập được cho ngày đã đ
 - BCH ãoàn khi đối chiếu báo cáo (chưa duyệt) cũng có nút này ở mục 3.
 
 ### Chia việc nhập – kiểm tra – duyệt, hạn thứ Sáu — từ bản 1.23.0 (ãoàn trường chốt 07/11/2026)
-1. **Mỗi lớp** (cán sự) nhập **học tập** + giờ học từ sổ đầu bài, tải **ảnh sổ đầu bài** (bắt buộc), gửi **trước 17h thứ Sáu**. Cán sự không nhập nề nếp nữa.
+1. **Mỗi lớp** (cán sự) nhập **học tập** + giờ học từ sổ đầu bài, tải **ảnh sổ đầu bài** (không bắt buộc từ 1.80.7: không có ảnh vẫn nhập, tính, lưu, gửi được), gửi **trước 17h thứ Sáu**. Cán sự không nhập nề nếp nữa.
 2. **Lớp trực tuần** (GVCN hoặc **cán sự của lớp trực** — vào từ trang cán sự, không cần tài khoản) nhập **nề nếp** các lớp, tải **ảnh bảng tổng hợp nề nếp** của tuần, và bấm **Kiểm tra** báo cáo học tập của từng lớp (✓ khớp với ảnh / ⚠ có sai sót kèm ghi chú). Lớp sửa lại thì phải kiểm tra lại.
 3. Quá **17h thứ Sáu**: cán sự và lớp trực không sửa được (lớp bị trả lại được sửa đến giờ hạn duyệt); BCH ãoàn, admin vẫn sửa.
 4. **Một đồng chí BCH** được giao **Duyệt thi đua tuần** duyệt trước **21h thứ Sáu**; BCH khác chỉ xem. Trang Duyệt có khung **Tiến độ tuần** (hạn còn bao lâu, số lớp đã gửi / đã kiểm tra / đã duyệt, ảnh nề nếp của lớp trực).
@@ -497,3 +497,9 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - phản hồi, cấu hình, học sinh, khoá tuần.
   Chạy sau `tools/du-lieu-mau.js`: `node tests/luong-ghi.js`.
 - Rà soát 13/12/2026: mở 24 trang theo 4 vai (quản trị, BCH, BGH, GVCN), ở cỡ máy tính và điện thoại 375 px. Không lỗi JS, không tràn ngang. Luồng cán sự gửi báo cáo → lớp trực trả lại → gửi lại → duyệt chạy được trên điện thoại, điểm học tập khớp công thức.
+
+## 1.80.7 (13/12/2026)
+
+- **Ảnh sổ đầu bài không còn bắt buộc** (sếp chốt 13/12/2026): cán sự không tải được ảnh vẫn nhập, tính phiếu, lưu và gửi báo cáo. Khi gửi mà chưa có ảnh, máy hỏi lại một lần. Lớp trực tuần / BCH thấy nhãn "Báo cáo không kèm ảnh sổ đầu bài, hãy đối chiếu trực tiếp với sổ". Báo cáo trống (không có dòng nào, tổng giờ 0) vẫn không gửi được.
+- **Sửa lỗi điện thoại báo "Hãy chọn file ảnh (JPG, PNG)" dù đúng là ảnh**: chọn ảnh qua "Tệp", Zalo, Google Photos trên Android thường không có đuôi tên hoặc mang nhãn "application/octet-stream", nên trước đây bị chặn oan. Giờ web không xét nhãn hay đuôi nữa: cứ mở thử ảnh, mở được thì đổi sang JPG rồi gửi. Không mở được thì xét byte đầu tệp: ảnh HEIC/HEIF thì hướng dẫn chụp bằng "Máy ảnh" ngay trong web hoặc tắt HEIF.
+- `tests/luong-ghi.js` nay có 47 mục: chưa có ảnh vẫn tính phiếu, lưu nháp và gửi được.
