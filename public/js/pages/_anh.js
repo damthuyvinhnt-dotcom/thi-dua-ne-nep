@@ -12,13 +12,20 @@ export async function thuNhoAnh(file, canhMax = 1800) {
   // Giờ cứ thử mở ảnh: mở được thì đổi sang JPG; không mở được mới xét các byte đầu tệp.
   if (/^(video|audio|text)\//.test(file.type || '') || file.type === 'application/pdf') throw new Error('Tệp này không phải ảnh. Hãy chọn ảnh chụp sổ.');
   const docB64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
-  let bmp = null;
-  try { bmp = await createImageBitmap(file); } catch { /* thử đường khác bên dưới */ }
+  // 1.80.8: điện thoại yếu tải nhiều ảnh liền (lớp này xong sang lớp khác) thì hết bộ nhớ ảnh → trước đây báo lỗi từ ảnh thứ 4–5.
+  // Nay: đóng ảnh đã giải mã + xoá khung vẽ ngay sau khi dùng; giải mã đầy đủ không được thì giải mã thẳng ở cỡ nhỏ.
+  let bmp = null; let dongBmp = () => {};
+  try { bmp = await createImageBitmap(file); dongBmp = () => { try { bmp.close(); } catch { /* bỏ qua */ } }; } catch { /* thử đường khác bên dưới */ }
+  if (!bmp) {
+    for (const rong of [1600, 1100]) { // giải mã thẳng ở cỡ nhỏ: tốn ít bộ nhớ hơn rất nhiều
+      try { const b = await createImageBitmap(file, { resizeWidth: rong, resizeQuality: 'high' }); bmp = b; dongBmp = () => { try { b.close(); } catch { /* bỏ qua */ } }; break; } catch { /* thử cỡ nhỏ hơn */ }
+    }
+  }
   if (!bmp) {
     try { // một số ảnh (EXIF lạ, tên/đuôi sai) mở được bằng thẻ <img> dù createImageBitmap từ chối
       const u = URL.createObjectURL(file);
       bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('x')); im.src = u; });
-      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      dongBmp = () => { bmp.src = ''; URL.revokeObjectURL(u); };
     } catch { bmp = null; }
   }
   if (!bmp) {
@@ -28,21 +35,36 @@ export async function thuNhoAnh(file, canhMax = 1800) {
     const chu = (a, b) => String.fromCharCode(...dau.slice(a, b));
     const laAnhMayChuNhan = (dau[0] === 0xff && dau[1] === 0xd8 && dau[2] === 0xff) || (dau[0] === 0x89 && chu(1, 4) === 'PNG') || (chu(0, 4) === 'RIFF' && chu(8, 12) === 'WEBP');
     if (laAnhMayChuNhan && file.size <= 7.5 * 1024 * 1024) return { b64: await docB64(file), kichThuoc: file.size, nguyenBan: true };
-    if (chu(4, 8) === 'ftyp') throw new Error('Điện thoại này chụp ảnh dạng HEIC/HEIF mà trình duyệt không mở được. Cách nhanh nhất: bấm chọn ảnh → chọn "Máy ảnh" để chụp thẳng trong web; hoặc tắt chế độ HEIF / "Hiệu suất cao" trong cài đặt máy ảnh rồi chụp lại. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
-    throw new Error('Không mở được ảnh này (tệp hỏng hoặc chưa tải xong về máy). Hãy bấm chọn ảnh → chọn "Máy ảnh" để chụp thẳng trong web. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
+    if (chu(4, 8) === 'ftyp') throw new Error('Điện thoại này chụp ảnh dạng HEIC/HEIF mà trình duyệt không mở được. Cách nhanh nhất: bấm nút "📷 Chụp ảnh sổ" để chụp thẳng trong web; hoặc tắt chế độ HEIF / "Hiệu suất cao" trong cài đặt máy ảnh rồi chụp lại. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
+    if (laAnhMayChuNhan) throw new Error('Điện thoại đang thiếu bộ nhớ nên chưa thu nhỏ được ảnh này. Em tải lại trang (kéo trang xuống hoặc bấm ⟳), đóng bớt ứng dụng khác rồi chụp lại bằng nút "📷 Chụp ảnh sổ". Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
+    throw new Error('Không mở được ảnh này (tệp hỏng hoặc chưa tải xong về máy). Hãy bấm nút "📷 Chụp ảnh sổ" để chụp thẳng trong web. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
   }
   const w0 = bmp.width; const h0 = bmp.height;
   let canh = canhMax; let chat = 0.88; let blob = null;
-  for (let lan = 0; lan < 4; lan++) { // ảnh quá nặng thì thu nhỏ dần cho lọt giới hạn 8 MB của máy chủ
-    const k = Math.min(1, canh / Math.max(w0, h0));
-    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-    blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chat));
-    if (blob && blob.size <= 6 * 1024 * 1024) break;
-    canh = Math.round(canh * 0.7); chat = 0.8;
-  }
-  if (!blob) throw new Error('Không xử lý được ảnh này, hãy thử chụp lại.');
+  try {
+    for (let lan = 0; lan < 5; lan++) { // ảnh quá nặng / thiếu bộ nhớ thì thu nhỏ dần
+      const k = Math.min(1, canh / Math.max(w0, h0));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      try {
+        const g = c.getContext('2d');
+        if (g) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chat)); } else blob = null;
+      } catch { blob = null; } finally { c.width = 0; c.height = 0; } // trả bộ nhớ khung vẽ ngay (iPhone giới hạn tổng bộ nhớ khung vẽ)
+      if (blob && blob.size > 1000 && blob.size <= 6 * 1024 * 1024) break;
+      blob = null; canh = Math.round(canh * 0.75); chat = 0.8;
+    }
+  } finally { dongBmp(); }
+  if (!blob) throw new Error('Điện thoại đang thiếu bộ nhớ nên chưa xử lý được ảnh này. Em tải lại trang rồi thử lại, hoặc bấm nút "📷 Chụp ảnh sổ". Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
   return { b64: await docB64(blob), kichThuoc: blob.size };
+}
+
+/** Gửi về máy chủ một dòng mô tả lỗi xử lý ảnh trên điện thoại (không có ảnh, không có tên) để quản trị xem trong nhật ký máy chủ. */
+export function baoLoiAnh(loi, file, noi = '') {
+  try {
+    const ttin = { noi: String(noi).slice(0, 30), loi: String(loi?.message || loi).slice(0, 200), kieu: String(file?.type || '(trống)').slice(0, 40),
+      duoi: String((file?.name || '').includes('.') ? file.name.split('.').pop() : '(không đuôi)').slice(0, 10), kb: Math.round((file?.size || 0) / 1024),
+      may: String(navigator.userAgent || '').slice(0, 160), bo_nho: navigator.deviceMemory || '' };
+    fetch('/api/bao-loi-anh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ttin), keepalive: true }).catch(() => {});
+  } catch { /* bỏ qua */ }
 }
 
 export function xemAnh(id) {

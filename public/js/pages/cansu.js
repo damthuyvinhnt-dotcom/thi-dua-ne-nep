@@ -2,7 +2,7 @@
 // Từ 1.23.0 (sếp chốt 07/11/2026): mỗi lớp chỉ nhập HỌC TẬP + giờ học từ sổ đầu bài, tải ảnh sổ đầu bài, gửi trước 17h thứ Sáu
 // → lớp trực tuần ĐỐI CHIẾU và DUYỆT trước 21h (từ 14/11/2026; trước đó BCH duyệt) thứ Sáu. Cán sự của lớp trực tuần còn vào nhập nề nếp các lớp.
 import { esc, lam, toast, xacNhan, hopThoai, ngayVN, optionsTuan, optionsLop, pill } from '../ui.js';
-import { thuNhoAnh } from './_anh.js';
+import { thuNhoAnh, baoLoiAnh } from './_anh.js';
 import { bangDong, oGio, moTaDong } from '../bao-cao-dong.js';
 import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH } from '../bang-tich.js';
@@ -129,7 +129,7 @@ export async function render(root) {
       <div class="card">${dauMuc(1, 'Ảnh sổ đầu bài của tuần', '(không bắt buộc — không tải được ảnh vẫn nhập, tính phiếu, lưu và gửi được)', khoa)}
         <p class="small muted">Chụp rõ, thẳng <b>các trang sổ đầu bài</b> của tuần (tối đa 6 ảnh). <b>Lớp trực tuần</b> sẽ so từng dòng em nhập với ảnh này. Ảnh tự lưu ngay khi tải lên.</p>
         <div class="row" id="dsAnh"></div>
-        ${khoa ? '' : '<div class="fgrid" style="margin-top:10px"><div class="full"><label for="fa">Chọn ảnh (chụp bằng điện thoại cũng được)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div></div><div class="hint" id="ttA"></div>'}</div>
+        ${khoa ? '' : '<div class="fgrid" style="margin-top:10px"><div class="full"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="btn" for="faChup" style="cursor:pointer">📷 Chụp ảnh sổ</label><input id="faChup" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><label class="btn sec" for="fa" style="cursor:pointer">🖼️ Chọn ảnh có sẵn</label><input id="fa" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></div><div class="hint"><b>📷 Chụp ảnh sổ</b>: mở máy ảnh, chụp từng trang, ảnh tự tải lên; chụp xong trang này bấm lại để chụp trang tiếp. <b>🖼️ Chọn ảnh có sẵn</b>: lấy ảnh đã chụp trong máy (chọn được nhiều ảnh). Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div></div><div class="hint" id="ttA"></div>'}</div>
       <div class="card">${dauMuc(2, 'Học tập — tích theo từng ngày', '(chép từ sổ đầu bài, theo mẫu Thống kê giờ học của BCH Đoàn)', khoa)}
         <p class="small muted">Lỗi nề nếp, việc làm tốt, lỗi tính cho cả lớp do <b>lớp trực tuần</b> nhập — lớp không nhập nữa (từ 07/11/2026).</p>
         ${boDong.length && !khoa ? `<div class="note warn small">Báo cáo này còn ${boDong.length} dòng nề nếp nhập theo cách cũ. Từ nay nề nếp do lớp trực tuần nhập nên các dòng này <b>sẽ bỏ khi em lưu</b>.</div>` : ''}
@@ -185,19 +185,23 @@ export async function render(root) {
     than.querySelector('#inP').addEventListener('click', () => phieu && inPhieu(phieu));
     than.querySelector('#nhapBu')?.addEventListener('click', () => { st.nhapBu.add(st.tuan); ve(); });
     if (khoa) return;
-    than.querySelector('#fa').addEventListener('change', async (e) => {
+    const taiAnh = async (e) => {
       const tt_ = than.querySelector('#ttA');
-      const truoc = anh.length;
-      for (const [i, f] of [...e.target.files].entries()) {
-        try { tt_.textContent = `Đang tải ảnh ${i + 1}/${e.target.files.length}…`; const a = await thuNhoAnh(f); const r = await goi('/can-su/anh', 'POST', { tuan_id: st.tuan, anh: a.b64 }); anh.push(r.id); loaiAnh[r.id] = r.loai || ''; veAnh(); }
-        catch (er) { toast(er.message, 'bad'); }
+      const truoc = anh.length; const ds = [...e.target.files]; const loi = [];
+      for (const [i, f] of ds.entries()) {
+        try { tt_.textContent = `Đang tải ảnh ${i + 1}/${ds.length}…`; const a = await thuNhoAnh(f); const r = await goi('/can-su/anh', 'POST', { tuan_id: st.tuan, anh: a.b64 }); anh.push(r.id); loaiAnh[r.id] = r.loai || ''; veAnh(); }
+        catch (er) { loi.push(er.message); toast(er.message, 'bad'); if (!er.status) baoLoiAnh(er, f, e.target.id === 'faChup' ? 'can-su-chup' : 'can-su-chon'); }
       }
-      tt_.textContent = ''; e.target.value = ''; taiDaNhap();
+      // lỗi hiện lại ở dưới nút (thông báo nổi tắt nhanh, các em không kịp đọc)
+      tt_.innerHTML = loi.length ? `<div class="note bad small">${loi.length === ds.length ? 'Chưa tải được ảnh' : `Có ${loi.length}/${ds.length} ảnh chưa tải được`}: ${esc(loi[0])}</div>` : '';
+      e.target.value = ''; taiDaNhap();
       // Vừa đủ ảnh thứ 3 (trang Tổng hợp chung) mà mục 3 còn trống → tự lấy số
       const tuChay = truoc < 3 && anh.length >= 3 ? anh[2] : null;
       if (tuChay && gio.trong()) { docGio.chay(tuChay); } else docGio.lamMoi();
       if (anh.length > truoc) { if (anhNgay) anhNgay.lamMoi(); else anhNgay = moAnhNgay(); }
-    });
+    };
+    than.querySelector('#fa').addEventListener('change', taiAnh);
+    than.querySelector('#faChup').addEventListener('change', taiAnh);
     // Nút "Lưu mục …": lưu cả báo cáo đang nhập, GIỮ trạng thái (đã gửi thì vẫn chờ duyệt), không vẽ lại trang để khỏi mất chỗ đang nhập
     than.querySelectorAll('[data-luu]').forEach((b) => b.addEventListener('click', async () => {
       const r = await lam(b, () => goi('/can-su/bao-cao', 'PUT', { tuan_id: st.tuan, dong: docDong(), gio: gio.doc(), ghi_chu: than.querySelector('#gcc').value, giu: true, muc: b.dataset.luu }), `Đã lưu mục ${b.dataset.luu}`);

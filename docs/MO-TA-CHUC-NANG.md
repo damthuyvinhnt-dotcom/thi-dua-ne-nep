@@ -416,3 +416,10 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 - **Ảnh sổ đầu bài không còn bắt buộc** (sếp chốt 13/12/2026): cán sự không tải được ảnh vẫn nhập, tính phiếu, lưu và gửi báo cáo. Khi gửi mà chưa có ảnh, máy hỏi lại một lần. Lớp trực tuần / BCH thấy nhãn "Báo cáo không kèm ảnh sổ đầu bài, hãy đối chiếu trực tiếp với sổ". Báo cáo trống (không có dòng nào, tổng giờ 0) vẫn không gửi được.
 - **Sửa lỗi điện thoại báo "Hãy chọn file ảnh (JPG, PNG)" dù đúng là ảnh**: chọn ảnh qua "Tệp", Zalo, Google Photos trên Android thường không có đuôi tên hoặc mang nhãn "application/octet-stream", nên trước đây bị chặn oan. Giờ web không xét nhãn hay đuôi nữa: cứ mở thử ảnh, mở được thì đổi sang JPG rồi gửi. Không mở được thì xét byte đầu tệp: ảnh HEIC/HEIF thì hướng dẫn chụp bằng "Máy ảnh" ngay trong web hoặc tắt HEIF.
 - `tests/luong-ghi.js` nay có 47 mục: chưa có ảnh vẫn tính phiếu, lưu nháp và gửi được.
+
+## 1.80.8 (13/12/2026)
+
+- **Sửa lỗi dùng một điện thoại tải ảnh cho lớp thứ hai thì báo lỗi**: web thu nhỏ ảnh xong không trả bộ nhớ, điện thoại yếu tải 4–5 ảnh liền (lớp này xong sang lớp khác) là hết bộ nhớ ảnh. Nay mỗi ảnh xử lý xong được giải phóng ngay. Giải mã đầy đủ không được thì giải mã thẳng ở cỡ nhỏ; vẽ không được thì tự thu nhỏ dần. Đã thử: 12 ảnh 12 MP liền nhau, và tải 4 ảnh lớp 11A3 → thoát → đăng nhập 10A4 → tải 3 ảnh trên cùng một trang, không lỗi.
+- **Nút "📷 Chụp ảnh sổ"** ở trang cán sự (mục 1): mở thẳng máy ảnh sau của điện thoại, chụp xong ảnh tự tải lên; bấm lại để chụp trang tiếp. Nút "🖼️ Chọn ảnh có sẵn" vẫn chọn được nhiều ảnh trong máy.
+- Lỗi tải ảnh hiện lại ngay dưới nút (thông báo nổi tắt nhanh, các em không kịp đọc).
+- **Nhật ký lỗi ảnh**: điện thoại không xử lý được ảnh thì gửi về máy chủ một dòng `[loi-anh]` (nội dung lỗi, kiểu tệp, dung lượng, loại máy; không có ảnh, không có tên). Xem trong nhật ký ZoCloud để biết chính xác máy nào lỗi gì. Mỗi máy tối đa 30 dòng / 10 phút.

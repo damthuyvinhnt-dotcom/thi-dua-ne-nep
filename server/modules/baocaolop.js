@@ -450,6 +450,17 @@ function register(r) {
   });
 
   /** Phiếu tạm tính từ số liệu cán sự đang nhập (chưa lưu cũng được) — để lớp tự kiểm tra trước khi gửi. Không ghi gì vào điểm. */
+  /** 1.80.8: điện thoại báo lỗi xử lý ảnh (không kèm ảnh, không tên) → ghi 1 dòng vào nhật ký máy chủ để quản trị tìm nguyên nhân. Mỗi máy tối đa 30 dòng / 10 phút. */
+  const demBaoLoi = new Map();
+  r.post('/api/bao-loi-anh', { public: true }, ({ body, ip }) => {
+    const bay = Date.now(); const k = String(ip || ''); const x = demBaoLoi.get(k);
+    if (!x || bay - x.tu > 600000) demBaoLoi.set(k, { tu: bay, n: 1 }); else if (++x.n > 30) return { ok: true };
+    if (demBaoLoi.size > 2000) demBaoLoi.clear();
+    const c = (v, n) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, n);
+    console.warn(`[loi-anh] noi=${c(body.noi, 30)} | ${c(body.loi, 200)} | kieu=${c(body.kieu, 40)} duoi=${c(body.duoi, 10)} kb=${Number(body.kb) || 0} bonho=${c(body.bo_nho, 6)} | ${c(body.may, 160)}`);
+    return { ok: true };
+  });
+
   r.post('/api/can-su/tam-tinh', { public: true }, ({ req, query, body }) => {
     const cs = canSu(req, query); const tuan = tuanCuaCanSu(body.tuan_id, cs.thu);
     return { tuan, tam_tinh: true, ...tinhPhieu(cs.lop_id, banGhiTuDong(cs.lop_id, body.dong), gioMem(body.gio)) };
