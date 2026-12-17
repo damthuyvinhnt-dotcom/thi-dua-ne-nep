@@ -5,7 +5,7 @@ import { esc, lam, toast, hopThoai, xacNhan, xemAnhTo } from '../ui.js';
 import { taoMau } from '../mau-phieu.js';
 import { docPhieu, rgbaSangXam } from '../omr.js';
 
-/** Thu nhỏ ảnh (cạnh dài tối đa 1800px, JPEG) để tải nhanh mà chữ viết tay vẫn đọc được. */
+/** Thu nhỏ ảnh (cạnh dài tối đa 1800px, JPEG chất lượng 0,7) để tải nhanh, đỡ tốn ổ mà chữ viết tay vẫn đọc được. */
 export async function thuNhoAnh(file, canhMax = 1800) {
   // 1.80.7: KHÔNG xét nhãn (file.type) hay đuôi tên tệp nữa. Ảnh chọn qua "Tệp", Zalo, Google Photos trên Android
   // hay mang nhãn "application/octet-stream" hoặc không có đuôi → trước đây bị chặn oan "Hãy chọn file ảnh (JPG, PNG)".
@@ -40,7 +40,7 @@ export async function thuNhoAnh(file, canhMax = 1800) {
     throw new Error('Không mở được ảnh này (tệp hỏng hoặc chưa tải xong về máy). Hãy bấm nút "📷 Chụp ảnh sổ" để chụp thẳng trong web. Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');
   }
   const w0 = bmp.width; const h0 = bmp.height;
-  let canh = canhMax; let chat = 0.88; let blob = null;
+  let canh = canhMax; let chat = 0.7; let blob = null; // 1.82.0: nén mức C (0,7) — giữ kích thước, ổ host chỉ 1 GB (sếp chốt 17/12/2026)
   try {
     for (let lan = 0; lan < 5; lan++) { // ảnh quá nặng / thiếu bộ nhớ thì thu nhỏ dần
       const k = Math.min(1, canh / Math.max(w0, h0));
@@ -50,7 +50,7 @@ export async function thuNhoAnh(file, canhMax = 1800) {
         if (g) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chat)); } else blob = null;
       } catch { blob = null; } finally { c.width = 0; c.height = 0; } // trả bộ nhớ khung vẽ ngay (iPhone giới hạn tổng bộ nhớ khung vẽ)
       if (blob && blob.size > 1000 && blob.size <= 6 * 1024 * 1024) break;
-      blob = null; canh = Math.round(canh * 0.75); chat = 0.8;
+      blob = null; canh = Math.round(canh * 0.75); chat = 0.65;
     }
   } finally { dongBmp(); }
   if (!blob) throw new Error('Điện thoại đang thiếu bộ nhớ nên chưa xử lý được ảnh này. Em tải lại trang rồi thử lại, hoặc bấm nút "📷 Chụp ảnh sổ". Không có ảnh em vẫn nhập, lưu và gửi báo cáo được.');

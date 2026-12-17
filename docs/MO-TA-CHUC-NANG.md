@@ -443,3 +443,12 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 ## 1.81.3 (17/12/2026)
 
 - **Cột Khác ở bảng khối (tuần thi): khung danh sách nhỏ bật ra ngay cạnh ô** (theo ảnh minh hoạ sếp gửi 17/12/2026): bấm dấu **+** → khung nổi ngay dưới ô (không bung cả hàng giữa bảng), mỗi dòng một tiêu chí còn lại: tên · mức trừ (/ HS hoặc / lớp / lần) · ô gõ số lượt; khung cao tối đa ~340 px, cuộn bên trong; nút **Xong**, bấm ra ngoài hoặc Esc để đóng, số đã gõ vẫn giữ. Mỗi lúc chỉ mở khung của một lớp. Bỏ cách bấm chọn tiêu chí của 1.81.2. Cách lưu, cách tính điểm không đổi.
+
+## 1.82.0 (17/12/2026)
+
+- **Nén ảnh mức C** (sếp chốt 17/12/2026 sau khi so 5 cặp ảnh thử trên máy tính và điện thoại): ổ dữ liệu trên ZoCloud chỉ 1 GB, ảnh sổ đầu bài chiếm gần hết.
+  - **Ảnh mới:** mọi chỗ tải ảnh (cán sự, lớp trực, BCH, hội thi, vi phạm thi) nén JPEG chất lượng **0,7** thay cho 0,88, vẫn giữ cạnh dài tối đa 1.800 px; ảnh nhẹ đi khoảng một nửa, chữ viết tay vẫn đọc được.
+  - **Ảnh cũ:** Nhật ký & sao lưu → thẻ **Nén ảnh, giải phóng ổ** (quản trị viên) → *Nén … ảnh cũ*: trình duyệt tải từng ảnh, nén lại, gửi lên. Máy chủ chỉ thay dữ liệu ảnh khi ảnh mới **cùng chiều rộng × chiều cao** và **nhẹ hơn ít nhất 15 %**; ảnh PNG/WebP, ảnh có chiều xoay EXIF, ảnh không giải mã được thì giữ nguyên. Không đổi id, loại ảnh, báo cáo, số liệu; ảnh cắt theo ngày và chiều xoay đã nhớ vẫn đúng. Mỗi ảnh xử lý một lần (bảng `anh_da_nen`); dừng giữa chừng bấm lại làm tiếp.
+  - **Thu gọn tệp dữ liệu** (SQLite): sau khi nén, trả chỗ trống trong tệp về cho ổ (VACUUM). Web dừng trả lời vài giây đến vài chục giây; chỉ chạy khi ổ còn trống ≥ cỡ tệp sau thu gọn + 50 MB. Chưa thu gọn thì ảnh mới vẫn dùng lại chỗ trống trong tệp.
+  - Thử trên bản sao dữ liệu thật (1.268 ảnh): bớt 138 MB (tệp 332 → 194 MB), mọi bảng số liệu giống hệt trước khi nén, 1.337 ảnh mở được, đúng kích thước cũ. Kiểm thử: smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
+  - Module mới `server/modules/nenanh.js` (nạp riêng, lỗi không ảnh hưởng chức năng khác).
