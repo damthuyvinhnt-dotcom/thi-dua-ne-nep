@@ -266,7 +266,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       return `<tr data-kx-dong="${esc(l)}"><td colspan="${soCot}" style="${o};text-align:left;background:#fffdf3">
         <div class="small" style="font-weight:700;margin-bottom:6px">Lỗi khác của lớp ${esc(l)} — chọn tiêu chí rồi gõ số lượt</div>
         ${ds.length ? `<table class="table-in" style="margin-bottom:6px"><thead><tr><th>Tiêu chí</th><th>Mức trừ</th><th>Số lượt</th><th></th></tr></thead><tbody>${ds.map((x) => `<tr><td>${esc(x.ten)}</td><td class="num" style="white-space:nowrap">−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}<div class="small muted">/ ${donVi(x)} / lần</div></td><td style="text-align:center">${oSo(l, x.ma, x.ten)}${ghiTen(l, x.ma)}</td><td><button type="button" class="btn ghost sm" data-kx-bo="${esc(l)}|${x.ma}" title="Bỏ tiêu chí này (số lượt về 0)">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="small muted" style="margin-bottom:6px">Chưa có lỗi khác.</div>'}
-        ${con.length ? `<select data-kx-chon="${esc(l)}" aria-label="Chọn tiêu chí khác cho lớp ${esc(l)}" style="max-width:100%"><option value="">➕ Chọn tiêu chí khác…</option>${con.map((x) => `<option value="${x.ma}">${esc(x.ten.slice(0, 90))} (−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}/${donVi(x)})</option>`).join('')}</select>` : ''}</td></tr>`; };
+        ${con.length ? `<div class="small" style="margin:4px 0">Bấm vào tiêu chí cần nhập (${con.length} tiêu chí):</div>${[['hs', 'Lỗi tính theo học sinh'], ['lop', 'Lỗi tính cho cả lớp / nhiệm vụ']].map(([k, tde]) => { const nh = con.filter((x) => (k === 'hs' ? x.don_vi === 'hs' : x.don_vi !== 'hs')); return nh.length ? `<div class="small muted" style="margin:6px 0 4px">${tde}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${nh.map((x) => `<button type="button" class="btn ghost sm" data-kx-them="${esc(l)}|${x.ma}" title="${esc(x.ten)}" style="text-align:left;white-space:normal;max-width:100%">➕ ${esc(x.ten.slice(0, 90))} <span class="muted">(−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}/${donVi(x)})</span></button>`).join('')}</div>` : ''; }).join('')}` : ''}</td></tr>`; };
     const tc = (f) => lops.reduce((a, l) => a + f(l.id), 0);
     box.innerHTML = `${nhap ? '<div class="note small" style="margin-bottom:8px">Kiểu <b>theo số lượng (tuần thi)</b>: gõ <b>số lượt vi phạm của từng lớp</b> ngay vào ô (để trống hoặc 0 là không có). Lỗi không có trong các cột thì bấm nút ở cột <b>Khác</b> → chọn tiêu chí → gõ số lượt. Ô vừa sửa tô vàng; bấm <b>Lưu</b> ở cuối bảng. Cột Vệ sinh tự lấy từ biên bản.</div>' : ''}
       <div class="tw"><table style="border-collapse:collapse;width:100%"><thead><tr style="background:#e8f0fb"><th style="${o}">Lớp</th>${COT_ALL.map((c) => `<th style="${o}">${esc(c.ten)}${c.ma === 'TRUC_NHAT' ? '<div class="small muted" style="font-weight:400">từ biên bản</div>' : ''}</th>`).join('')}<th style="${o}">Khác</th><th style="${o};background:#d6e4f7">Tổng lỗi vi phạm</th>${nhap ? `<th style="${o};background:#d6e4f7">Điểm trừ<div class="small muted" style="font-weight:400">xem trước</div></th>` : ''}</tr></thead><tbody>
@@ -289,11 +289,11 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     }));
     box.querySelectorAll('[data-mo-khac]').forEach((b) => b.addEventListener('click', async () => {
       const l = b.dataset.moKhac;
-      if (nhap) { if (moKx.has(l)) moKx.delete(l); else moKx.add(l); veKhoiTong(); return; }
+      if (nhap) { const mo = !moKx.has(l); if (mo) moKx.add(l); else moKx.delete(l); veKhoiTong(); if (mo) box.querySelector(`[data-kx-dong="${CSS.escape(l)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
       kieu = 'sl'; moKhac = true; veKieu(); moKx.add(l); veKhoiTong(); await chonLop(l);
     }));
-    box.querySelectorAll('[data-kx-chon]').forEach((x) => x.addEventListener('change', () => {
-      if (!x.value) return; const l = x.dataset.kxChon; (themKx.get(l) || themKx.set(l, new Set()).get(l)).add(x.value); veKhoiTong(`${l}|${x.value}`);
+    box.querySelectorAll('[data-kx-them]').forEach((x) => x.addEventListener('click', () => {
+      const [l, m] = x.dataset.kxThem.split('|'); (themKx.get(l) || themKx.set(l, new Set()).get(l)).add(m); veKhoiTong(`${l}|${m}`);
     }));
     box.querySelectorAll('[data-kx-bo]').forEach((b) => b.addEventListener('click', () => {
       const [l, m] = b.dataset.kxBo.split('|'); luoi.set(b.dataset.kxBo, 0); themKx.get(l)?.delete(m); veKhoiTong();
