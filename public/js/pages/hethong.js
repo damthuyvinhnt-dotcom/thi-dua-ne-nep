@@ -16,10 +16,18 @@ export async function render(root) {
     const ds = await get('/sao-luu');
     nd.innerHTML = `<div class="card"><p>Hệ thống <b>tự sao lưu mỗi ngày</b> (và mỗi lần khởi động), giữ 30 bản gần nhất trong thư mục <span class="code">du-lieu\sao-luu</span>. Nên chép định kỳ một bản ra USB hoặc ổ đám mây.</p>
       <p class="small muted">Khi web chạy trên mạng (ZoCloud): mỗi ngày tự tạo một <b>bản gọn</b> (tên có chữ <span class="code">gon</span>, chỉ có số liệu, không có ảnh, giữ 14 ngày) và mỗi tuần một <b>bản đầy đủ</b> có ảnh lúc đêm (tên có chữ <span class="code">tuan</span>, giữ 1 bản). Khôi phục bản gọn sẽ thay số liệu nhưng <b>giữ nguyên ảnh</b> đang có. Nên tải bản gọn mới nhất về máy mỗi tuần.</p>
+      <div id="dongBo"></div>
       <div class="row"><button class="btn" id="tao">Tạo bản sao lưu ngay</button><label class="btn sec" style="margin:0;cursor:pointer">Tải bản sao lưu từ máy tính lên<input type="file" id="tl" accept=".sqlite,.gz" hidden></label></div></div>
       ${bang([{ t: 'Tên bản sao lưu', k: (x) => `<span class="code">${esc(x.ten)}</span>` }, { t: 'Dung lượng', k: (x) => `${(x.kich_thuoc / 1024).toFixed(0)} KB`, num: true },
         { t: '', k: (x) => `<button class="btn sm" data-kp="${esc(x.ten)}">Khôi phục</button> <button class="btn sm sec" data-t="${esc(x.ten)}">Tải về</button> <button class="btn sm ghost" data-x="${esc(x.ten)}">Xoá</button>` }], ds, { trong: 'Chưa có bản sao lưu.' })}
       <div class="note warn small" style="margin-top:14px">🔒 Chỉ <b>quản trị viên</b> mới khôi phục hoặc xoá bản sao lưu được, và phải <b>gõ lại mật khẩu</b> mỗi lần. <b>Khôi phục</b> sẽ thay toàn bộ số liệu thi đua (lớp, tuần, lỗi, điểm, học sinh, tài khoản, cấu hình) bằng nội dung bản đã chọn. Trước khi thay, hệ thống tự cất dữ liệu hiện tại thành một bản "truoc-khoi-phuc" để quay lại được. Nhật ký thao tác được giữ nguyên.</div>`;
+    get('/dong-bo/trang-thai').then((t) => { // 1.83.0: máy trường tự đồng bộ từ web trên mạng mỗi tối Chủ nhật
+      if (!t.co) return;
+      const el = nd.querySelector('#dongBo'); if (!el) return;
+      const ngay = (x) => (x ? new Date(x).toLocaleString('vi-VN', { hour12: false }) : '—');
+      const k = t.ket_qua || {};
+      el.innerHTML = `<div class="note ${t.loi_cuoi ? 'bad' : 'ok'} small" style="margin-bottom:10px"><b>Tự đồng bộ từ web trên mạng về máy này</b> (mỗi tối Chủ nhật): lần thành công gần nhất <b>${esc(ngay(t.lan_cuoi_ok))}</b>${k.sau ? ` · ${k.sau.ghi_nhan} lượt ghi nhận, ${k.sau.bao_cao} báo cáo lớp, thêm ${k.anh_them || 0} ảnh` : ''}.${t.loi_cuoi ? `<br>Lần thử ${esc(ngay(t.lan_cuoi_thu))} bị lỗi: ${esc(t.loi_cuoi)}` : ''}</div>`;
+    }).catch(() => {});
     nd.querySelector('#tao').addEventListener('click', async (e) => { if (await lam(e.target, () => post('/sao-luu/tao'), 'Đã tạo bản sao lưu')) tai(); });
     nd.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => lam(b, () => taiVe(`/sao-luu/tai?ten=${encodeURIComponent(b.dataset.t)}`, b.dataset.t))));
     nd.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => hopThoai(`<h3 style="margin-top:0">Xoá bản sao lưu?</h3><p><span class="code">${esc(b.dataset.x)}</span></p>
