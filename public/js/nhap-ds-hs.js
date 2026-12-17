@@ -16,6 +16,14 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
   const COT = COT_ALL.filter((c) => c.ma !== 'TRUC_NHAT');
   const LOI_KHAC = S.loi.filter((l) => l.hoat_dong && l.nhom === 'nenep_tru' && l.kieu !== 'tu_dong' && l.kieu !== 'gio' && l.don_vi === 'hs' && !COT.some((c) => c.ma === l.ma));
   const maKhac = new Set(LOI_KHAC.map((l) => l.ma));
+  // 1.81.0 (sếp chốt 17/12/2026): cột "Khác" ở kiểu THEO SỐ LƯỢNG = MỌI lỗi nề nếp trừ điểm còn lại trong tiêu chí,
+  // kể cả lỗi tính cho cả lớp (vẽ bậy, kê bàn ghế, tập thể vào muộn…) — mỗi lỗi một mức trừ riêng, máy chủ tính điểm như mọi dòng khác.
+  const LOI_KHAC_SL = S.loi.filter((l) => l.hoat_dong && l.nhom === 'nenep_tru' && l.kieu !== 'tu_dong' && l.kieu !== 'gio' && !COT_ALL.some((c) => c.ma === l.ma));
+  const maKhacSl = new Set(LOI_KHAC_SL.map((l) => l.ma));
+  const khacChoLop = (l) => LOI_KHAC_SL.filter((x) => x.ma !== 'KHONG_HT_TRUC' || !t.lop_truc || t.lop_truc === l); // lỗi lớp trực chỉ áp cho lớp trực tuần
+  const donVi = (l) => (l.don_vi === 'lop' ? 'lớp' : l.don_vi === 'nv' ? 'nhiệm vụ' : 'HS');
+  const diemMuc = (l, n) => { n = Number(n) || 0; if (n <= 0 || !l) return 0; if (l.kieu === 'bac') { const p = typeof l.tham_so === 'string' ? JSON.parse(l.tham_so) : (l.tham_so || {}); return n < 5 ? n * p.duoi5 : n <= 10 ? p.tu5 : (p.tu11 ?? p.tu5); } return l.diem * n; }; // giống server/scoring.js (chỉ để xem trước)
+  let moKhac = false; // mở sẵn danh sách lỗi Khác (khi bấm ô Khác ở bảng tổng hợp khối)
   const ngayMd = (() => { const d = new Date(`${t.tu_ngay}T00:00:00`); d.setDate(d.getDate() + 4); const x = d.toISOString().slice(0, 10); return x > t.den_ngay ? t.den_ngay : x; })();
   let anhDa = []; let chon = []; // ảnh đã lưu của tuần; tệp vừa chọn chưa lưu
   let khoi = 10; let lop = null; let dsHs = []; let cu = []; // cu: các dòng ghi nhận đã lưu của lớp đang chọn (có hs_ma)
@@ -85,7 +93,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       const [hs, gn] = await Promise.all([get(`/hoc-sinh?lop_id=${id}&tuan_id=${t.id}`), get(`/ghi-nhan?tuan_id=${t.id}&lop_id=${id}&nhom=nenep`)]);
       dsHs = hs.filter((h) => h.hoat_dong).sort((a, b) => stt(a.ma) - stt(b.ma));
       cu = gn.filter((g) => g.hs_ma);
-      slCu = gn.filter((g) => !g.hs_ma && (maKhac.has(g.ma_loi) || COT.some((c) => c.ma === g.ma_loi)));
+      slCu = gn.filter((g) => !g.hs_ma && (maKhacSl.has(g.ma_loi) || COT.some((c) => c.ma === g.ma_loi)));
     } catch (e) { q('#dsBang').innerHTML = `<div class="note bad small">${esc(e.message)}</div>`; return; }
     sl.clear(); khac.clear(); khacGoc.clear();
     for (const g of cu) {
@@ -102,14 +110,34 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
 
   // Kiểu theo số lượng: mỗi lỗi một ô số lượt của cả lớp; lưu thành MỘT dòng ghi nhận (không gắn học sinh) cho mỗi lỗi
   const veSl = () => {
-    const dsLoi = [...COT.map((c) => ({ ma: c.ma, ten: c.loi.ten, diem: c.loi.diem })), ...LOI_KHAC.map((l) => ({ ma: l.ma, ten: l.ten, diem: l.diem }))];
     const tong = (ma) => slCu.filter((g) => g.ma_loi === ma).reduce((a, g) => a + Number(g.so_luong || 0), 0);
+    const dsKhac = khacChoLop(lop);
+    const nKhacCu = dsKhac.filter((l) => tong(l.ma) > 0).length;
+    const oNhap = (l) => `<input type="number" min="0" max="200" step="1" inputmode="numeric" data-sl="${l.ma}" aria-label="${esc(l.ten)}: số lượt cả lớp" value="${tong(l.ma) || ''}" style="width:80px;text-align:center">`;
+    const dongKhac = (ds, nhan) => (ds.length ? `<tr><td colspan="3" class="small" style="background:#f3f7fd;font-weight:700">${nhan}</td></tr>` + ds.map((l) => `<tr data-khac-dong><td>${esc(l.ten)}${l.ghi_chu ? `<div class="small muted">${esc(l.ghi_chu)}</div>` : ''}</td><td class="num" style="white-space:nowrap">−${l.diem} đ<div class="small muted">/ ${donVi(l)} / lần</div></td><td style="text-align:center">${oNhap(l)}</td></tr>`).join('') : '');
     q('#dsBang').innerHTML = `<div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><div id="dsAnhKhoi" style="flex:1 1 260px;max-width:380px;position:sticky;top:8px"></div><div style="flex:3 1 480px;min-width:300px">
-      <div class="note small">Kiểu <b>theo số lượng</b> dùng cho tuần thi, khi lớp trực chỉ ghi số lượt, không ghi tên. Gõ <b>số lượt vi phạm của cả lớp ${esc(lop)}</b> ở từng lỗi (để trống hoặc 0 là không có). Điểm trừ vẫn tính cho lớp như bình thường. Dòng nhập kiểu này không có tên học sinh nên không hiện ở danh sách học sinh vi phạm.${cu.length ? ` Lớp này còn <b>${cu.length} lượt đã nhập theo tên</b>, được cộng thêm vào.` : ''} Lỗi vệ sinh lấy từ biên bản ở tab Lao động – vệ sinh.</div>
-      <div class="tw"><table class="table-in"><thead><tr><th>Lỗi</th><th>Điểm trừ / lượt</th><th>Số lượt cả lớp</th></tr></thead><tbody>
-      ${dsLoi.map((l) => `<tr><td>${esc(l.ten)}</td><td class="num">−${l.diem} đ</td><td style="text-align:center"><input type="number" min="0" max="200" step="1" inputmode="numeric" data-sl="${l.ma}" aria-label="${esc(l.ten)}: số lượt cả lớp" value="${tong(l.ma) || ''}" style="width:80px;text-align:center"></td></tr>`).join('')}
+      <div class="note small">Kiểu <b>theo số lượng</b> dùng cho tuần thi, khi lớp trực chỉ ghi số lượt, không ghi tên. Gõ <b>số lượt vi phạm của cả lớp ${esc(lop)}</b> ở từng lỗi (để trống hoặc 0 là không có). Lỗi không có trong 4 cột chính thì bấm <b>Khác</b> để chọn đúng lỗi trong tiêu chí — mỗi lỗi một mức trừ riêng. Dòng nhập kiểu này không có tên học sinh nên không hiện ở danh sách học sinh vi phạm.${cu.length ? ` Lớp này còn <b>${cu.length} lượt đã nhập theo tên</b>, được cộng thêm vào.` : ''} Lỗi vệ sinh lấy từ biên bản ở tab Lao động – vệ sinh.</div>
+      <div class="tw"><table class="table-in"><thead><tr><th>Lỗi</th><th>Điểm trừ</th><th>Số lượt cả lớp</th></tr></thead><tbody>
+      ${COT.map((c) => `<tr><td>${esc(c.loi.ten)}</td><td class="num" style="white-space:nowrap">−${c.loi.diem} đ<div class="small muted">/ ${donVi(c.loi)} / lần</div></td><td style="text-align:center">${oNhap(c.loi)}</td></tr>`).join('')}
+      <tr><td colspan="3" style="padding:0"><button type="button" class="btn sec" id="dsMoKhac" aria-expanded="false" style="width:100%;justify-content:space-between;border-radius:0">
+        <span>➕ <b>Khác</b> — chọn lỗi khác trong tiêu chí (${dsKhac.length} lỗi)</span><span id="dsKhacDem" class="small"></span></button></td></tr>
+      </tbody><tbody id="dsKhacDs">
+      ${dongKhac(dsKhac.filter((l) => l.don_vi === 'hs'), 'Lỗi tính cho từng học sinh — gõ số lượt (số học sinh × số lần)')}
+      ${dongKhac(dsKhac.filter((l) => l.don_vi !== 'hs'), 'Lỗi tính cho cả lớp — gõ số lần lớp bị ghi')}
       </tbody></table></div>
-      <div class="row between" style="margin-top:10px"><div class="small muted">Lớp ${esc(lop)}</div><button class="btn" id="dsLuuSl">Lưu số lượng lớp ${esc(lop)}</button></div></div></div>`;
+      <div class="row between" style="margin-top:10px;flex-wrap:wrap;gap:8px"><div class="small">Lớp ${esc(lop)} · điểm trừ nề nếp đang nhập ở bảng này: <b id="dsSlTru">0</b></div><button class="btn" id="dsLuuSl">Lưu số lượng lớp ${esc(lop)}</button></div></div></div>`;
+    const ds = q('#dsKhacDs'); const nut = q('#dsMoKhac');
+    const hienKhac = (mo) => { ds.style.display = mo ? '' : 'none'; nut.setAttribute('aria-expanded', String(mo)); nut.querySelector('span').innerHTML = `${mo ? '➖' : '➕'} <b>Khác</b> — ${mo ? 'thu gọn danh sách lỗi khác' : `chọn lỗi khác trong tiêu chí (${dsKhac.length} lỗi)`}`; };
+    const capNhat = () => {
+      let tru = 0; let nK = 0; let luotK = 0;
+      q('#dsBang').querySelectorAll('input[data-sl]').forEach((i) => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); const l = S.loi.find((x) => x.ma === i.dataset.sl); tru += diemMuc(l, n); if (maKhacSl.has(i.dataset.sl) && n > 0) { nK++; luotK += n; } i.closest('tr').style.background = n > 0 && maKhacSl.has(i.dataset.sl) ? '#fff8e1' : ''; });
+      q('#dsSlTru').textContent = tru ? `−${tru} đ` : '0';
+      q('#dsKhacDem').textContent = nK ? `đã nhập ${nK} lỗi · ${luotK} lượt` : '';
+    };
+    nut.addEventListener('click', () => hienKhac(ds.style.display === 'none'));
+    q('#dsBang').querySelectorAll('input[data-sl]').forEach((i) => i.addEventListener('input', capNhat));
+    hienKhac(moKhac || nKhacCu > 0); capNhat();
+    if (moKhac) { moKhac = false; nut.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     q('#dsLuuSl').addEventListener('click', (e) => luuSl(e.target, tong));
     anhBenBang();
   };
@@ -208,7 +236,8 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       const gn = await get(`/ghi-nhan?tuan_id=${t.id}&nhom=nenep`);
       const lops = S.lops.filter((l) => l.khoi === khoi);
       // cộng cả dòng theo tên (mỗi dòng 1 lượt) và dòng nhập theo số lượng (không có tên)
-      const dem = (l, m) => gn.filter((g) => g.lop_id === l && (m === 'KHAC' ? maKhac.has(g.ma_loi) : g.ma_loi === m)).reduce((a, g) => a + (g.hs_ma ? 1 : Number(g.so_luong || 0)), 0);
+      // 1.81.0: ô Khác đếm MỌI lỗi nề nếp ngoài các cột chính (kể cả lỗi tính cho cả lớp), khớp danh sách Khác ở kiểu theo số lượng
+      const dem = (l, m) => gn.filter((g) => g.lop_id === l && (m === 'KHAC' ? maKhacSl.has(g.ma_loi) : g.ma_loi === m)).reduce((a, g) => a + (g.hs_ma ? 1 : Number(g.so_luong || 0)), 0);
       const o = 'border:1px solid #9fb0c8;padding:6px 10px;text-align:center';
       let vsAll = []; try { vsAll = (await get(`/ve-sinh/dong?hoc_ky=${t.hoc_ky}`)).filter((x) => x.so_tuan === t.so_tuan && x.lop_id); } catch { /* không bắt buộc */ }
       const vsLop = (l) => vsAll.filter((x) => x.lop_id === l);
@@ -217,10 +246,11 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       const hang = lops.map((l) => ({ l, v: [...COT_ALL.map((c) => (c.ma === 'TRUC_NHAT' ? vsLop(l.id).length : dem(l.id, c.ma))), dem(l.id, 'KHAC')] }));
       const tc = (k) => hang.reduce((a, h) => a + h.v[k], 0);
       box.innerHTML = `<div class="tw"><table style="border-collapse:collapse;width:100%"><thead><tr style="background:#e8f0fb"><th style="${o}">Lớp</th>${COT_ALL.map((c) => `<th style="${o}">${esc(c.ten)}${c.ma === 'TRUC_NHAT' ? '<div class="small muted" style="font-weight:400">từ biên bản</div>' : ''}</th>`).join('')}<th style="${o}">Khác</th><th style="${o};background:#d6e4f7">Tổng lỗi vi phạm</th></tr></thead><tbody>
-        ${hang.map(({ l, v }) => { const tg = v.reduce((a, b) => a + b, 0); return `<tr><td style="${o};font-weight:700">${esc(l.ten || l.id)}</td>${v.map((n, k) => (COT_ALL[k]?.ma === 'TRUC_NHAT' ? vsO(l.id) : `<td style="${o}">${n || ''}</td>`)).join('')}<td style="${o};font-weight:700;background:#f3f7fd">${tg}</td></tr>`; }).join('')}
+        ${hang.map(({ l, v }) => { const tg = v.reduce((a, b) => a + b, 0); return `<tr><td style="${o};font-weight:700">${esc(l.ten || l.id)}</td>${v.map((n, k) => (COT_ALL[k]?.ma === 'TRUC_NHAT' ? vsO(l.id) : k === COT_ALL.length ? `<td style="${o}"><button type="button" class="btn sm ${n ? 'sec' : 'ghost'}" data-mo-khac="${esc(l.id)}" title="Mở lớp ${esc(l.ten || l.id)} ở kiểu theo số lượng, danh sách lỗi Khác" aria-label="Lỗi khác lớp ${esc(l.ten || l.id)}: ${n} lượt — bấm để nhập">${n || '➕'}</button></td>` : `<td style="${o}">${n || ''}</td>`)).join('')}<td style="${o};font-weight:700;background:#f3f7fd">${tg}</td></tr>`; }).join('')}
         <tr style="background:#e8f0fb;font-weight:700"><td style="${o}">Cả khối ${khoi}</td>${COT_ALL.map((c, k) => `<td style="${o}">${tc(k)}</td>`).join('')}<td style="${o}">${tc(COT_ALL.length)}</td><td style="${o}">${hang.reduce((a, h) => a + h.v.reduce((x, y) => x + y, 0), 0)}</td></tr></tbody></table></div>
-        <div class="hint">Lớp không có học sinh vi phạm thì tổng là 0. Số liệu là số lượt (một học sinh đi muộn 3 lần tính 3 lượt), đếm cả dòng nhập theo tên và dòng nhập theo số lượng. Cột <b>Vệ sinh</b> tự lấy từ biên bản kiểm tra ở tab Lao động – vệ sinh (không nhập tay); bấm ảnh nhỏ để xem biên bản.</div>`;
+        <div class="hint">Lớp không có học sinh vi phạm thì tổng là 0. Số liệu là số lượt (một học sinh đi muộn 3 lần tính 3 lượt), đếm cả dòng nhập theo tên và dòng nhập theo số lượng. Cột <b>Khác</b> gồm mọi lỗi nề nếp ngoài các cột chính (kể cả lỗi tính cho cả lớp); bấm ô Khác của lớp để mở danh sách lỗi và nhập số lượt. Cột <b>Vệ sinh</b> tự lấy từ biên bản kiểm tra ở tab Lao động – vệ sinh (không nhập tay); bấm ảnh nhỏ để xem biên bản.</div>`;
       guiXem(box);
+      box.querySelectorAll('[data-mo-khac]').forEach((b) => b.addEventListener('click', async () => { kieu = 'sl'; moKhac = true; veKieu(); await chonLop(b.dataset.moKhac); }));
     } catch (e) { box.innerHTML = `<div class="note bad small">${esc(e.message)}</div>`; }
   }
 

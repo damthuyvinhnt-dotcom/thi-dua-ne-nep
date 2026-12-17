@@ -460,7 +460,7 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 
 ## 1.80.0 (13/12/2026)
 
-- **Lớp trực tuần nhập nề nếp theo danh sách học sinh** (sếp chốt 13/12/2026): trên điện thoại và máy tính, cán sự lớp trực dùng cùng màn hình với BCH — chọn **Khối → Lớp**, danh sách học sinh có **họ tên**, **gõ tên** để tìm (không cần dấu), **🎤 Nói tên**, **Xoá tìm**, gõ số lần vi phạm ở từng cột, **Lưu nề nếp lớp …**; có kiểu **Theo số lượng (tuần thi)**, bảng tổng hợp số lượt cả khối, ảnh của khối hiện cạnh bảng để đối chiếu. Lưu lại = cập nhật (thêm / bớt đúng số lượt).
+- **Lớp trực tuần nhập nề nếp theo danh sách học sinh** (sếp chốt 13/12/2026): trên điện thoại và máy tính, cán sự lớp trực dùng cùng màn hình với BCH — chọn **Khối → Lớp**, danh sách học sinh có **họ tên**, **gõ tên** để tìm (không cần dấu), **🎤 Nói tên**, **Xoá tìm**, gõ số lần vi phạm ở từng cột, **Lưu nề nếp lớp …**; có kiểu **Theo số lượng (tuần thi)** (từ 1.81.0 có nút **➕ Khác** chọn mọi lỗi trong tiêu chí, kể cả lỗi tính cho cả lớp), bảng tổng hợp số lượt cả khối, ảnh của khối hiện cạnh bảng để đối chiếu. Lưu lại = cập nhật (thêm / bớt đúng số lượt).
 - Quyền xem họ tên: cán sự lớp trực xem được danh sách (có họ tên) các lớp **chỉ trong tuần mình trực, khi tuần chưa khoá** (`/api/hoc-sinh?lop_id=&tuan_id=`); tuần khác bị chặn.
 - Ảnh bảng tổng hợp: điện thoại chọn / chụp từng tờ, các tờ đang chờ được **cộng dồn**, khối tự gợi ý theo tờ còn thiếu; lớp trực **xoá được ảnh mình tải nhầm**. Đầu trang báo đủ / thiếu tờ khối nào.
 - Nhập bù sau hạn dùng được cả ở màn hình này (nút 📝 Nhập bù ở đầu trang).
@@ -510,3 +510,9 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
 - **Nút "📷 Chụp ảnh sổ"** ở trang cán sự (mục 1): mở thẳng máy ảnh sau của điện thoại, chụp xong ảnh tự tải lên; bấm lại để chụp trang tiếp. Nút "🖼️ Chọn ảnh có sẵn" vẫn chọn được nhiều ảnh trong máy.
 - Lỗi tải ảnh hiện lại ngay dưới nút (thông báo nổi tắt nhanh, các em không kịp đọc).
 - **Nhật ký lỗi ảnh**: điện thoại không xử lý được ảnh thì gửi về máy chủ một dòng `[loi-anh]` (nội dung lỗi, kiểu tệp, dung lượng, loại máy; không có ảnh, không có tên). Xem trong nhật ký ZoCloud để biết chính xác máy nào lỗi gì. Mỗi máy tối đa 30 dòng / 10 phút.
+
+## 1.81.0 (17/12/2026)
+
+- **Cột "Khác" khi nhập nề nếp theo số lượng (tuần thi)** (sếp chốt 17/12/2026): dưới 4 lỗi chính có nút **➕ Khác** mở danh sách **mọi lỗi nề nếp trừ điểm trong tiêu chí** còn lại, kể cả lỗi tính cho cả lớp (vẽ bậy, kê bàn ghế, tập thể vào muộn…), chia hai nhóm "tính cho từng học sinh" / "tính cho cả lớp", mỗi lỗi ghi mức trừ. Ô có số được tô vàng; dòng cuối hiện ngay tổng điểm trừ đang nhập (xem trước, máy chủ vẫn là nơi tính chính thức). Lỗi "Lớp trực tuần không hoàn thành nhiệm vụ" chỉ hiện cho lớp trực tuần. Mỗi lỗi lưu thành một dòng ghi nhận không tên, máy chủ tính điểm như mọi dòng khác.
+- **Bảng "Số lượt vi phạm theo lớp" của khối**: ô **Khác** đếm mọi lỗi ngoài cột chính (cả dòng theo tên lẫn theo số lượng) và **bấm được** — mở thẳng lớp đó ở kiểu theo số lượng, danh sách Khác mở sẵn.
+- `tests/luong-ghi.js` nay có 54 mục: nhập Khác theo số lượng (một lỗi cả lớp, một lỗi từng học sinh), điểm trừ máy chủ = mức trừ × số lượt, xoá thì hết trừ.

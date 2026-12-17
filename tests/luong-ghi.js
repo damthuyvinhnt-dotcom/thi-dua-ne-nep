@@ -79,6 +79,20 @@ const anhPng = () => { // ảnh PNG 1x1 đủ lớn (> 200 byte) cho máy chủ 
   const gid = r.d.id;
   r = await g('DELETE', `/ghi-nhan/${gid}`, null, TR); chk('lớp trực xoá dòng đã nhập', r.s === 200, JSON.stringify(r.d));
   r = await g('POST', '/ghi-nhan', { tuan_id: tId, lop_id: lopN, ma_loi: 'TRANG_PHUC', so_luong: 1, hs_ma: hsN[0].ma }, GV); chk('GVCN không nhập nề nếp', r.s === 403);
+  // 1.81.0: cột Khác (theo số lượng) — lỗi ngoài 4 cột chính, kể cả lỗi tính cho cả lớp; điểm trừ máy chủ = mức trừ của lỗi × số lượt
+  const dmLoi = (await g('GET', '/danh-muc-loi', null, AD)).d;
+  const COT_CHINH = ['MUON_KP', 'TRANG_PHUC', 'MU_BH', 'NGHI_KP', 'TRUC_NHAT'];
+  const khacSl = dmLoi.filter((l) => l.hoat_dong && l.nhom === 'nenep_tru' && l.kieu === 'don' && !COT_CHINH.includes(l.ma) && l.ma !== 'KHONG_HT_TRUC');
+  const kLop = khacSl.find((l) => l.don_vi === 'lop'); const kHs = khacSl.find((l) => l.don_vi === 'hs');
+  chk('danh sách Khác có cả lỗi cả lớp và lỗi từng HS', kLop && kHs, JSON.stringify(khacSl.map((l) => [l.ma, l.don_vi])));
+  const truLoi = async (ma) => ((await g('GET', `/tong-hop/tuan/${tId}`, null, AD)).d.ds.find((x) => x.lop_id === lopN).nenep_ct.chi_tiet || []).find((c) => c.ma === ma);
+  for (const [l, n] of [[kLop, 2], [kHs, 3]]) {
+    if (!l) continue;
+    r = await g('POST', '/ghi-nhan', { tuan_id: tId, lop_id: lopN, ma_loi: l.ma, so_luong: n, ghi_chu: 'Nhập theo số lượng (không có tên học sinh)' }, TR); chk(`lớp trực nhập Khác theo số lượng (${l.ma})`, r.s === 200, JSON.stringify(r.d));
+    const ct = await truLoi(l.ma); chk(`điểm trừ Khác ${l.ma} = ${l.diem} × ${n}`, ct && ct.so_luong === n && Math.abs(ct.diem + l.diem * n) < 1e-9, JSON.stringify(ct));
+    if (r.d?.id) await g('DELETE', `/ghi-nhan/${r.d.id}`, null, TR);
+    chk(`xoá dòng Khác ${l.ma} thì hết trừ`, !(await truLoi(l.ma)));
+  }
   // ảnh nề nếp
   r = await g('POST', '/nen-nep/anh', { tuan_id: tId, khoi: 10, anh: anhPng() }, TR); chk('lớp trực tải ảnh nề nếp', r.s === 200, JSON.stringify(r.d).slice(0, 150));
   const anhId = r.d.anh_id;
