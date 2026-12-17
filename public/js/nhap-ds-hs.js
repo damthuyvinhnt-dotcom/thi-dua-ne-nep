@@ -253,7 +253,6 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     const ten = (l, m) => tenN.get(`${l}|${m}`) || 0;
     const dem = (l, m) => sl(l, m) + ten(l, m);
     const demKhac = (l) => LOI_KHAC_SL.reduce((a, x) => a + dem(l, x.ma), 0);
-    const dsKhacLop = (l) => khacChoLop(l).filter((x) => dem(l, x.ma) > 0 || (themKx.get(l) || new Set()).has(x.ma));
     // Điểm trừ xem trước: cộng mọi lỗi nề nếp trừ điểm của lớp (gộp theo mã như máy chủ), thay số không tên bằng số đang gõ
     const tru = (l) => { const ma = new Set([...gn.filter((g) => g.lop_id === l && g.nhom === 'nenep_tru').map((g) => g.ma_loi), ...[...luoi.keys()].filter((k) => k.startsWith(`${l}|`)).map((k) => k.split('|')[1])]);
       let d = 0; for (const m of ma) d += diemMuc(S.loi.find((x) => x.ma === m), dem(l, m)); return Math.round(d * 100) / 100; };
@@ -262,19 +261,20 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     const oCot = (l, c) => (c.ma === 'TRUC_NHAT' ? vsO(l) : nhap ? `<td style="${o}">${oSo(l, c.ma, c.ten)}${ghiTen(l, c.ma)}</td>` : `<td style="${o}">${dem(l, c.ma) || ''}</td>`);
     const tongLop = (l) => COT_ALL.reduce((a, c) => a + (c.ma === 'TRUC_NHAT' ? vsLop(l).length : dem(l, c.ma)), 0) + demKhac(l);
     const soCot = COT_ALL.length + (nhap ? 4 : 3);
-    const hangKhac = (l) => { const ds = dsKhacLop(l); const con = khacChoLop(l).filter((x) => !ds.includes(x));
-      return `<tr data-kx-dong="${esc(l)}"><td colspan="${soCot}" style="${o};text-align:left;background:#fffdf3">
-        <div class="small" style="font-weight:700;margin-bottom:6px">Lỗi khác của lớp ${esc(l)} — chọn tiêu chí rồi gõ số lượt</div>
-        ${ds.length ? `<table class="table-in" style="margin-bottom:6px"><thead><tr><th>Tiêu chí</th><th>Mức trừ</th><th>Số lượt</th><th></th></tr></thead><tbody>${ds.map((x) => `<tr><td>${esc(x.ten)}</td><td class="num" style="white-space:nowrap">−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}<div class="small muted">/ ${donVi(x)} / lần</div></td><td style="text-align:center">${oSo(l, x.ma, x.ten)}${ghiTen(l, x.ma)}</td><td><button type="button" class="btn ghost sm" data-kx-bo="${esc(l)}|${x.ma}" title="Bỏ tiêu chí này (số lượt về 0)">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="small muted" style="margin-bottom:6px">Chưa có lỗi khác.</div>'}
-        ${con.length ? `<div class="small" style="margin:4px 0">Bấm vào tiêu chí cần nhập (${con.length} tiêu chí):</div>${[['hs', 'Lỗi tính theo học sinh'], ['lop', 'Lỗi tính cho cả lớp / nhiệm vụ']].map(([k, tde]) => { const nh = con.filter((x) => (k === 'hs' ? x.don_vi === 'hs' : x.don_vi !== 'hs')); return nh.length ? `<div class="small muted" style="margin:6px 0 4px">${tde}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${nh.map((x) => `<button type="button" class="btn ghost sm" data-kx-them="${esc(l)}|${x.ma}" title="${esc(x.ten)}" style="text-align:left;white-space:normal;max-width:100%">➕ ${esc(x.ten.slice(0, 90))} <span class="muted">(−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}/${donVi(x)})</span></button>`).join('')}</div>` : ''; }).join('')}` : ''}</td></tr>`; };
+    // 1.81.3 (sếp chốt 17/12/2026): bấm + ở cột Khác → khung danh sách NHỎ bật ra ngay cạnh ô (tên tiêu chí · mức trừ · ô gõ số lượt), không bung cả hàng giữa bảng
+    const popKhac = (l) => { const ds = khacChoLop(l); const muc = (x) => `−${x.kieu === 'bac' ? 'theo bậc' : `${x.diem} đ`}<div class="small muted">/ ${donVi(x)} / lần</div>`;
+      const nhom = (nh, tde) => (nh.length ? `<tr><td colspan="3" class="small" style="background:#f3f7fd;font-weight:700;padding:6px 10px">${tde}</td></tr>` + nh.map((x) => `<tr style="border-top:1px solid #e3e9f2"><td style="padding:8px 10px">${esc(x.ten)}</td><td class="num" style="padding:8px 6px;white-space:nowrap;text-align:right">${muc(x)}</td><td style="padding:6px 10px;text-align:center">${oSo(l, x.ma, x.ten)}${ghiTen(l, x.ma)}</td></tr>`).join('') : '');
+      return `<div id="kxPop" data-kx-dong="${esc(l)}" role="dialog" aria-label="Lỗi khác lớp ${esc(l)}" style="position:absolute;z-index:60;background:#fff;border:1px solid #9fb0c8;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.2);width:min(560px,100%);display:flex;flex-direction:column;text-align:left">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #d6e0ee;background:#e8f0fb;border-radius:10px 10px 0 0"><b class="small">Lỗi khác — lớp ${esc(l)} · gõ số lượt</b><button type="button" class="btn sm" data-kx-xong>Xong</button></div>
+        <div style="max-height:340px;overflow:auto"><table style="border-collapse:collapse;width:100%"><tbody>${nhom(ds.filter((x) => x.don_vi === 'hs'), 'Lỗi tính theo học sinh')}${nhom(ds.filter((x) => x.don_vi !== 'hs'), 'Lỗi tính cho cả lớp / nhiệm vụ')}</tbody></table></div></div>`; };
     const tc = (f) => lops.reduce((a, l) => a + f(l.id), 0);
     box.innerHTML = `${nhap ? '<div class="note small" style="margin-bottom:8px">Kiểu <b>theo số lượng (tuần thi)</b>: gõ <b>số lượt vi phạm của từng lớp</b> ngay vào ô (để trống hoặc 0 là không có). Lỗi không có trong các cột thì bấm nút ở cột <b>Khác</b> → chọn tiêu chí → gõ số lượt. Ô vừa sửa tô vàng; bấm <b>Lưu</b> ở cuối bảng. Cột Vệ sinh tự lấy từ biên bản.</div>' : ''}
       <div class="tw"><table style="border-collapse:collapse;width:100%"><thead><tr style="background:#e8f0fb"><th style="${o}">Lớp</th>${COT_ALL.map((c) => `<th style="${o}">${esc(c.ten)}${c.ma === 'TRUC_NHAT' ? '<div class="small muted" style="font-weight:400">từ biên bản</div>' : ''}</th>`).join('')}<th style="${o}">Khác</th><th style="${o};background:#d6e4f7">Tổng lỗi vi phạm</th>${nhap ? `<th style="${o};background:#d6e4f7">Điểm trừ<div class="small muted" style="font-weight:400">xem trước</div></th>` : ''}</tr></thead><tbody>
       ${lops.map((L) => { const l = L.id; const n = demKhac(l); const mo = moKx.has(l);
         return `<tr><td style="${o};font-weight:700">${esc(L.ten || l)}</td>${COT_ALL.map((c) => oCot(l, c)).join('')}
           <td style="${o}"><button type="button" class="btn sm ${n ? 'sec' : 'ghost'}" data-mo-khac="${esc(l)}" aria-expanded="${mo}" title="${nhap ? 'Chọn tiêu chí khác và gõ số lượt' : 'Mở lớp này ở kiểu theo số lượng'}" aria-label="Lỗi khác lớp ${esc(L.ten || l)}: ${n} lượt">${n || '➕'}${nhap ? (mo ? ' ▴' : ' ▾') : ''}</button></td>
-          <td style="${o};font-weight:700;background:#f3f7fd" data-tg="${esc(l)}">${tongLop(l)}</td>${nhap ? `<td style="${o};font-weight:700;background:#f3f7fd;color:#b3261e" data-tr="${esc(l)}">${tru(l) ? `−${tru(l)}` : '0'}</td>` : ''}</tr>${nhap && mo ? hangKhac(l) : ''}`; }).join('')}
-      <tr style="background:#e8f0fb;font-weight:700"><td style="${o}">Cả khối ${khoi}</td>${COT_ALL.map((c) => `<td style="${o}">${tc((l) => (c.ma === 'TRUC_NHAT' ? vsLop(l).length : dem(l, c.ma)))}</td>`).join('')}<td style="${o}">${tc(demKhac)}</td><td style="${o}">${tc(tongLop)}</td>${nhap ? `<td style="${o}"></td>` : ''}</tr></tbody></table></div>
+          <td style="${o};font-weight:700;background:#f3f7fd" data-tg="${esc(l)}">${tongLop(l)}</td>${nhap ? `<td style="${o};font-weight:700;background:#f3f7fd;color:#b3261e" data-tr="${esc(l)}">${tru(l) ? `−${tru(l)}` : '0'}</td>` : ''}</tr>`; }).join('')}
+      <tr style="background:#e8f0fb;font-weight:700"><td style="${o}">Cả khối ${khoi}</td>${COT_ALL.map((c) => `<td style="${o}">${tc((l) => (c.ma === 'TRUC_NHAT' ? vsLop(l).length : dem(l, c.ma)))}</td>`).join('')}<td style="${o}">${tc(demKhac)}</td><td style="${o}">${tc(tongLop)}</td>${nhap ? `<td style="${o}"></td>` : ''}</tr></tbody></table></div>${nhap && moKx.size ? popKhac([...moKx][0]) : ''}
       ${nhap ? `<div class="row between" style="margin-top:10px;flex-wrap:wrap;gap:8px"><span class="small" id="khDoi"></span><button class="btn" id="khLuu" type="button">💾 Lưu số lượt khối ${khoi}</button></div>` : ''}
       <div class="hint">Lớp không có vi phạm thì tổng là 0. Số liệu là số lượt (một học sinh đi muộn 3 lần tính 3 lượt), đếm cả dòng nhập theo tên và dòng nhập theo số lượng. Cột <b>Khác</b> gồm mọi lỗi nề nếp ngoài các cột chính (kể cả lỗi tính cho cả lớp). ${nhap ? 'Điểm trừ xem trước gộp mọi lỗi nề nếp của lớp trong tuần; điểm chính thức do máy chủ tính sau khi lưu. ' : 'Bấm ô Khác của lớp để nhập ở kiểu theo số lượng. '}Cột <b>Vệ sinh</b> tự lấy từ biên bản kiểm tra ở tab Lao động – vệ sinh (không nhập tay); bấm ảnh nhỏ để xem biên bản.</div>`;
     guiXem(box);
@@ -289,19 +289,27 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     }));
     box.querySelectorAll('[data-mo-khac]').forEach((b) => b.addEventListener('click', async () => {
       const l = b.dataset.moKhac;
-      if (nhap) { const mo = !moKx.has(l); if (mo) moKx.add(l); else moKx.delete(l); veKhoiTong(); if (mo) box.querySelector(`[data-kx-dong="${CSS.escape(l)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+      if (nhap) { const mo = !moKx.has(l); moKx.clear(); if (mo) moKx.add(l); veKhoiTong(); return; }
       kieu = 'sl'; moKhac = true; veKieu(); moKx.add(l); veKhoiTong(); await chonLop(l);
     }));
-    box.querySelectorAll('[data-kx-them]').forEach((x) => x.addEventListener('click', () => {
-      const [l, m] = x.dataset.kxThem.split('|'); (themKx.get(l) || themKx.set(l, new Set()).get(l)).add(m); veKhoiTong(`${l}|${m}`);
-    }));
-    box.querySelectorAll('[data-kx-bo]').forEach((b) => b.addEventListener('click', () => {
-      const [l, m] = b.dataset.kxBo.split('|'); luoi.set(b.dataset.kxBo, 0); themKx.get(l)?.delete(m); veKhoiTong();
-    }));
+    box.querySelector('[data-kx-xong]')?.addEventListener('click', () => { moKx.clear(); veKhoiTong(); });
+    datKhung();
     q('#khLuu')?.addEventListener('click', (e) => luuKhoi(e.target));
     baoDoi();
     if (focus) box.querySelector(`input[data-o="${CSS.escape(focus)}"]`)?.focus();
   }
+  // Đặt khung Khác ngay dưới nút + của lớp (canh phải theo nút, không tràn khỏi bảng); thiếu chỗ bên dưới thì bật lên trên
+  function datKhung() {
+    const box = q('#dsKhoiTong'); const p = box?.querySelector('#kxPop'); if (!p) return; const l = p.dataset.kxDong;
+    const b = box.querySelector(`[data-mo-khac="${CSS.escape(l)}"]`); if (!b) return; box.style.position = 'relative';
+    const br = b.getBoundingClientRect(); const xr = box.getBoundingClientRect();
+    p.style.left = `${Math.max(0, Math.min(br.right - xr.left - p.offsetWidth, box.clientWidth - p.offsetWidth))}px`;
+    p.style.top = `${br.bottom - xr.top + 4}px`; // luôn mở xuống dưới ô (bên trên có thanh menu dính che mất)
+    if (p.getBoundingClientRect().bottom > window.innerHeight) p.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+  const dongKhung = (e) => { const box = q('#dsKhoiTong'); if (!el.isConnected || !box || !el.contains(box)) { document.removeEventListener('mousedown', dongKhung); document.removeEventListener('touchstart', dongKhung); document.removeEventListener('keydown', dongKhung); return; } if (!moKx.size || !box.querySelector('#kxPop')) return;
+    if (e.type === 'keydown' ? e.key !== 'Escape' : (e.target.closest('#kxPop') || e.target.closest('[data-mo-khac]'))) return; moKx.clear(); veKhoiTong(); };
+  document.addEventListener('mousedown', dongKhung); document.addEventListener('touchstart', dongKhung, { passive: true }); document.addEventListener('keydown', dongKhung);
   async function luuKhoi(btn) {
     const dong = [...luoi].filter(([k, n]) => n !== (dl.slGoc.get(k) || 0)).map(([k, n]) => { const [lop_id, ma_loi] = k.split('|'); return { lop_id, ma_loi, so_luong: n }; });
     if (!dong.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }

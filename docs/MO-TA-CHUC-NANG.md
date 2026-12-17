@@ -432,10 +432,14 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 
 ## 1.81.1 (17/12/2026)
 
-- **Nhập tuần thi ngay trên bảng "Số lượt vi phạm theo lớp" của khối** (sếp chốt 17/12/2026): ở kiểu *Theo số lượng (tuần thi)*, các ô Đi muộn, Trang phục, Nghỉ học, Mũ BH của từng lớp là ô gõ số lượt (Vệ sinh vẫn lấy từ biên bản). Cột **Khác**: bấm nút của lớp → hiện ngay danh sách tiêu chí, chia nhóm theo học sinh / cả lớp, có mức trừ (từ 1.81.2, không còn ô thả xuống) → bấm tiêu chí cần nhập (mọi lỗi nề nếp trừ điểm còn lại trong tiêu chí, kể cả lỗi tính cho cả lớp) → gõ số lượt; ✕ để bỏ. Ô sửa tô vàng, cột **Điểm trừ (xem trước)** gộp mọi lỗi nề nếp của lớp theo đúng công thức máy chủ. Nút **💾 Lưu số lượt khối**; chuyển khối khi còn ô chưa lưu thì máy hỏi lại.
+- **Nhập tuần thi ngay trên bảng "Số lượt vi phạm theo lớp" của khối** (sếp chốt 17/12/2026): ở kiểu *Theo số lượng (tuần thi)*, các ô Đi muộn, Trang phục, Nghỉ học, Mũ BH của từng lớp là ô gõ số lượt (Vệ sinh vẫn lấy từ biên bản). Cột **Khác**: bấm dấu + của lớp → khung danh sách nhỏ bật ra cạnh ô, mỗi dòng: tiêu chí · mức trừ · ô số (từ 1.81.3) → gõ số lượt vào tiêu chí cần nhập (mọi lỗi nề nếp trừ điểm còn lại trong tiêu chí, kể cả lỗi tính cho cả lớp) → gõ số lượt; ✕ để bỏ. Ô sửa tô vàng, cột **Điểm trừ (xem trước)** gộp mọi lỗi nề nếp của lớp theo đúng công thức máy chủ. Nút **💾 Lưu số lượt khối**; chuyển khối khi còn ô chưa lưu thì máy hỏi lại.
 - **Cửa lưu mới `PUT /api/ghi-nhan/so-luong`**: mỗi ô (lớp, lỗi) = tổng số lượt không tên; lưu = thay các dòng không tên cũ của ô bằng một dòng mới (0 = xoá), **cả lô trong một giao dịch**. Không đụng dòng nhập theo tên học sinh. Chặn: Vệ sinh, số âm / số lẻ, lỗi lớp trực cho lớp khác, lớp trực sửa ô BCH đã nhập, GVCN. Bảng của từng lớp (kiểu số lượng) cũng lưu qua cửa này thay cho xoá – thêm từng dòng.
 - `tests/luong-ghi.js` nay có 78 mục: điểm từng lỗi = `scoring.diemMuc(mức trừ, số lượt)`, tổng trừ khớp, lưu lại là thay không cộng dồn, theo tên + số lượng cộng đúng, ô sai thì cả lô không lưu, quyền lớp trực / GVCN, dọn xong điểm về như cũ.
 
 ## 1.81.2 (17/12/2026)
 
 - **Cột Khác ở bảng khối (tuần thi): bấm là hiện ngay danh sách tiêu chí** (sếp báo 17/12/2026 bấm dấu + không thấy danh sách): bỏ ô thả xuống "Chọn tiêu chí khác…" (phải bấm thêm lần nữa mới thấy); nay các tiêu chí còn lại hiện thành nút, chia nhóm *lỗi tính theo học sinh* / *lỗi tính cho cả lớp / nhiệm vụ*, ghi mức trừ; bấm tiêu chí → ô gõ số lượt hiện ra và được chọn sẵn. Hàng mở ra tự cuộn vào tầm nhìn. Cách lưu, cách tính điểm không đổi.
+
+## 1.81.3 (17/12/2026)
+
+- **Cột Khác ở bảng khối (tuần thi): khung danh sách nhỏ bật ra ngay cạnh ô** (theo ảnh minh hoạ sếp gửi 17/12/2026): bấm dấu **+** → khung nổi ngay dưới ô (không bung cả hàng giữa bảng), mỗi dòng một tiêu chí còn lại: tên · mức trừ (/ HS hoặc / lớp / lần) · ô gõ số lượt; khung cao tối đa ~340 px, cuộn bên trong; nút **Xong**, bấm ra ngoài hoặc Esc để đóng, số đã gõ vẫn giữ. Mỗi lúc chỉ mở khung của một lớp. Bỏ cách bấm chọn tiêu chí của 1.81.2. Cách lưu, cách tính điểm không đổi.
