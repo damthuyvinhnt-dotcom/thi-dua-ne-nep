@@ -141,6 +141,41 @@ function register(r) {
     return { ok: true, so_dong: ds.length, thay: cuThay.length, hs_moi: moi.map((h) => h.ma), nhac };
   });
 
+  // 1.81.1 (sếp chốt 17/12/2026): NHẬP THEO SỐ LƯỢNG (tuần thi) ngay trên bảng số lượt của khối — mỗi ô (lớp, lỗi) = TỔNG số lượt
+  // KHÔNG GẮN TÊN của lớp đó. Lưu = đặt lại: các dòng không tên cũ của ô bị thay bằng một dòng mới (0 = xoá hết). Dòng nhập theo tên
+  // học sinh KHÔNG bị đụng tới. Cả lô lưu trong một giao dịch: một ô sai thì không lưu ô nào. Điểm vẫn do scoring.js tính như mọi dòng.
+  r.put('/api/ghi-nhan/so-luong', { truc: true }, ({ user, body }) => {
+    const tuan = bat(layTuan(body.tuan_id), body.tuan_id);
+    kiemTraNhapTuan(user, tuan, body.nhap_bu);
+    const { ngay, chuaRo } = layNgay(body.ngay, tuan, 'Ngày ghi nhận');
+    const dong = Array.isArray(body.dong) ? body.dong : [];
+    if (!dong.length || dong.length > 600) throw new HttpError(400, 'Không có ô nào để lưu (hoặc quá nhiều ô, tối đa 600)');
+    const gc = 'Nhập theo số lượng (không có tên học sinh)';
+    const da = new Set();
+    const ds = dong.map((d, i) => {
+      const lop = batLop(d.lop_id);
+      const rule = db.get("SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom = 'nenep_tru'", d.ma_loi);
+      if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, `Ô ${i + 1}: lỗi "${d.ma_loi}" không nhập theo số lượng được`);
+      if (rule.ma === 'TRUC_NHAT') throw new HttpError(400, 'Lỗi vệ sinh lấy từ biên bản ở tab Lao động – vệ sinh, không nhập ở bảng này');
+      if (rule.ma === 'KHONG_HT_TRUC' && tuan.lop_truc && tuan.lop_truc !== lop.id) throw new HttpError(400, `"${rule.ten}" chỉ áp dụng cho lớp trực tuần (${tuan.lop_truc})`);
+      const n = Number(d.so_luong);
+      if (!Number.isInteger(n) || n < 0 || n > 500) throw new HttpError(400, `Lớp ${lop.id} · "${rule.ten}": số lượt phải là số nguyên từ 0 đến 500`);
+      const k = `${lop.id}|${rule.ma}`; if (da.has(k)) throw new HttpError(400, `Ô lớp ${lop.id} · "${rule.ten}" bị gửi hai lần`); da.add(k);
+      const cu = db.all('SELECT id, nguoi_ghi FROM ghi_nhan WHERE tuan_id=? AND lop_id=? AND ma_loi=? AND hs_ma IS NULL AND da_xoa=0', tuan.id, lop.id, rule.ma);
+      if (user.vai_tro === 'gvcn' && cu.some((g) => g.nguoi_ghi !== user.id)) throw new HttpError(409, `Ô ${lop.id} · "${rule.ten}" đã được BCH Đoàn / quản trị viên nhập. Lớp trực không sửa được, nhờ BCH Đoàn sửa.`);
+      return { lop, rule, n, cu };
+    });
+    const sqlGn = 'INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,ngay_chua_ro) VALUES (?,?,?,?,NULL,?,?,?,?)';
+    db.tx(() => {
+      for (const d of ds) {
+        for (const g of d.cu) db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', g.id);
+        if (d.n > 0) db.run(sqlGn, tuan.id, d.lop.id, d.rule.ma, d.n, ngay, gc, user.id, chuaRo);
+      }
+    });
+    ghiNhatKy(user, 'Nhập nề nếp theo số lượng', `Tuần ${tuan.so_tuan}`, ds.map((d) => `${d.lop.id} ${d.rule.ma}=${d.n}`).join('; ').slice(0, 900));
+    return { ok: true, so_o: ds.length };
+  });
+
   r.del('/api/ghi-nhan/:id', { truc: true }, ({ user, params, query }) => {
     const g = db.get('SELECT * FROM ghi_nhan WHERE id = ? AND da_xoa = 0', params.id);
     if (!g) throw new HttpError(404, 'Không tìm thấy dòng ghi nhận');
