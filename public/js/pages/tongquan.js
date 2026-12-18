@@ -2,6 +2,7 @@
 import { get, post, del } from '../api.js';
 import { S } from '../app.js';
 import { esc, so, VAI_TRO, ngayVN, lam, toast, giaTri, hangHtml, xacNhan } from '../ui.js';
+import { thuNhoAnh } from './_anh.js';
 
 export async function render(root) {
   const q = await get('/tong-quan');
@@ -40,19 +41,45 @@ export async function render(root) {
     ${['bch', 'bgh', 'admin'].includes(vt) ? `<h2>📢 Đăng thông báo cho học sinh</h2><div class="card"><form id="tb"><div class="fgrid">
       <div class="full"><label for="tbT">Tiêu đề</label><input id="tbT" name="tieu_de" required maxlength="150"></div>
       <div class="full"><label for="tbN">Nội dung</label><textarea id="tbN" name="noi_dung" maxlength="1500"></textarea></div>
+      <div class="full"><label>Ảnh kèm theo (không bắt buộc, tối đa 3 ảnh — ví dụ ảnh lịch thi)</label>
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="btn sec" for="tbF" style="cursor:pointer">🖼️ Chọn tệp ảnh</label><input id="tbF" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
+        <label class="btn sec" for="tbC" style="cursor:pointer">📷 Chụp ảnh</label><input id="tbC" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"></div>
+        <div id="tbXem" class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px"></div>
+        <div class="hint">⚠️ Trang thông báo ai cũng xem được, không cần đăng nhập. Chỉ đăng <b>lịch chung</b> (môn, ngày, ca, giờ, phòng theo lớp); <b>không</b> đăng ảnh danh sách có họ tên, ngày sinh, số báo danh học sinh.</div></div>
       <div><label class="chk"><input type="checkbox" name="ghim"> Ghim lên đầu</label></div><div><button class="btn">Đăng thông báo</button></div></div></form>
       <div id="dsTb"></div></div>` : ''}`;
 
   const ve = async () => {
     const el = root.querySelector('#dsTb'); if (!el) return;
     const tt = await get('/cong-khai/thong-tin');
-    el.innerHTML = tt.thong_bao.length ? `<h3>Đang hiển thị</h3>${tt.thong_bao.map((x) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${x.ghim ? '📌 ' : ''}${esc(x.tieu_de)}</span><button class="btn sm ghost" data-xoa="${x.id}">Gỡ</button></div>`).join('')}` : '';
+    el.innerHTML = tt.thong_bao.length ? `<h3>Đang hiển thị</h3>${tt.thong_bao.map((x) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${x.ghim ? '📌 ' : ''}${esc(x.tieu_de)}${x.anh?.length ? ` <small class="muted">· 🖼️ ${x.anh.length} ảnh</small>` : ''}</span><button class="btn sm ghost" data-xoa="${x.id}">Gỡ</button></div>`).join('')}` : '';
     el.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Gỡ thông báo này?', 'Gỡ')) { await lam(b, () => del(`/thong-bao/${b.dataset.xoa}`), 'Đã gỡ'); ve(); } }));
   };
+  // 1.85.0: ảnh kèm thông báo — thu nhỏ ngay khi chọn (cạnh dài 2000px, JPEG) rồi giữ trong danh sách chờ đăng.
+  const anhCho = []; // [{ b64, url }]
+  const veAnh = () => {
+    const x = root.querySelector('#tbXem'); if (!x) return;
+    x.innerHTML = anhCho.map((a, i) => `<div style="position:relative"><img src="${a.url}" alt="Ảnh ${i + 1}" data-khong-xoay style="height:90px;border-radius:6px;border:1px solid var(--line)"><button type="button" class="btn sm ghost" data-bo="${i}" title="Bỏ ảnh này" style="position:absolute;top:2px;right:2px;padding:0 6px">✕</button></div>`).join('');
+    x.querySelectorAll('[data-bo]').forEach((b) => b.addEventListener('click', () => { const [a] = anhCho.splice(Number(b.dataset.bo), 1); URL.revokeObjectURL(a.url); veAnh(); }));
+  };
+  const themAnh = async (e) => {
+    const files = [...(e.target.files || [])]; e.target.value = '';
+    for (const f of files) {
+      if (anhCho.length >= 3) { toast('Mỗi thông báo tối đa 3 ảnh', 'warn'); break; }
+      try {
+        const r = await thuNhoAnh(f, 2000);
+        const bin = atob(r.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        anhCho.push({ b64: r.b64, url: URL.createObjectURL(new Blob([u8], { type: 'image/jpeg' })) });
+      } catch (err) { toast(String(err.message || err).replace(/sổ/g, 'ảnh'), 'bad'); }
+    }
+    veAnh();
+  };
+  root.querySelector('#tbF')?.addEventListener('change', themAnh);
+  root.querySelector('#tbC')?.addEventListener('change', themAnh);
   root.querySelector('#tb')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await lam(e.submitter, () => post('/thong-bao', giaTri(e.target)), 'Đã đăng thông báo');
-    if (r) { e.target.reset(); ve(); }
+    const r = await lam(e.submitter, () => post('/thong-bao', { ...giaTri(e.target), anh: anhCho.map((a) => a.b64) }), 'Đã đăng thông báo');
+    if (r) { e.target.reset(); anhCho.splice(0).forEach((a) => URL.revokeObjectURL(a.url)); veAnh(); ve(); }
   });
   ve();
 }

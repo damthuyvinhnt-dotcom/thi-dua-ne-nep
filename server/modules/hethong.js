@@ -29,6 +29,7 @@ function taoBanSaoLuu(nhan = 'tu-dong') {
 //  - mỗi tuần một BẢN ĐẦY ĐỦ (có ảnh) làm lúc 1–4 giờ sáng, chỉ khi ổ còn đủ chỗ, giữ 1 bản.
 // Khôi phục bản gọn: thay số liệu, GIỮ NGUYÊN ảnh đang có.
 const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi', 'anh_chat_luong'];
+const TOI_DA_ANH_TB = 3; // số ảnh tối đa mỗi thông báo (1.85.0)
 const GIU_GON = 14;
 const tenMoi = (nhan) => `thi-dua-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}-${nhan}${DUOI}`;
 const dsSaoLuu = (loc) => (fs.existsSync(THU_MUC_SAO_LUU) ? fs.readdirSync(THU_MUC_SAO_LUU).filter((f) => f.endsWith(DUOI) && loc(f)).sort() : []);
@@ -111,15 +112,30 @@ function register(r) {
     return o;
   });
 
-  r.post('/api/thong-bao', { roles: ['bch', 'bgh'] }, ({ user, body }) => {
+  // 1.85.0: thông báo kèm tối đa 3 ảnh (lịch thi, lịch hoạt động…). Ảnh đã thu nhỏ ở trình duyệt; lưu ở bảng anh_thong_bao.
+  // Bảng này KHÔNG nằm trong BANG_ANH → đi theo bản sao lưu gọn và đồng bộ về máy trường như số liệu (ảnh ít, nhỏ).
+  r.post('/api/thong-bao', { roles: ['bch', 'bgh'], bodyMax: 12 * 1024 * 1024 }, ({ user, body }) => {
     const td = chuoi(body.tieu_de, 150);
     if (!td) throw new HttpError(400, 'Cần có tiêu đề thông báo');
-    db.run('INSERT INTO thong_bao (tieu_de, noi_dung, ghim, nguoi) VALUES (?,?,?,?)', td, chuoi(body.noi_dung, 1500), body.ghim ? 1 : 0, user.ho_ten);
-    ghiNhatKy(user, 'Đăng thông báo', td);
+    const { TOI_DA, nhanDangAnh } = require('../anhchung');
+    const anh = (Array.isArray(body.anh) ? body.anh : []).slice(0, TOI_DA_ANH_TB).map((b64, i) => {
+      const buf = Buffer.from(String(b64 || ''), 'base64');
+      if (buf.length < 200) throw new HttpError(400, `Ảnh thứ ${i + 1} rỗng hoặc hỏng, hãy chọn lại`);
+      if (buf.length > TOI_DA) throw new HttpError(400, `Ảnh thứ ${i + 1} quá lớn, hãy chọn ảnh khác`);
+      const mime = nhanDangAnh(buf);
+      if (!mime) throw new HttpError(400, `Ảnh thứ ${i + 1} không phải JPG, PNG hoặc WebP`);
+      return { buf, mime };
+    });
+    db.tx(() => {
+      const id = Number(db.run('INSERT INTO thong_bao (tieu_de, noi_dung, ghim, nguoi) VALUES (?,?,?,?)', td, chuoi(body.noi_dung, 1500), body.ghim ? 1 : 0, user.ho_ten).lastInsertRowid);
+      anh.forEach((a, i) => db.run('INSERT INTO anh_thong_bao (thong_bao_id, thu_tu, mime, du_lieu) VALUES (?,?,?,?)', id, i + 1, a.mime, a.buf));
+    });
+    ghiNhatKy(user, 'Đăng thông báo', td, anh.length ? `${anh.length} ảnh` : '');
     return { ok: true };
   });
   r.del('/api/thong-bao/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {
     db.run('UPDATE thong_bao SET da_xoa = 1 WHERE id = ?', params.id);
+    db.run('DELETE FROM anh_thong_bao WHERE thong_bao_id = ?', params.id); // gỡ thông báo thì xoá luôn ảnh cho nhẹ ổ
     ghiNhatKy(user, 'Xoá thông báo', params.id);
     return { ok: true };
   });

@@ -1,7 +1,7 @@
 // TRANG CHỦ CÔNG KHAI: bảng xếp hạng thi đua các lớp trong khối theo tuần / tháng / học kỳ.
 import { get } from '../api.js';
 import { S } from '../app.js';
-import { esc, so, hangHtml, ngayVN, ghimLop, optionsLop } from '../ui.js';
+import { esc, so, hangHtml, ngayVN, ghimLop, optionsLop, xemAnhTo } from '../ui.js';
 
 export async function render(root) {
   const tt = await get('/cong-khai/thong-tin');
@@ -16,7 +16,7 @@ export async function render(root) {
   root.innerHTML = `
     <section class="hero"><h1>Lớp mình đang xếp thứ mấy?</h1>
       <p>Bảng xếp hạng thi đua nề nếp và học tập giữa các lớp trong khối · ${esc(S.cfg.truong || '')} · Năm học ${esc(S.cfg.nam_hoc || '')}</p></section>
-    ${tt.thong_bao.length ? `<div class="card"><h2>📢 Thông báo</h2>${tt.thong_bao.map((t) => `<details ${t.ghim ? 'open' : ''}><summary>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)} <small class="muted">· ${ngayVN(t.luc.slice(0, 10))}</small></summary><p>${esc(t.noi_dung).replace(/\n/g, '<br>')}</p></details>`).join('')}</div>` : ''}
+    ${tt.thong_bao.length ? `<div class="card"><h2>📢 Thông báo</h2>${tt.thong_bao.map((t) => `<details ${t.ghim ? 'open' : ''}><summary>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)} <small class="muted">· ${ngayVN(t.luc.slice(0, 10))}</small></summary><p>${esc(t.noi_dung).replace(/\n/g, '<br>')}</p>${(t.anh || []).length ? `<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">${t.anh.map((id, i) => `<figure style="margin:0;text-align:center"><img src="/api/cong-khai/thong-bao-anh/${id}" alt="${esc(t.tieu_de)} – ảnh ${i + 1}" data-anh-tb="${id}" data-tieu-de="${esc(t.tieu_de)}" loading="lazy" style="max-height:160px;max-width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in"><figcaption class="small"><a href="/api/cong-khai/thong-bao-anh/${id}" download="thong-bao-${t.id}-anh-${i + 1}.jpg">⬇️ Tải ảnh về</a></figcaption></figure>`).join('')}</div><p class="small muted" style="margin-top:0">Bấm vào ảnh để xem to.</p>` : ''}</details>`).join('')}</div>` : ''}
     <div class="card">
       <div class="row between" style="margin-bottom:12px">
         <div class="seg" id="che" role="group" aria-label="Kỳ xếp hạng"><button data-v="tuan">Theo tuần</button><button data-v="thang">Theo tháng</button><button data-v="hk1">Học kỳ I</button><button data-v="hk2">Học kỳ II</button></div>
@@ -69,6 +69,7 @@ export async function render(root) {
       </li>`).join('')}</ol>`;
   }
 
+  root.querySelectorAll('[data-anh-tb]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.src, im.dataset.tieuDe || 'Ảnh thông báo'))); // 1.85.0
   root.querySelector('#che').addEventListener('click', (e) => {
     const v = e.target.dataset.v; if (!v) return;
     if (v.startsWith('hk')) { st.che = 'hk'; st.hk = Number(v[2]); } else st.che = v;

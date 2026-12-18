@@ -549,6 +549,15 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.85.0 (18/12/2026)
+
+- **Thông báo kèm ảnh** (sếp chốt 18/12/2026, ví dụ ảnh lịch thi học kì). Trang *Xếp hạng* giữ nguyên tên và vị trí khung 📢 Thông báo.
+  - Bảng mới `anh_thong_bao` (thong_bao_id, thu_tu, mime, du_lieu). `POST /api/thong-bao` nhận thêm `anh` (mảng base64, tối đa 3 ảnh, kiểm đúng JPG/PNG/WebP, ≤ 8 MB/ảnh, ghi trong một giao dịch cùng thông báo); `DELETE /api/thong-bao/:id` xoá luôn ảnh của thông báo cho nhẹ ổ. `GET /api/cong-khai/thong-tin` trả thêm `anh` (danh sách id) cho từng thông báo; ảnh xem công khai qua `GET /api/cong-khai/thong-bao-anh/:id` (chỉ ảnh của thông báo đang hiển thị).
+  - Trang *Tổng quan* (BCH, BGH, quản trị): nút **🖼️ Chọn tệp ảnh** (nhiều ảnh) và **📷 Chụp ảnh** (mở máy ảnh điện thoại); ảnh thu nhỏ ngay trên máy (cạnh dài 2000 px, JPEG 0,7), xem trước, ✕ bỏ ảnh; dòng nhắc không đăng ảnh có họ tên, ngày sinh, số báo danh học sinh. Danh sách *Đang hiển thị* ghi số ảnh.
+  - Trang *Xếp hạng*: ảnh hiện dưới nội dung thông báo, bấm để xem to (có nút xoay), **⬇️ Tải ảnh về**.
+  - Bảng `anh_thong_bao` KHÔNG thuộc nhóm bảng ảnh lớn → đi theo bản sao lưu gọn và tự đồng bộ về máy trường như số liệu. Không đổi bảng nào khác, thông báo cũ vẫn hiện như trước (không có ảnh).
+  - Thử trên bản sao dữ liệu (cổng riêng): đăng có ảnh / không ảnh, chặn chưa đăng nhập, chọn 4 ảnh → giữ 3, bỏ 1 ảnh, PNG đổi sang JPEG, gỡ thông báo → ảnh 404 và xoá khỏi bảng; xem trên máy tính + điện thoại. Kiểm mã 37/37, module 17/17, import giao diện không lỗi.
+
 ## 1.84.0 (18/12/2026)
 
 - **Ảnh bảng điểm chất lượng thi để đối chứng** (sếp chốt 18/12/2026). Trước đây ảnh dùng để đọc điểm chỉ nằm tạm trên máy, không lưu.

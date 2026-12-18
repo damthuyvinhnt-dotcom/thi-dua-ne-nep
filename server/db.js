@@ -103,6 +103,9 @@ CREATE TABLE IF NOT EXISTS khieu_nai (
 CREATE TABLE IF NOT EXISTS thong_bao (
   id INTEGER PRIMARY KEY AUTOINCREMENT, tieu_de TEXT NOT NULL, noi_dung TEXT NOT NULL DEFAULT '', ghim INTEGER NOT NULL DEFAULT 0,
   luc TEXT NOT NULL DEFAULT (datetime('now','localtime')), nguoi TEXT DEFAULT '', da_xoa INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS anh_thong_bao (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, thong_bao_id INTEGER NOT NULL, thu_tu INTEGER NOT NULL DEFAULT 1, mime TEXT NOT NULL, du_lieu BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_anh_tb ON anh_thong_bao(thong_bao_id);
 CREATE TABLE IF NOT EXISTS tai_lieu_anh (
   id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL CHECK (loai IN ('hoi_thi','ve_sinh','lao_dong')),
   mime TEXT NOT NULL, du_lieu BLOB NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'nhap', ban_nhap TEXT, canh_bao TEXT DEFAULT '',

@@ -30,8 +30,15 @@ function register(r) {
     const cfg = E.layCauHinh();
     return {
       truong: cfg.truong, nam_hoc: cfg.nam_hoc, tuan: tuanCongBo(),
-      thong_bao: db.all('SELECT id, tieu_de, noi_dung, ghim, luc FROM thong_bao WHERE da_xoa = 0 ORDER BY ghim DESC, id DESC LIMIT 8'),
+      thong_bao: db.all('SELECT id, tieu_de, noi_dung, ghim, luc FROM thong_bao WHERE da_xoa = 0 ORDER BY ghim DESC, id DESC LIMIT 8')
+        .map((t) => ({ ...t, anh: db.all('SELECT id FROM anh_thong_bao WHERE thong_bao_id = ? ORDER BY thu_tu, id', t.id).map((a) => a.id) })),
     };
+  });
+  // 1.85.0: ảnh kèm thông báo — công khai như chính thông báo (chỉ ảnh của thông báo đang hiển thị).
+  r.get('/api/cong-khai/thong-bao-anh/:id', { public: true }, ({ params }) => {
+    const a = db.get('SELECT a.mime, a.du_lieu FROM anh_thong_bao a JOIN thong_bao t ON t.id = a.thong_bao_id WHERE a.id = ? AND t.da_xoa = 0', Number(params.id));
+    if (!a) throw new HttpError(404, 'Không tìm thấy ảnh (thông báo có thể đã được gỡ)');
+    return { __raw: { type: a.mime, body: Buffer.from(a.du_lieu) } };
   });
 
   r.get('/api/cong-khai/lop-ds', { public: true }, () => db.all('SELECT id, ten, khoi FROM lop ORDER BY thu_tu'));
