@@ -549,6 +549,16 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.86.0 (18/12/2026)
+
+- **Lớp trực kiểm tra trước, BCH chờ lớp trực; lớp trực duyệt cùng lúc các lớp đã khớp** (sếp chốt 18/12/2026, tuần 15 có lớp được BCH duyệt trước khi lớp trực kiểm tra nên cột *Lớp trực KT* để trống).
+  - Máy chủ (`server/modules/baocaolop.js`): hàm `choLopTruc(tuan, bc)` — báo cáo còn chờ lớp trực khi tuần có lớp trực, báo cáo của lớp khác, đang chờ duyệt, lớp trực chưa bấm Khớp / Có sai sót và **chưa quá hạn duyệt**. Tài khoản **BCH** duyệt báo cáo đó thì phải gửi `khong_cho_ly_do` (≥ 5 ký tự), thiếu → 409. Lý do lưu ở cột mới `bao_cao_lop.duyet_khong_cho` (mặc định rỗng) và ghi nhật ký. Báo cáo của chính lớp trực, báo cáo lớp trực đã báo sai sót, báo cáo quá hạn duyệt: BCH duyệt như cũ. **Quản trị viên** và **lớp trực** duyệt như cũ (lớp trực vẫn duyệt riêng được dù chưa bấm Khớp).
+  - **Duyệt cùng lúc:** lớp trực chỉ duyệt các lớp đã **✓ Khớp**, lớp chưa kiểm tra / báo sai được để lại kèm lý do; BCH bỏ qua lớp còn chờ lớp trực; quản trị viên như cũ.
+  - **Hoàn tác duyệt** và **chuyển tuần** xoá lý do "không chờ" (báo cáo về chờ duyệt, lại chờ lớp trực nếu chưa kiểm tra).
+  - Giao diện *Duyệt số liệu các lớp*: nút **✅ Duyệt cùng lúc N lớp đã khớp (còn M lớp chưa kiểm tra / báo sai)** cho lớp trực; BCH thấy "chờ lớp trực KT" ở cột *Lớp trực KT*, nút cuối báo cáo đổi thành **Duyệt không chờ lớp trực** mở hộp ghi lý do; báo cáo duyệt kiểu này hiện nhãn **BCH duyệt không chờ** (rê chuột xem lý do) và dòng lý do trong chi tiết.
+  - KHÔNG đổi dữ liệu cũ: 31 báo cáo đã duyệt tuần 15 giữ nguyên, cột mới để trống; sao lưu / khôi phục / tự đồng bộ dùng cột chung nên bản cũ ↔ bản mới vẫn khớp.
+  - Thử trên dữ liệu mẫu (cổng riêng): bài mới `tests/cho-lop-truc.js` 21/21; luồng ghi 78/78, smoke 65/65, module 17/17, công thức 37/37, import giao diện không lỗi; giao diện lớp trực và BCH (hộp lý do, nhãn) chạy đúng.
+
 ## 1.85.0 (18/12/2026)
 
 - **Thông báo kèm ảnh** (sếp chốt 18/12/2026, ví dụ ảnh lịch thi học kì). Trang *Xếp hạng* giữ nguyên tên và vị trí khung 📢 Thông báo.

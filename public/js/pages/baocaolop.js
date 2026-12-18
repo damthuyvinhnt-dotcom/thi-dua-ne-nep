@@ -64,10 +64,14 @@ export async function render(root) {
     const truc = laTruc(tuanDs);
     const lops = vt === 'gvcn' && !truc ? S.lops.filter((l) => l.id === S.user.lop_id) : S.lops;
     root.querySelector('#tdDs').textContent = vt === 'gvcn' && !truc ? 'Báo cáo học tập của lớp em' : truc ? `Báo cáo học tập các lớp — lớp ${S.user.lop_id} trực tuần, bấm Đối chiếu & duyệt` : 'Báo cáo học tập các lớp';
-    const ktHtml = (b) => (!b ? '' : b.kt_ket_qua === 'dung' ? `<span class="pill ok" title="${esc(b.kt_boi)} · ${esc(b.kt_luc || '')}">✓ Khớp</span>` : b.kt_ket_qua === 'sai' ? `<span class="pill bad" title="${esc(b.kt_ghi_chu)} — ${esc(b.kt_boi)}">⚠ Sai sót</span>` : b.trang_thai === 'cho_duyet' ? '<span class="muted small">chưa kiểm tra</span>' : '');
+    const ktHtml = (b) => (!b ? '' : b.kt_ket_qua === 'dung' ? `<span class="pill ok" title="${esc(b.kt_boi)} · ${esc(b.kt_luc || '')}">✓ Khớp</span>` : b.kt_ket_qua === 'sai' ? `<span class="pill bad" title="${esc(b.kt_ghi_chu)} — ${esc(b.kt_boi)}">⚠ Sai sót</span>` : b.duyet_khong_cho ? `<span class="pill gray" title="Lý do: ${esc(b.duyet_khong_cho)}">BCH duyệt không chờ</span>` : b.trang_thai === 'cho_duyet' ? `<span class="muted small">${b.cho_lop_truc && vt === 'bch' ? 'chờ lớp trực KT' : 'chưa kiểm tra'}</span>` : '');
     const dem = (k) => ds.filter((b) => b.trang_thai === k).length;
-    const choDuyetDuoc = ds.filter((b) => b.trang_thai === 'cho_duyet' && duyetDuoc(tuanDs, b.lop_id));
-    root.querySelector('#ds').innerHTML = `${vt !== 'gvcn' || truc ? `<div class="row small" style="margin-bottom:8px">${pill(`Chờ duyệt: ${dem('cho_duyet')}`, 'warn')} ${pill(`Đã duyệt: ${dem('da_duyet')}`, 'ok')} ${pill(`Trả lại: ${dem('tra_lai')}`, 'bad')} ${pill(`Chưa gửi: ${lops.length - dem('cho_duyet') - dem('da_duyet') - dem('tra_lai')}`, 'gray')} ${choDuyetDuoc.length ? `<button class="btn ok" id="duyetTatCa" type="button" style="margin-left:auto">✅ Duyệt cùng lúc ${choDuyetDuoc.length} lớp chờ duyệt</button>` : ''}</div>` : ''}
+    // 1.86.0: lớp trực duyệt cùng lúc CHỈ lớp đã "Khớp với ảnh"; BCH bỏ lớp còn chờ lớp trực kiểm tra; admin như cũ (máy chủ kiểm tra lại)
+    const truc0 = laTruc(tuanDs);
+    const choDuyetHet = ds.filter((b) => b.trang_thai === 'cho_duyet' && duyetDuoc(tuanDs, b.lop_id));
+    const choDuyetDuoc = choDuyetHet.filter((b) => (truc0 ? b.kt_ket_qua === 'dung' : vt === 'bch' ? !b.cho_lop_truc && b.kt_ket_qua !== 'sai' : true));
+    const conLaiKt = choDuyetHet.length - choDuyetDuoc.length;
+    root.querySelector('#ds').innerHTML = `${vt !== 'gvcn' || truc ? `<div class="row small" style="margin-bottom:8px">${pill(`Chờ duyệt: ${dem('cho_duyet')}`, 'warn')} ${pill(`Đã duyệt: ${dem('da_duyet')}`, 'ok')} ${pill(`Trả lại: ${dem('tra_lai')}`, 'bad')} ${pill(`Chưa gửi: ${lops.length - dem('cho_duyet') - dem('da_duyet') - dem('tra_lai')}`, 'gray')} ${choDuyetDuoc.length ? `<button class="btn ok" id="duyetTatCa" type="button" style="margin-left:auto">✅ Duyệt cùng lúc ${choDuyetDuoc.length} lớp ${truc0 ? 'đã khớp' : 'chờ duyệt'}${conLaiKt && (truc0 || vt === 'bch') ? ` (còn ${conLaiKt} lớp ${truc0 ? 'chưa kiểm tra / báo sai' : 'chờ lớp trực'})` : ''}</button>` : conLaiKt && truc0 ? `<span class="muted small" style="margin-left:auto">Còn ${conLaiKt} lớp chờ duyệt: mở từng lớp, bấm <b>✓ Khớp với ảnh</b> rồi duyệt cùng lúc.</span>` : ''}</div>` : ''}
       ${csTruc ? '' : '<div class="hint" style="margin-bottom:6px">Cột <b>Đã nhập tuần</b>: các tuần lớp đã nhập số liệu (T1, T2…) — xanh: đã duyệt · vàng: chờ duyệt · đỏ: trả lại · xám: đang soạn. Ô viền xanh là tuần đang xem. Cột <b>Lớp trực KT</b>: kết quả lớp trực tuần kiểm tra so với ảnh sổ đầu bài.</div>'}
       ${bang([{ t: 'Lớp', k: (l) => `<b>${esc(l.ten)}</b>` }, { t: 'Trạng thái', k: (l) => { const b = theo.get(l.id); return b ? pill(TT[b.trang_thai][0], TT[b.trang_thai][1]) : '<span class="muted small">Chưa có</span>'; } },
         { t: 'Cán sự', k: (l) => esc(theo.get(l.id)?.hs_ma || '') }, { t: 'Số dòng', k: (l) => theo.get(l.id)?.so_dong ?? '', num: true },
@@ -86,7 +90,7 @@ export async function render(root) {
     root.querySelectorAll('[data-mo]').forEach((b) => b.addEventListener('click', () => moChiTiet(Number(b.dataset.mo))));
     root.querySelector('#duyetTatCa')?.addEventListener('click', async (e) => {
       const chuaKt = choDuyetDuoc.filter((b) => !b.kt_ket_qua).length; const sai = choDuyetDuoc.filter((b) => b.kt_ket_qua === 'sai').length;
-      const ok = await xacNhan(`Duyệt cùng lúc ${choDuyetDuoc.length} lớp chờ duyệt của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu của từng lớp vào điểm thi đua như khi bấm Duyệt riêng (tự bỏ phần trùng, ghi cả bảng giờ học nếu có).${sai ? ` ${sai} lớp bị lớp trực báo sai sót sẽ được BỎ QUA để sếp duyệt riêng.` : ''}${chuaKt ? ` Lưu ý: ${chuaKt} lớp chưa có kết quả kiểm tra của lớp trực.` : ''}`, 'Duyệt tất cả');
+      const ok = await xacNhan(truc0 ? `Duyệt cùng lúc ${choDuyetDuoc.length} lớp đã kiểm tra khớp với ảnh (${choDuyetDuoc.map((b) => b.lop_id).join(', ')}) của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu từng lớp vào điểm thi đua như khi bấm Duyệt riêng.${conLaiKt ? ` ${conLaiKt} lớp chưa kiểm tra hoặc báo sai sót được để lại.` : ''}` : `Duyệt cùng lúc ${choDuyetDuoc.length} lớp chờ duyệt của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu của từng lớp vào điểm thi đua như khi bấm Duyệt riêng (tự bỏ phần trùng, ghi cả bảng giờ học nếu có).${sai ? ` ${sai} lớp bị lớp trực báo sai sót sẽ được BỎ QUA để sếp duyệt riêng.` : ''}${chuaKt ? ` Lưu ý: ${chuaKt} lớp chưa có kết quả kiểm tra của lớp trực.` : ''}`, 'Duyệt tất cả');
       if (!ok) return;
       const r = await lam(e.target, () => post('/bao-cao-lop/duyet-hang-loat', { tuan_id: st.tuan }));
       if (!r) return;
@@ -115,6 +119,7 @@ export async function render(root) {
     const chia = chiaDong(bc.dong, nhomCot);
     const loi = loiTuNhap();
     const bchBc = duyetDuoc(bc.tuan, bc.lop_id); // được duyệt báo cáo này
+    const choLt = vt === 'bch' && !!bc.cho_lop_truc; // 1.86.0: BCH duyệt báo cáo còn chờ lớp trực → phải ghi lý do
     const daDuyet = bc.trang_thai === 'da_duyet'; const coQuyenSD = !!S.user.quyen?.sua_sau_duyet; // 1.37.0: sửa sau duyệt — chỉ BCH Đoàn trường và admin
     suaSD = suaSD && daDuyet && coQuyenSD;
     const sua = (bchBc && !daDuyet) || suaSD;
@@ -136,8 +141,10 @@ export async function render(root) {
       ${bc.trang_thai === 'tra_lai' ? `<div class="note bad small"><b>Lý do trả lại:</b> ${esc(bc.ly_do)}</div>` : ''}
       ${bc.ghi_chu ? `<div class="note small"><b>Ghi chú của cán sự:</b> ${esc(bc.ghi_chu)}</div>` : ''}
       ${bc.kt_ket_qua ? `<div class="note ${bc.kt_ket_qua === 'dung' ? 'ok' : 'bad'} small">${bc.kt_ket_qua === 'dung' ? '✓ <b>Lớp trực tuần đã kiểm tra: khớp với ảnh sổ đầu bài.</b>' : `⚠ <b>Lớp trực tuần báo sai sót:</b> ${esc(bc.kt_ghi_chu)}`} <span class="muted">(${esc(bc.kt_boi)} · ${esc(bc.kt_luc || '')})</span></div>`
+        : bc.trang_thai === 'cho_duyet' && bchBc && choLt ? `<div class="note warn small"><b>Lớp trực tuần ${esc(bc.tuan.lop_truc)} chưa kiểm tra báo cáo này.</b> Chờ lớp trực bấm <i>Khớp với ảnh</i> / <i>Có sai sót</i> rồi mới duyệt. Cần duyệt ngay thì bấm <b>Duyệt không chờ lớp trực</b> và ghi lý do (lưu lại để xem sau).</div>`
         : bc.trang_thai === 'cho_duyet' && bchBc ? '<div class="note warn small">Chưa có kết quả kiểm tra. Đối chiếu số liệu với ảnh sổ đầu bài rồi bấm <b>Duyệt</b> hoặc <b>Trả lại</b>.</div>' : ''}
-      ${kiemTra ? `<div class="card" style="border:2px solid var(--pri);margin:8px 0"><h3 style="margin-top:0">Lớp trực tuần kiểm tra</h3><p class="small">So <b>từng ngày</b> trong bảng tích và bảng giờ học bên dưới với <b>ảnh sổ đầu bài</b> bên trái. Khớp thì bấm <b>✓ Khớp với ảnh</b>; thấy chỗ sai thì ghi rõ rồi bấm <b>⚠ Có sai sót</b> (lớp đó sẽ thấy để sửa, BCH Đoàn xem khi duyệt).</p>
+      ${bc.duyet_khong_cho ? `<div class="note small"><b>BCH duyệt không chờ lớp trực kiểm tra.</b> Lý do: ${esc(bc.duyet_khong_cho)}</div>` : ''}
+      ${kiemTra ? `<div class="card" style="border:2px solid var(--pri);margin:8px 0"><h3 style="margin-top:0">Lớp trực tuần kiểm tra</h3><p class="small">So <b>từng ngày</b> trong bảng tích và bảng giờ học bên dưới với <b>ảnh sổ đầu bài</b> bên trái. Khớp thì bấm <b>✓ Khớp với ảnh</b>; thấy chỗ sai thì ghi rõ rồi bấm <b>⚠ Có sai sót</b> (lớp đó sẽ thấy để sửa, BCH Đoàn xem khi duyệt). Bấm Khớp xong có thể <b>Duyệt & ghi điểm</b> ngay ở cuối trang, hoặc kiểm tra hết các lớp rồi bấm <b>✅ Duyệt cùng lúc … lớp đã khớp</b> ở trên danh sách.</p>
         <label for="ktGc">Ghi chú (bắt buộc khi có sai sót)</label><textarea id="ktGc" maxlength="300" placeholder="VD: Ngày 05/11 sổ ghi 2 bạn bỏ giờ (STT 4, 12) nhưng lớp nhập 1.">${esc(bc.kt_ghi_chu || '')}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:8px">${bc.kt_ket_qua ? '<button class="btn ghost sm" data-kt="">Bỏ kết quả</button>' : ''}<button class="btn bad" data-kt="sai">⚠ Có sai sót</button><button class="btn ok" data-kt="dung">✓ Khớp với ảnh</button></div></div>` : ''}
       <div class="grid" style="align-items:start;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
@@ -155,7 +162,7 @@ export async function render(root) {
           <h3>Số liệu chính thức đã có của lớp trong tuần (${khac.length})</h3>
           ${khac.length ? `<ul class="small">${khac.map((g) => `<li>${g.ngay_chua_ro ? 'chưa ghi ngày' : ngayVN(g.ngay)} · ${esc(tenLoi(g.ma_loi))}${g.hs_ma ? ' · ' + esc(g.hs_ma) : ` ×${g.so_luong}`}${g.bao_cao_id ? ' <span class="muted">(từ báo cáo khác)</span>' : ''}</li>`).join('')}</ul>` : '<p class="muted small">Chưa có dòng nào do BCH / lớp trực nhập.</p>'}
           <div class="row" style="justify-content:flex-end;margin-top:14px">
-            ${sua && !suaSD ? '<button class="btn bad" id="traLai">Trả lại cho cán sự</button><button class="btn ok" id="duyet">Duyệt & ghi điểm</button>' : ''}
+            ${sua && !suaSD ? `<button class="btn bad" id="traLai">Trả lại cho cán sự</button><button class="btn ok" id="duyet">${choLt ? 'Duyệt không chờ lớp trực' : 'Duyệt & ghi điểm'}</button>` : ''}
             ${suaSD ? '<button class="btn ghost" id="huySD">Huỷ sửa</button><button class="btn ok" id="luuSD">Lưu chỉnh sửa & cập nhật điểm</button>' : ''}
             ${daDuyet && coQuyenSD && !suaSD ? '<button class="btn pri" id="suaSD" title="Chỉ BCH Đoàn trường và quản trị viên">✏️ Sửa sau duyệt</button>' : ''}
             ${bch && daDuyet && !suaSD ? '<button class="btn sec" id="hoanTac">Hoàn tác duyệt</button>' : ''}${S.user.vai_tro === 'admin' && !suaSD ? '<button class="btn sec" id="chuyenTuan" title="Chỉ quản trị viên: báo cáo nhập nhầm tuần">📅 Chuyển sang tuần khác</button><button class="btn bad" id="xoaBc" title="Chỉ quản trị viên">🗑️ Xoá báo cáo này</button>' : ''}</div></div></div></div>`;
@@ -209,9 +216,23 @@ export async function render(root) {
     ct.querySelector('#inP').addEventListener('click', () => phieu && inPhieu(phieu));
     ct.querySelector('#duyet')?.addEventListener('click', async (e) => {
       const dong = docDong(); const ghiGio = ct.querySelector('#ghiGio').checked;
-      const nhacKt = !bc.kt_ket_qua ? ' Lưu ý: chưa ghi kết quả kiểm tra (khớp / sai sót) cho báo cáo này.' : bc.kt_ket_qua === 'sai' ? ` Lưu ý: lớp trực tuần báo SAI SÓT: "${bc.kt_ghi_chu}".` : '';
-      if (!(await xacNhan(`Duyệt và ghi ${dong.length} dòng${ghiGio ? ' + bảng giờ học' : ''} vào điểm thi đua của lớp ${bc.lop_id}?${nhacKt}`, 'Duyệt'))) return;
-      const r = await lam(e.target, () => post(`/bao-cao-lop/${bc.id}/duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc() }), 'Đã duyệt và ghi điểm');
+      let khongCho = '';
+      if (choLt) { // 1.86.0: BCH duyệt không chờ lớp trực — bắt buộc ghi lý do
+        khongCho = (await hopThoai(`<h3 style="margin-top:0">Duyệt không chờ lớp trực · lớp ${esc(bc.lop_id)}</h3><p class="small">Lớp trực tuần ${esc(bc.tuan.lop_truc)} chưa kiểm tra báo cáo này. Duyệt và ghi ${dong.length} dòng${ghiGio ? ' + bảng giờ học' : ''} vào điểm thi đua của lớp ${esc(bc.lop_id)}?</p>
+          <label for="ldKc">Lý do (bắt buộc, lưu lại để xem sau)</label><textarea id="ldKc" maxlength="300" placeholder="VD: Sắp hết hạn duyệt, lớp trực chưa kiểm tra; BCH đã đối chiếu với ảnh sổ."></textarea>
+          <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn ok" id="okKc">Duyệt</button></div>`, {
+          onMo: (m, dongHop) => m.querySelector('#okKc').addEventListener('click', () => {
+            const ly = m.querySelector('#ldKc').value.trim();
+            if (ly.length < 5) { toast('Ghi lý do (ít nhất 5 ký tự)', 'bad'); m.querySelector('#ldKc').focus(); return; }
+            dongHop(ly);
+          }),
+        })) || '';
+        if (!khongCho) return;
+      } else {
+        const nhacKt = !bc.kt_ket_qua ? ' Lưu ý: chưa ghi kết quả kiểm tra (khớp / sai sót) cho báo cáo này.' : bc.kt_ket_qua === 'sai' ? ` Lưu ý: lớp trực tuần báo SAI SÓT: "${bc.kt_ghi_chu}".` : '';
+        if (!(await xacNhan(`Duyệt và ghi ${dong.length} dòng${ghiGio ? ' + bảng giờ học' : ''} vào điểm thi đua của lớp ${bc.lop_id}?${nhacKt}`, 'Duyệt'))) return;
+      }
+      const r = await lam(e.target, () => post(`/bao-cao-lop/${bc.id}/duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc(), khong_cho_ly_do: khongCho }), 'Đã duyệt và ghi điểm');
       for (const n of r?.nhac || []) toast(n, 'bad');
       if (r) { if (r.hs_moi.length) toast(`Đã thêm mã học sinh mới: ${r.hs_moi.join(', ')}`, 'ok'); moChiTiet(bc.id); taiDs(); }
     });

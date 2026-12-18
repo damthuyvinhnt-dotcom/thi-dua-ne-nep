@@ -31,7 +31,8 @@ if (!db.all('PRAGMA table_info(ghi_nhan)').some((c) => c.name === 'bao_cao_id'))
 // chi_truc = 1: lỗi CHỈ lớp trực tuần / BCH ghi (ở Nhập số liệu tuần), cán sự lớp không tự nhập — tránh một lỗi bị ghi hai lần (sếp chốt 05/11/2026)
 // (giá trị mặc định đặt một lần trong seed.js → datMacDinhChiTruc)
 // Lớp trực tuần KIỂM TRA báo cáo học tập của các lớp (1.23.0): kt_ket_qua 'dung' (khớp ảnh sổ đầu bài) | 'sai' (có sai sót, kèm ghi chú)
-for (const [c, k] of [['kt_ket_qua', 'TEXT'], ['kt_ghi_chu', "TEXT NOT NULL DEFAULT ''"], ['kt_boi', "TEXT NOT NULL DEFAULT ''"], ['kt_luc', 'TEXT']]) {
+// 1.86.0: duyet_khong_cho = lý do BCH duyệt KHÔNG CHỜ lớp trực kiểm tra ('' = không dùng lối này). Cột mới, dữ liệu cũ để trống.
+for (const [c, k] of [['kt_ket_qua', 'TEXT'], ['kt_ghi_chu', "TEXT NOT NULL DEFAULT ''"], ['kt_boi', "TEXT NOT NULL DEFAULT ''"], ['kt_luc', 'TEXT'], ['duyet_khong_cho', "TEXT NOT NULL DEFAULT ''"]]) {
   if (!db.all('PRAGMA table_info(bao_cao_lop)').some((x) => x.name === c)) db.exec(`ALTER TABLE bao_cao_lop ADD COLUMN ${c} ${k}`);
 }
 if (!db.all('PRAGMA table_info(danh_muc_loi)').some((c) => c.name === 'chi_truc')) db.exec('ALTER TABLE danh_muc_loi ADD COLUMN chi_truc INTEGER NOT NULL DEFAULT 0');
@@ -77,6 +78,18 @@ function batQuyenDuyet(user, tuan, bc) {
   }
   batNhiemVu(user, 'duyet', ['bch']);
   kiemTraNhapTuan(user, tuan);
+}
+/** 1.86.0 (sếp chốt 18/12/2026): báo cáo này còn CHỜ LỚP TRỰC kiểm tra không? Đúng khi tuần có lớp trực, báo cáo của lớp khác,
+ *  đang chờ duyệt, lớp trực chưa bấm Khớp / Có sai sót và chưa quá hạn duyệt của lớp trực (quá hạn thì BCH duyệt thẳng như trước). */
+function choLopTruc(tuan, bc) {
+  return !!(tuan && tuan.lop_truc && bc.lop_id !== tuan.lop_truc && bc.trang_thai === 'cho_duyet' && !bc.kt_ket_qua && !hanTuan(tuan).qua_han_duyet);
+}
+/** BCH (không phải admin, không phải lớp trực) duyệt báo cáo còn chờ lớp trực: phải ghi lý do "duyệt không chờ lớp trực". Trả về lý do ('' nếu không cần). */
+function batChoLopTruc(user, tuan, bc, lyDo) {
+  if (user.vai_tro !== 'bch' || !choLopTruc(tuan, bc)) return '';
+  const ly = chuoi(lyDo, 300).trim();
+  if (ly.length < 5) throw new HttpError(409, `Lớp trực tuần ${tuan.so_tuan} (${tuan.lop_truc}) chưa kiểm tra báo cáo lớp ${bc.lop_id}. Chờ lớp trực bấm Khớp / Có sai sót, hoặc bấm "Duyệt không chờ lớp trực" và ghi lý do.`);
+  return ly;
 }
 /** Tuần mà lớp này đang là lớp trực (chưa khoá) — để cán sự lớp trực vào nhập nề nếp, kiểm tra học tập các lớp. */
 const tuanTrucCua = (lopId) => db.all('SELECT * FROM tuan WHERE lop_truc = ? AND khoa = 0 AND tu_ngay <= ? ORDER BY so_tuan DESC', lopId, homNay())
@@ -505,10 +518,10 @@ function register(r) {
     const tuan = bat(layTuan(query.tuan_id), query.tuan_id);
     const chiLopMinh = user.vai_tro === 'gvcn' && !laLopTruc(user, tuan); // lớp trực tuần xem được báo cáo mọi lớp để kiểm tra
     const ds = db.all(`SELECT b.id, b.lop_id, b.hs_ma, b.trang_thai, b.ly_do, b.sua_luc, b.gui_luc, b.duyet_luc, b.dong, b.gio,
-      b.kt_ket_qua, b.kt_ghi_chu, b.kt_boi, b.kt_luc,
+      b.kt_ket_qua, b.kt_ghi_chu, b.kt_boi, b.kt_luc, b.duyet_khong_cho,
       (SELECT COUNT(*) FROM anh_bao_cao a WHERE a.bao_cao_id = b.id AND a.da_xoa = 0) AS so_anh, n.ho_ten AS duyet_boi_ten
       FROM bao_cao_lop b LEFT JOIN nguoi_dung n ON n.id = b.duyet_boi WHERE b.tuan_id = ? ${chiLopMinh ? 'AND b.lop_id = ?' : ''}`, tuan.id, ...(chiLopMinh ? [user.lop_id] : []));
-    return ds.map(({ dong, gio, ...b }) => ({ ...b, so_dong: JSON.parse(dong).length, co_gio: !!gio }));
+    return ds.map(({ dong, gio, ...b }) => ({ ...b, so_dong: JSON.parse(dong).length, co_gio: !!gio, cho_lop_truc: choLopTruc(tuan, b) }));
   });
 
   /** Mỗi lớp đã nhập những tuần nào (cho mục Duyệt số liệu các lớp). */
@@ -579,7 +592,8 @@ function register(r) {
     // danh sách mã HS của lớp (cho bảng tích); họ tên chỉ cho BCH/BGH/admin và GVCN chính lớp đó — lớp trực tuần chỉ thấy mã (1.23.0)
     const xemTen = ['admin', 'bch', 'bgh'].includes(user.vai_tro) || (user.vai_tro === 'gvcn' && !user.can_su && user.lop_id === bc.lop_id);
     const dsHs = db.all(`SELECT ma, ${xemTen ? 'ho_ten' : "'' AS ho_ten"}, hoat_dong FROM hs WHERE lop_id = ? ORDER BY ma`, bc.lop_id);
-    return { ...bc, tuan: layTuan(bc.tuan_id), hien_co: hienCo, gio_hien_co: gioHienCo, ds_hs: dsHs };
+    const tuanBc = layTuan(bc.tuan_id);
+    return { ...bc, tuan: tuanBc, cho_lop_truc: choLopTruc(tuanBc, bc), hien_co: hienCo, gio_hien_co: gioHienCo, ds_hs: dsHs };
   });
 
   /** Phiếu tạm tính theo số liệu BCH đang xem / sửa trong báo cáo (chưa ghi điểm). */
@@ -610,6 +624,7 @@ function register(r) {
     if (!bc) throw new HttpError(404, 'Không tìm thấy báo cáo');
     const tuan = layTuan(bc.tuan_id); batQuyenDuyet(user, tuan, bc); // lớp trực tuần duyệt (14/11/2026); BCH được giao duyệt báo cáo của lớp trực
     if (bc.trang_thai === 'da_duyet') throw new HttpError(400, 'Báo cáo này đã được duyệt rồi');
+    const khongCho = batChoLopTruc(user, tuan, bc, body.khong_cho_ly_do); // 1.86.0
     const lop = batLop(bc.lop_id);
     const dong = chuanDong(tuan, lop, body.dong ?? JSON.parse(bc.dong), true);
     const gio = body.ghi_gio ? chuanGio(body.gio ?? (bc.gio && JSON.parse(bc.gio))) : null;
@@ -623,10 +638,10 @@ function register(r) {
           ON CONFLICT(tuan_id,lop_id) DO UPDATE SET tong_gio=excluded.tong_gio, gio_tot=excluded.gio_tot, gio_kha=excluded.gio_kha, gio_tb=excluded.gio_tb, gio_yeu=excluded.gio_yeu`,
         tuan.id, lop.id, gio.tong_gio, gio.gio_tot, gio.gio_kha, gio.gio_tb, gio.gio_yeu);
       }
-      db.run(`UPDATE bao_cao_lop SET trang_thai = 'da_duyet', ly_do = '', dong = ?, gio = ?, duyet_boi = ?, duyet_luc = datetime('now','localtime'), gio_cu = ? WHERE id = ?`,
-        JSON.stringify(dong), gio ? JSON.stringify(gio) : bc.gio, user.id, gioCu ? JSON.stringify(gioCu) : null, bc.id);
+      db.run(`UPDATE bao_cao_lop SET trang_thai = 'da_duyet', ly_do = '', dong = ?, gio = ?, duyet_boi = ?, duyet_luc = datetime('now','localtime'), gio_cu = ?, duyet_khong_cho = ? WHERE id = ?`,
+        JSON.stringify(dong), gio ? JSON.stringify(gio) : bc.gio, user.id, gioCu ? JSON.stringify(gioCu) : null, khongCho, bc.id);
     });
-    ghiNhatKy(user, 'Duyệt báo cáo lớp tự nhập', `Tuần ${tuan.so_tuan} · ${lop.id}`, `${dong.length} dòng${gio ? ', ghi giờ học' : ''}${moi.length ? `; thêm mã HS ${moi.join(', ')}` : ''}`);
+    ghiNhatKy(user, 'Duyệt báo cáo lớp tự nhập', `Tuần ${tuan.so_tuan} · ${lop.id}`, `${dong.length} dòng${gio ? ', ghi giờ học' : ''}${moi.length ? `; thêm mã HS ${moi.join(', ')}` : ''}${khongCho ? `; duyệt không chờ lớp trực: ${khongCho}` : ''}`);
     return { ok: true, so_dong: dong.length, hs_moi: moi, nhac };
   });
 
@@ -643,6 +658,9 @@ function register(r) {
       try {
         batQuyenDuyet(user, tuan, bc);
         if (bc.kt_ket_qua === 'sai') { boQua.push({ lop_id: bc.lop_id, ly_do: `lớp trực tuần báo sai sót: "${bc.kt_ghi_chu || ''}" — hãy mở và duyệt riêng` }); continue; }
+        // 1.86.0: lớp trực duyệt cùng lúc CHỈ các lớp đã bấm "Khớp với ảnh"; BCH bỏ qua lớp còn chờ lớp trực kiểm tra (admin như cũ)
+        if (laLopTruc(user, tuan) && bc.kt_ket_qua !== 'dung') { boQua.push({ lop_id: bc.lop_id, ly_do: 'chưa kiểm tra — mở lớp, bấm "Khớp với ảnh" rồi duyệt' }); continue; }
+        if (user.vai_tro === 'bch' && choLopTruc(tuan, bc)) { boQua.push({ lop_id: bc.lop_id, ly_do: 'chờ lớp trực kiểm tra (hoặc mở lớp, bấm "Duyệt không chờ lớp trực" và ghi lý do)' }); continue; }
         const lop = batLop(bc.lop_id);
         // bỏ phần trùng: số lượt đã có (ghi từ nguồn khác) cùng ngày, cùng học sinh, cùng lỗi
         const co = new Map();
@@ -779,7 +797,7 @@ function register(r) {
         else if (g) db.run('UPDATE hoc_tap_tuan SET tong_gio=?, gio_tot=?, gio_kha=?, gio_tb=?, gio_yeu=? WHERE tuan_id = ? AND lop_id = ?', g.tong_gio, g.gio_tot, g.gio_kha, g.gio_tb, g.gio_yeu, bc.tuan_id, bc.lop_id);
       }
       db.run(`UPDATE bao_cao_lop SET tuan_id = ?, dong = ?, trang_thai = ?, duyet_boi = NULL, duyet_luc = NULL, gio_cu = NULL,
-        kt_ket_qua = NULL, kt_ghi_chu = '', kt_boi = '', kt_luc = NULL, sua_luc = datetime('now','localtime') WHERE id = ?`,
+        kt_ket_qua = NULL, kt_ghi_chu = '', kt_boi = '', kt_luc = NULL, duyet_khong_cho = '', sua_luc = datetime('now','localtime') WHERE id = ?`,
       moi.id, JSON.stringify(dong), daDuyet ? 'cho_duyet' : bc.trang_thai, bc.id);
     });
     ghiNhatKy(user, 'Chuyển báo cáo lớp sang tuần khác', `${bc.lop_id} · tuần ${cu.so_tuan} → tuần ${moi.so_tuan}`, `Trạng thái trước: ${bc.trang_thai}${daDuyet ? `; đã gỡ ${soDong} dòng điểm ở tuần ${cu.so_tuan}, chờ duyệt lại ở tuần ${moi.so_tuan}` : ''}; dời ngày ${lech} ngày`);
@@ -797,7 +815,7 @@ function register(r) {
       const cu = bc.gio_cu && JSON.parse(bc.gio_cu);
       if (cu && cu.khong_co) db.run('DELETE FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', bc.tuan_id, bc.lop_id);
       else if (cu) db.run('UPDATE hoc_tap_tuan SET tong_gio=?, gio_tot=?, gio_kha=?, gio_tb=?, gio_yeu=? WHERE tuan_id = ? AND lop_id = ?', cu.tong_gio, cu.gio_tot, cu.gio_kha, cu.gio_tb, cu.gio_yeu, bc.tuan_id, bc.lop_id);
-      db.run("UPDATE bao_cao_lop SET trang_thai = 'cho_duyet', duyet_boi = NULL, duyet_luc = NULL, gio_cu = NULL WHERE id = ?", bc.id);
+      db.run("UPDATE bao_cao_lop SET trang_thai = 'cho_duyet', duyet_boi = NULL, duyet_luc = NULL, gio_cu = NULL, duyet_khong_cho = '' WHERE id = ?", bc.id);
     });
     ghiNhatKy(user, 'Hoàn tác duyệt báo cáo lớp', `Tuần ${tuan.so_tuan} · ${bc.lop_id}`);
     return { ok: true };
