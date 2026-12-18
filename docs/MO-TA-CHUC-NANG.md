@@ -462,6 +462,13 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.86.1 (18/12/2026)
+
+- **Ghi rõ dòng của chính lớp trực ở *Duyệt số liệu các lớp*** (sếp chốt 18/12/2026; chỉ đổi chữ hiển thị trong `public/js/pages/baocaolop.js`, không đổi quyền duyệt, máy chủ hay dữ liệu).
+  - Cột **Lớp trực KT** của lớp đang trực tuần: chờ duyệt → **BCH kiểm tra & duyệt**; đã duyệt → **BCH đã duyệt** (thay cho "chưa kiểm tra" dễ nhầm với các lớp khác).
+  - Ô đếm trên bảng: tuần có lớp trực thì **Chờ duyệt** tách thành **Chờ lớp trực duyệt** và **Chờ BCH duyệt** (báo cáo của chính lớp trực); tổng không đổi.
+  - Thử trên dữ liệu mẫu: lớp trực xem thấy "Chờ lớp trực duyệt: 1 · Chờ BCH duyệt: 1", dòng 11A4 "BCH kiểm tra & duyệt"; BCH duyệt xong → "BCH đã duyệt", ô đếm cập nhật; import giao diện không lỗi.
+
 ## 1.86.0 (18/12/2026)
 
 - **Lớp trực kiểm tra trước, BCH chờ lớp trực; lớp trực duyệt cùng lúc các lớp đã khớp** (sếp chốt 18/12/2026, tuần 15 có lớp được BCH duyệt trước khi lớp trực kiểm tra nên cột *Lớp trực KT* để trống).
