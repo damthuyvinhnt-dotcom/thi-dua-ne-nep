@@ -11,8 +11,8 @@ const db = require('../db');
 const { HttpError } = require('../http');
 const { ghiNhatKy } = require('../tienich');
 
-const BANG = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi'];
-const CO_DA_XOA = new Set(['anh_bao_cao', 'anh_nen_nep', 'anh_vi_pham_thi']);
+const BANG = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi', 'anh_chat_luong'];
+const CO_DA_XOA = new Set(['anh_bao_cao', 'anh_nen_nep', 'anh_vi_pham_thi', 'anh_chat_luong']);
 const SQLITE = db.kieu === 'sqlite';
 
 db.exec(`CREATE TABLE IF NOT EXISTS anh_da_nen (bang TEXT NOT NULL, anh_id INTEGER NOT NULL, kb_truoc INTEGER NOT NULL DEFAULT 0,

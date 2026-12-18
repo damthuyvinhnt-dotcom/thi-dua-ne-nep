@@ -28,7 +28,7 @@ function taoBanSaoLuu(nhan = 'tu-dong') {
 //  - mỗi ngày một BẢN GỌN: mọi bảng số liệu, bỏ trống các bảng ảnh (vài MB), giữ 14 bản;
 //  - mỗi tuần một BẢN ĐẦY ĐỦ (có ảnh) làm lúc 1–4 giờ sáng, chỉ khi ổ còn đủ chỗ, giữ 1 bản.
 // Khôi phục bản gọn: thay số liệu, GIỮ NGUYÊN ảnh đang có.
-const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi'];
+const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi', 'anh_chat_luong'];
 const GIU_GON = 14;
 const tenMoi = (nhan) => `thi-dua-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}-${nhan}${DUOI}`;
 const dsSaoLuu = (loc) => (fs.existsSync(THU_MUC_SAO_LUU) ? fs.readdirSync(THU_MUC_SAO_LUU).filter((f) => f.endsWith(DUOI) && loc(f)).sort() : []);

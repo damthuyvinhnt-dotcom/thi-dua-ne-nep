@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const db = require('../db');
 const { HttpError } = require('../http');
 
-const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi'];
+const BANG_ANH = ['anh_bao_cao', 'anh_nen_nep', 'tai_lieu_anh', 'anh_vi_pham_thi', 'anh_chat_luong'];
 const SAI = new Map(); // ip -> { n, tu }
 
 function kiemMa(req, ip) {

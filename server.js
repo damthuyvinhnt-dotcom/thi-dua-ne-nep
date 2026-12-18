@@ -15,7 +15,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const router = taoRouter();
 
 // Mỗi module nghiệp vụ là một tệp riêng, tự đăng ký các đường dẫn API của mình.
-const MODULES = ['taikhoan', 'danhmuc', 'tuan', 'nhaplieu', 'baocaolop', 'hosolop', 'hoithi', 'laodongvs', 'gvcnds', 'anh', 'nennep', 'viphamthi', 'tonghop', 'hocsinh', 'khieunai', 'congkhai', 'nenanh', 'dongbo', 'hethong'];
+const MODULES = ['taikhoan', 'danhmuc', 'tuan', 'nhaplieu', 'baocaolop', 'hosolop', 'hoithi', 'laodongvs', 'gvcnds', 'anh', 'nennep', 'viphamthi', 'anhchatluong', 'tonghop', 'hocsinh', 'khieunai', 'congkhai', 'nenanh', 'dongbo', 'hethong'];
 // Mỗi module nạp riêng: một module lỗi chỉ làm chức năng đó dừng (ghi rõ ra màn hình), các chức năng còn lại vẫn chạy (1.46.7).
 const MODULE_LOI = [];
 for (const m of MODULES) {

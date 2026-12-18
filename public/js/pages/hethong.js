@@ -68,7 +68,7 @@ export async function render(root) {
   // 1.82.0: nén lại ảnh cũ mức C (giữ kích thước, JPEG 0,7) để ổ host 1 GB đủ dùng cả năm học. Không đụng số liệu.
   async function veNa() {
     const h = await get('/nen-anh/tinh-hinh');
-    const TEN = { anh_bao_cao: 'Ảnh sổ đầu bài (báo cáo lớp)', anh_nen_nep: 'Ảnh bảng tổng hợp nề nếp', tai_lieu_anh: 'Ảnh biên bản hội thi, vệ sinh, lao động', anh_vi_pham_thi: 'Ảnh vi phạm thi' };
+    const TEN = { anh_bao_cao: 'Ảnh sổ đầu bài (báo cáo lớp)', anh_nen_nep: 'Ảnh bảng tổng hợp nề nếp', tai_lieu_anh: 'Ảnh biên bản hội thi, vệ sinh, lao động', anh_vi_pham_thi: 'Ảnh vi phạm thi', anh_chat_luong: 'Ảnh bảng điểm chất lượng thi' };
     const conLai = h.bang.reduce((s, x) => s + x.con_lai, 0);
     nd.innerHTML = `<div class="card"><p>Ảnh chiếm gần hết ổ dữ liệu. Nút dưới đây <b>nén lại các ảnh cũ</b> giống cách web nén ảnh mới từ bản 1.82.0: <b>giữ nguyên kích thước</b>, chữ viết tay vẫn đọc được, ảnh nhẹ đi khoảng một nửa.</p>
       <p class="small muted">An toàn: chỉ thay phần dữ liệu ảnh khi ảnh nén <b>cùng kích thước</b> và <b>nhẹ hơn ít nhất 15%</b>; ảnh nào không đạt thì giữ nguyên. Không đổi số liệu, báo cáo, loại ảnh, ảnh cắt theo ngày hay chiều xoay đã nhớ. Mỗi ảnh chỉ xử lý một lần. Đang nén vẫn dùng web bình thường; đóng trang thì dừng, lần sau bấm lại sẽ làm tiếp. Nên <b>tải một bản sao lưu đầy đủ về máy trước</b> (ảnh gốc).</p>

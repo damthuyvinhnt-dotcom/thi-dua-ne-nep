@@ -135,6 +135,11 @@ CREATE TABLE IF NOT EXISTS anh_vi_pham_thi (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ky_thi TEXT NOT NULL, mime TEXT NOT NULL, du_lieu BLOB NOT NULL, ghi_chu TEXT NOT NULL DEFAULT '',
   tao_boi INTEGER, tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')), da_xoa INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ix_vpt_ky ON vi_pham_thi(ky_thi, da_xoa);`);
+// ảnh bảng điểm TB môn của từng khối, từng đợt (mốc / HK I / HK II) để đối chứng điểm chất lượng thi (1.84.0); mỗi đợt + khối giữ 1 ảnh đang dùng
+db.exec(`CREATE TABLE IF NOT EXISTS anh_chat_luong (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, khoi INTEGER NOT NULL, mime TEXT NOT NULL, du_lieu BLOB NOT NULL,
+  tao_boi INTEGER, tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')), da_xoa INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS ix_acl_loai ON anh_chat_luong(loai, khoi, da_xoa);`);
 themCot('ghi_nhan', 'ngay_chua_ro', 'INTEGER NOT NULL DEFAULT 0'); // 1 = bảng tổng hợp không ghi rõ ngày: ngày lưu tạm là ngày đầu tuần, KHÔNG hiển thị (1.50.1)
 themCot('lop', 'mon', "TEXT NOT NULL DEFAULT ''"); // môn GVCN đang dạy
 themCot('ve_sinh', 'lan_id', 'INTEGER');

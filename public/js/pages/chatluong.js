@@ -1,9 +1,10 @@
 // CHẤT LƯỢNG THI: điểm TB các môn của từng lớp (mốc bàn giao, HK I, HK II) → điểm TB lớp, xếp hạng trong khối, tăng/giảm bậc.
 // Từ 1.52.0: nhập theo BẢNG ĐIỂM TB MÔN của cả khối (giống bảng "Thống kê điểm trung bình môn khối" của nhà trường), đọc được từ ảnh chụp.
-import { get, put } from '../api.js';
+import { get, put, post, del } from '../api.js';
 import { S } from '../app.js';
 import { esc, so, lam, toast, tabs, hangHtml, bang, xemAnhTo } from '../ui.js';
 import { docBangDiemMon, MON_KHOI, TEN_MON } from '../doc-diem-mon.js';
+import { thuNhoAnh } from './_anh.js';
 
 const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', hk1: 'Học kỳ I', hk2: 'Học kỳ II' };
 const TAT_CA_MON = Object.keys(TEN_MON);
@@ -32,16 +33,18 @@ export async function render(root) {
     }));
   };
   const nd = root.querySelector('#nd');
-  let grid = {}; let nghi = new Set(); let cu = {}; let anh = {}; let daSua = false; let kqCl = null;
+  let grid = {}; let nghi = new Set(); let cu = {}; let anh = {}; let daSua = false; let kqCl = null; let daLuu = []; // daLuu: ảnh bảng điểm đã lưu trên web (1.84.0)
   const bac = (b) => (b == null ? '<span class="muted">—</span>' : b > 0 ? `<span class="pos">+${b}</span>` : b < 0 ? `<span class="neg">${b}</span>` : '0');
 
   async function tai() {
     kqCl = await get('/tong-hop/chat-luong');
+    daLuu = await get('/chat-luong/anh').catch(() => []);
     if (st.loai === 'kq') {
       nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập.</div>` +
-        [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${bang([{ t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, { t: 'Mốc', k: (x) => so(x.moc), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_moc), num: true },
+        [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${anhKq(k)}${bang([{ t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, { t: 'Mốc', k: (x) => so(x.moc), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_moc), num: true },
           { t: 'HK I', k: (x) => so(x.hk1), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_hk1), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x.bac_hk1), num: true },
           { t: 'HK II', k: (x) => so(x.hk2), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_hk2), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x.bac_hk2), num: true }], kqCl.ds.filter((x) => x.khoi === k))}`).join('');
+      nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
       return;
     }
     const dm = (await get('/diem-mon')).filter((r) => r.loai === st.loai);
@@ -60,9 +63,10 @@ export async function render(root) {
       <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, dòng <b>TB môn</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
       ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
       ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; sếp kiểm tra rồi bấm Lưu)</span></summary>
-        <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một</span></div>
+        <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
         <div id="dsAnh" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div><div id="ttDoc" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>` : ''}
       <div class="seg" id="khoi" role="group" style="margin-bottom:10px">${[10, 11, 12].map((x) => `<button data-k="${x}" class="${x === k ? 'on' : ''}">Khối ${x}</button>`).join('')}</div>
+      <div id="anhLuu"></div>
       ${daSua ? '<div class="note warn small" id="chuaLuu">Bảng có thay đổi <b>chưa lưu</b>. Bấm <b>Lưu bảng điểm</b> ở dưới để ghi vào hệ thống.</div>' : '<div id="chuaLuu"></div>'}
       ${anh[k] ? `<div style="margin:8px 0"><div class="small muted">Ảnh đã chọn của khối ${k} (bấm để xem to, đối chiếu với bảng bên dưới):</div><img src="${anh[k].url}" data-xem="${anh[k].url}" alt="Ảnh bảng điểm khối ${k}" style="max-width:100%;max-height:340px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"></div>` : ''}
       <div class="tw"><table class="table-in" id="bd"><thead><tr><th>STT</th><th>Lớp</th>${mons.map((m) => `<th>${TEN_MON[m]}</th><th class="small muted">Xếp thứ</th>`).join('')}<th style="background:#d6e4f7">Điểm TB lớp</th><th style="background:#d6e4f7">Hạng</th></tr></thead><tbody>
@@ -79,6 +83,67 @@ export async function render(root) {
     }));
     nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, `Ảnh bảng điểm khối ${k}`)));
     if (sua) { nd.querySelector('#luu').addEventListener('click', (e) => luu(e.target)); guiAnh(); veDsAnh(); }
+    veAnhLuu();
+  }
+
+  // ---- 1.84.0: ảnh bảng điểm ĐÃ LƯU trên web (mỗi đợt + khối một ảnh) để đối chứng
+  const anhCua = (loai, k) => daLuu.find((a) => a.loai === loai && a.khoi === k);
+  const ngayGio = (t) => esc(String(t || '').slice(0, 16));
+  /** Tab Kết quả so sánh: ảnh mốc / HK I / HK II của một khối. */
+  function anhKq(k) {
+    const co = ['moc', 'hk1', 'hk2'].map((l) => [l, anhCua(l, k)]).filter((x) => x[1]);
+    if (!co.length) return '<p class="small muted">Chưa lưu ảnh bảng điểm của khối này.</p>';
+    const ten = { moc: 'Mốc', hk1: 'HK I', hk2: 'HK II' };
+    return `<div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 10px"><span class="small muted" style="align-self:center">📷 Ảnh bảng điểm để đối chứng (bấm để xem to):</span>${co.map(([l, a]) => `<div style="width:130px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm ${ten[l]} khối ${k}" title="Bấm để xem to" loading="lazy" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small"><b>${ten[l]}</b> <span class="muted">${ngayGio(a.tao_luc)}</span></div></div>`).join('')}</div>`;
+  }
+  /** Tab nhập: ảnh đã lưu của đợt + khối đang xem; người nhập được tải ảnh khác / xoá ảnh. */
+  function veAnhLuu() {
+    const box = nd.querySelector('#anhLuu'); if (!box) return;
+    const k = st.khoi; const a = anhCua(st.loai, k);
+    const docMoi = anh[k] && anh[k].file && anh[k].loai === st.loai && !anh[k].daGui ? anh[k] : null; // ảnh vừa đọc điểm, chưa lưu
+    box.innerHTML = `<div class="card" style="margin:8px 0;padding:10px 12px"><div class="small"><b>📷 Ảnh bảng điểm đã lưu — ${esc(LOAI[st.loai])}, khối ${k}</b> <span class="muted">(để mọi người đối chứng điểm)</span></div>
+      ${a ? `<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm đã lưu khối ${k}" title="Bấm để xem to" style="max-width:260px;max-height:200px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><span class="small muted">Lưu lúc ${ngayGio(a.tao_luc)}</span>${sua ? '<button class="btn sm ghost" id="xoaAnhLuu" type="button">Xoá ảnh</button>' : ''}</div>` : '<div class="small muted" style="margin-top:4px">Chưa có ảnh.</div>'}
+      ${sua && docMoi ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="small">Ảnh vừa dùng để đọc điểm khối ${k} <b>chưa lưu</b>:</span><button class="btn sm" id="luuAnhDoc" type="button">💾 Lưu ảnh vừa đọc</button></div>` : ''}
+      ${sua ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><label class="small" for="fAnhLuu">${a ? 'Thay bằng ảnh khác' : 'Chọn ảnh'} (chỉ lưu ảnh, không đọc điểm, không đổi bảng điểm):</label><input id="fAnhLuu" type="file" accept="image/*"><label class="btn sm sec" for="cAnhLuu" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnhLuu" type="file" accept="image/*" capture="environment" hidden><button class="btn sm" id="luuAnhChon" type="button" disabled>💾 Lưu ảnh</button></div>
+        <div id="xemAnhChon" style="margin-top:6px"></div><div class="small muted">Dùng <b>📷 Nhập từ ảnh chụp</b> ở trên rồi bấm <b>Lưu bảng điểm</b> thì ảnh cũng tự được lưu.</div>` : ''}</div>`;
+    box.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
+    const luuMot = async (btn, f, sau) => { // lưu một ảnh cho đợt + khối đang xem
+      if (a && !confirm(`Khối ${k} — ${LOAI[st.loai]} đã có ảnh. Thay bằng ảnh mới?`)) return;
+      btn.disabled = true; const cu = btn.textContent; btn.textContent = 'Đang lưu…';
+      try { const { b64 } = await thuNhoAnh(f); await post('/chat-luong/anh', { loai: st.loai, khoi: k, anh: b64 }); if (sau) sau(); toast(`Đã lưu ảnh bảng điểm khối ${k}`); }
+      catch (er) { toast(er.message || 'Không lưu được ảnh', 'bad'); btn.disabled = false; btn.textContent = cu; return; }
+      await taiLaiAnh();
+    };
+    let urlChon = ''; let fChon = null;
+    const chonTep = (e) => {
+      const f = e.target.files[0]; fChon = f || null; const xem = box.querySelector('#xemAnhChon'); const nut = box.querySelector('#luuAnhChon');
+      if (urlChon) URL.revokeObjectURL(urlChon); urlChon = f ? URL.createObjectURL(f) : '';
+      xem.innerHTML = f ? `<img src="${urlChon}" alt="Ảnh vừa chọn khối ${k}" style="max-width:260px;max-height:200px;border:1px dashed #d9a400;border-radius:6px"> <span class="small muted">Ảnh vừa chọn (chưa lưu) — bấm <b>💾 Lưu ảnh</b>.</span>` : '';
+      nut.disabled = !f;
+    };
+    box.querySelector('#fAnhLuu')?.addEventListener('change', chonTep);
+    box.querySelector('#cAnhLuu')?.addEventListener('change', chonTep); // chụp bằng máy ảnh điện thoại
+    box.querySelector('#luuAnhChon')?.addEventListener('click', (e) => { if (fChon) luuMot(e.target, fChon); });
+    box.querySelector('#luuAnhDoc')?.addEventListener('click', (e) => luuMot(e.target, docMoi.file, () => { docMoi.daGui = true; }));
+    box.querySelector('#xoaAnhLuu')?.addEventListener('click', async (e) => {
+      if (!confirm(`Xoá ảnh bảng điểm khối ${k} — ${LOAI[st.loai]}? (Chỉ xoá ảnh, điểm đã nhập giữ nguyên.)`)) return;
+      e.target.disabled = true;
+      try { await del(`/chat-luong/anh/${a.id}`); toast('Đã xoá ảnh'); } catch (er) { toast(er.message || 'Không xoá được ảnh', 'bad'); }
+      await taiLaiAnh();
+    });
+  }
+  /** Chỉ tải lại danh sách ảnh đã lưu — KHÔNG vẽ lại bảng điểm (giữ phần đang nhập chưa lưu). */
+  async function taiLaiAnh() { daLuu = await get('/chat-luong/anh').catch(() => daLuu); veAnhLuu(); }
+  /** Sau khi lưu bảng điểm: lưu luôn các ảnh đã dùng để đọc điểm của đợt này (mỗi khối một ảnh). */
+  async function guiAnhDaDoc() {
+    const loi = []; let n = 0;
+    for (const [k, a] of Object.entries(anh)) {
+      if (a.daGui || !a.file || a.loai !== st.loai) continue;
+      try { const { b64 } = await thuNhoAnh(a.file); await post('/chat-luong/anh', { loai: a.loai, khoi: Number(k), anh: b64 }); a.daGui = true; n++; }
+      catch (er) { loi.push(`khối ${k}: ${er.message || er}`); }
+    }
+    if (loi.length) toast(`Điểm đã lưu, nhưng chưa lưu được ảnh ${loi.join('; ')}. Có thể tải ảnh lên lại ở mục Ảnh bảng điểm đã lưu.`, 'bad');
+    else if (n) toast(`Đã lưu bảng điểm và ${n} ảnh bảng điểm để đối chứng`);
   }
   function datSua() { if (!daSua) { daSua = true; const c = nd.querySelector('#chuaLuu'); if (c) { c.className = 'note warn small'; c.innerHTML = 'Bảng có thay đổi <b>chưa lưu</b>. Bấm <b>Lưu bảng điểm</b> ở dưới để ghi vào hệ thống.'; } } }
 
@@ -109,7 +174,7 @@ export async function render(root) {
     const ds = [];
     for (const l of S.lops) for (const m of TAT_CA_MON) { const d = soDiem(grid[l.id]?.[m]); ds.push({ lop_id: l.id, mon: m, diem: d == null ? '' : d }); }
     const ok = await lam(btn, () => put('/diem-mon', { loai: st.loai, ds }), 'Đã lưu bảng điểm. Điểm TB lớp và thứ hạng đã cập nhật');
-    if (ok !== undefined) { daSua = false; await tai(); }
+    if (ok !== undefined) { daSua = false; await guiAnhDaDoc(); await tai(); }
   }
 
   // ---- đọc ảnh: chọn tệp → chọn khối cho từng ảnh → Đọc điểm → điền vào bảng (chưa lưu)
@@ -119,6 +184,12 @@ export async function render(root) {
     f.addEventListener('change', () => {
       for (const c of chon) URL.revokeObjectURL(c.url);
       chon = [...f.files].map((file, i) => ({ file, url: URL.createObjectURL(file), khoi: [10, 11, 12][i] || st.khoi }));
+      veDsAnh();
+    });
+    nd.querySelector('#cAnh')?.addEventListener('change', (e) => { // 1.84.0: chụp bằng máy ảnh điện thoại — một ảnh của khối đang xem
+      const file = e.target.files[0]; if (!file) return;
+      for (const c of chon) URL.revokeObjectURL(c.url);
+      chon = [{ file, url: URL.createObjectURL(file), khoi: st.khoi }]; e.target.value = '';
       veDsAnh();
     });
   }
@@ -150,7 +221,7 @@ export async function render(root) {
             if (x.nghi) nghi.add(`${l.id}|${m}`); else nghi.delete(`${l.id}|${m}`);
           }
         });
-        anh[c.khoi] = { url: c.url }; nDoc++; daSua = true; st.khoi = c.khoi;
+        anh[c.khoi] = { url: c.url, file: c.file, loai: st.loai }; nDoc++; daSua = true; st.khoi = c.khoi;
       }
     } catch (e) { hien(`Không đọc được ảnh: ${esc(e.message || e)}`, 'note bad small'); btn.disabled = false; return; }
     chon = chon.filter((c) => !anh[c.khoi] || anh[c.khoi].url !== c.url);
