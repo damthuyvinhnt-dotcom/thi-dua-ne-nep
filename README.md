@@ -549,6 +549,10 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.87.1 (19/12/2026)
+
+- **Dòng TB môn gọn lại** (sếp chốt 19/12/2026, chỉ đổi hiển thị trong `public/js/pages/chatluong.js`): bỏ dòng nhỏ "cộng lớp …" dưới mỗi ô; ô TB môn chỉ tô vàng khi máy đọc chưa chắc hoặc lệch **quá 0,3** so với trung bình cộng các lớp (trước là 0,05 — khối 11 lệch 0,06 vẫn đúng mà bị tô vàng). Không đổi dữ liệu, máy chủ hay cách tính.
+
 ## 1.87.0 (19/12/2026)
 
 - **Dòng TB môn theo đúng bảng của trường** (sếp chốt 19/12/2026). Trước đây dòng *TB môn* do web lấy trung bình cộng điểm các lớp, nên có thể lệch 0,01–0,02 so với bảng của trường (trường thường tính theo toàn bộ học sinh). Ví dụ khối 10 đầu năm: Toán 8,28 / 8,29; T. Anh 7,88 / 7,90.
