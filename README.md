@@ -549,6 +549,15 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.87.0 (19/12/2026)
+
+- **Dòng TB môn theo đúng bảng của trường** (sếp chốt 19/12/2026). Trước đây dòng *TB môn* do web lấy trung bình cộng điểm các lớp, nên có thể lệch 0,01–0,02 so với bảng của trường (trường thường tính theo toàn bộ học sinh). Ví dụ khối 10 đầu năm: Toán 8,28 / 8,29; T. Anh 7,88 / 7,90.
+  - Đọc ảnh (`public/js/doc-diem-mon.js`) đọc thêm **dòng TB môn cuối bảng** (trả về `tbMon`). Cách đọc dòng các lớp giữ nguyên.
+  - Bảng nhập (`public/js/pages/chatluong.js`): dòng TB môn là ô sửa được. Ô có số thì đó là số của trường; dòng nhỏ **cộng lớp x,xx** hiện khi số máy cộng khác số của trường. Lệch quá 0,05 thì tô vàng. Ô để trống thì hiện trung bình cộng các lớp (chữ nghiêng). Lưu cùng nút *Lưu bảng điểm*.
+  - Bảng mới `tb_mon_truong (loai, khoi, mon, diem)`, API `GET/PUT /api/tb-mon-truong` (BGH, hoặc đồng chí BCH được giao nhập chất lượng thi). **Chỉ để hiển thị**: điểm TB lớp, hạng, bậc vẫn tính từ `diem_mon` như cũ; bảng cũ không đổi; sao lưu, đồng bộ tự mang theo bảng mới.
+  - Ảnh bảng điểm đã lưu **không hiện ngày giờ tải ảnh** nữa (tab nhập và tab Kết quả so sánh).
+  - Thử trên dữ liệu mẫu: đọc ảnh bảng khối 10 → 11 lớp đúng, TB môn 8,29 / 8,10 / 7,90; lưu và tải lại đúng; điểm 0–10, khối 10–12 mới nhận; tài khoản GVCN bị từ chối (403); kết quả chất lượng thi trước/sau giống hệt. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37, chờ lớp trực 21/21.
+
 ## 1.86.1 (18/12/2026)
 
 - **Ghi rõ dòng của chính lớp trực ở *Duyệt số liệu các lớp*** (sếp chốt 18/12/2026; chỉ đổi chữ hiển thị trong `public/js/pages/baocaolop.js`, không đổi quyền duyệt, máy chủ hay dữ liệu).

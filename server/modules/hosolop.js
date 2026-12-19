@@ -92,6 +92,29 @@ function register(r) {
     return { ok: true, co_diem: n };
   });
 
+  // 1.87.0: dòng TB môn theo bảng của trường (đọc từ ảnh / gõ tay). Chỉ hiển thị; điểm TB lớp, hạng, bậc vẫn tính từ diem_mon như cũ.
+  r.get('/api/tb-mon-truong', () => db.all('SELECT * FROM tb_mon_truong'));
+  r.put('/api/tb-mon-truong', { roles: ['bgh', 'bch'] }, ({ user, body }) => {
+    batNhiemVu(user, 'ldvs_cl', ['bgh']);
+    if (!['moc', 'hk1', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, hk1 hoặc hk2');
+    const ds = Array.isArray(body.ds) ? body.ds : [];
+    if (ds.length > 100) throw new HttpError(400, 'Quá nhiều ô TB môn trong một lần lưu');
+    const sach = ds.map((it) => {
+      const khoi = Number(it.khoi); if (![10, 11, 12].includes(khoi)) throw new HttpError(400, 'Khối phải là 10, 11 hoặc 12');
+      if (!MON_HOP_LE.includes(it.mon)) throw new HttpError(400, `Môn "${it.mon}" không có trong danh sách`);
+      return { khoi, mon: it.mon, diem: it.diem === '' || it.diem == null ? null : batSo(it.diem, `TB môn ${it.mon} khối ${khoi}`, { min: 0, max: 10 }) };
+    });
+    let n = 0;
+    db.tx(() => {
+      for (const it of sach) {
+        db.run('DELETE FROM tb_mon_truong WHERE loai=? AND khoi=? AND mon=?', body.loai, it.khoi, it.mon);
+        if (it.diem != null) { db.run('INSERT INTO tb_mon_truong (loai,khoi,mon,diem) VALUES (?,?,?,?)', body.loai, it.khoi, it.mon, it.diem); n++; }
+      }
+    });
+    ghiNhatKy(user, 'Nhập TB môn theo bảng của trường', body.loai, `${n} ô có số`);
+    return { ok: true, co_diem: n };
+  });
+
   r.put('/api/chat-luong', { roles: ['bgh', 'bch'] }, ({ user, body }) => {
     batNhiemVu(user, 'ldvs_cl', ['bgh']); // đồng chí BCH được giao nhận số liệu từ BGH để nhập (1.23.0); chưa giao thì BGH nhập như cũ
     if (!['moc', 'hk1', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, hk1 hoặc hk2');

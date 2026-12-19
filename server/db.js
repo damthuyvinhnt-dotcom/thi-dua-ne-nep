@@ -143,6 +143,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS anh_chat_luong (
   id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL, khoi INTEGER NOT NULL, mime TEXT NOT NULL, du_lieu BLOB NOT NULL,
   tao_boi INTEGER, tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')), da_xoa INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ix_acl_loai ON anh_chat_luong(loai, khoi, da_xoa);`);
+// 1.87.0: dòng "TB môn" trên bảng điểm của TRƯỜNG (đọc từ ảnh hoặc gõ), mỗi đợt + khối + môn một số. Chỉ để hiển thị, KHÔNG dùng tính điểm TB lớp, hạng, bậc.
+db.exec(`CREATE TABLE IF NOT EXISTS tb_mon_truong (loai TEXT NOT NULL, khoi INTEGER NOT NULL, mon TEXT NOT NULL, diem REAL NOT NULL, PRIMARY KEY (loai, khoi, mon));`);
 themCot('ghi_nhan', 'ngay_chua_ro', 'INTEGER NOT NULL DEFAULT 0'); // 1 = bảng tổng hợp không ghi rõ ngày: ngày lưu tạm là ngày đầu tuần, KHÔNG hiển thị (1.50.1)
 themCot('lop', 'mon', "TEXT NOT NULL DEFAULT ''"); // môn GVCN đang dạy
 themCot('ve_sinh', 'lan_id', 'INTEGER');

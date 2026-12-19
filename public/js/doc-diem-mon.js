@@ -29,8 +29,9 @@ export function chuanDiem(raw) {
 
 /**
  * Đọc một ảnh bảng điểm của một khối.
- * @returns {Promise<{dong: Array<Record<string,{v:string,nghi:boolean}>>, canhBao: string[], soCot: number, soDong: number}>}
+ * @returns {Promise<{dong: Array<Record<string,{v:string,nghi:boolean}>>, tbMon: Record<string,{v:string,nghi:boolean}>|null, canhBao: string[], soCot: number, soDong: number}>}
  *   dong[i] = các môn của dòng thứ i (lớp thứ i của khối); v = '' nếu ô trống.
+ *   tbMon = dòng "TB môn" cuối bảng (số của trường, 1.87.0); null nếu máy không chắc dòng nào là dòng TB môn.
  */
 export async function docBangDiemMon(file, khoi, baoTienDo, soLop) {
   const canhBao = [];
@@ -55,7 +56,8 @@ export async function docBangDiemMon(file, khoi, baoTienDo, soLop) {
   }
   // dòng dữ liệu: dòng tiêu đề (cao hơn, bị loại) rồi các lớp, cuối cùng là dòng "TB môn"
   const sl = soLop || 11;
-  let dsDong = dongHop;
+  let dsDong = dongHop; let dongTb = null; // 1.87.0: dòng TB môn cuối bảng — đọc riêng, không lẫn vào các lớp
+  if (dongHop.length >= sl + 1) dongTb = dongHop[dongHop.length - 1];
   if (dsDong.length >= sl + 2) dsDong = dsDong.slice(dsDong.length - sl - 1, dsDong.length - 1); // bỏ tiêu đề phía trên, bỏ dòng TB môn cuối
   else if (dsDong.length === sl + 1) dsDong = dsDong.slice(0, sl); // đã bị loại tiêu đề: sl lớp + TB môn
   else canhBao.push(`Máy thấy ${dongHop.length} dòng, khác ${sl + 1} dòng (${sl} lớp + TB môn). Hãy đối chiếu kỹ từng dòng với ảnh.`);
@@ -78,9 +80,8 @@ export async function docBangDiemMon(file, khoi, baoTienDo, soLop) {
   const cotDiem = []; for (let i = batDau; i < cot.length; i += 2) cotDiem.push(cot[i]);
   if (!(tbNhom(parDiem) > tbNhom(1 - parDiem) * 1.15)) canhBao.push('Máy khó phân biệt cột điểm với cột Xếp thứ. Hãy đối chiếu kỹ tên môn từng cột với ảnh.');
   const worker = await layCongNhan(null);
-  const dong = []; const tong = dsDong.length * mon.length; let xong = 0;
-  for (let di = 0; di < dsDong.length; di++) {
-    const r = dsDong[di]; const kq = {};
+  const dong = []; const tong = (dsDong.length + (dongTb ? 1 : 0)) * mon.length; let xong = 0;
+  const docDong = async (r) => { const kq = {};
     for (let j = 0; j < mon.length; j++) {
       xong++; if (baoTienDo) baoTienDo(Math.round((xong / tong) * 100));
       const cc = cotDiem[j]; if (!cc) { kq[mon[j]] = { v: '', nghi: false }; continue; }
@@ -106,9 +107,11 @@ export async function docBangDiemMon(file, khoi, baoTienDo, soLop) {
       if (Number(vv) < 4) nghi = true;
       kq[mon[j]] = { v: vv, nghi };
     }
-    dong.push(kq);
-  }
+    return kq;
+  };
+  for (const r of dsDong) dong.push(await docDong(r));
+  const tbMon = dongTb ? await docDong(dongTb) : null;
   const nghi = dong.reduce((a, d) => a + Object.values(d).filter((x) => x.nghi).length, 0);
   if (nghi) canhBao.unshift(`Có ${nghi} ô máy chưa chắc chắn (tô vàng), hãy đối chiếu với ảnh trước khi lưu.`);
-  return { dong, canhBao, soCot: cot.length, soDong: dongHop.length };
+  return { dong, tbMon, canhBao, soCot: cot.length, soDong: dongHop.length };
 }

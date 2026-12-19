@@ -33,7 +33,7 @@ export async function render(root) {
     }));
   };
   const nd = root.querySelector('#nd');
-  let grid = {}; let nghi = new Set(); let cu = {}; let anh = {}; let daSua = false; let kqCl = null; let daLuu = []; // daLuu: ảnh bảng điểm đã lưu trên web (1.84.0)
+  let grid = {}; let nghi = new Set(); let cu = {}; let anh = {}; let daSua = false; let kqCl = null; let daLuu = []; let tbTr = {}; let tbNghi = new Set(); // tbTr['10|TOAN'] = TB môn theo bảng của trường (1.87.0) // daLuu: ảnh bảng điểm đã lưu trên web (1.84.0)
   const bac = (b) => (b == null ? '<span class="muted">—</span>' : b > 0 ? `<span class="pos">+${b}</span>` : b < 0 ? `<span class="neg">${b}</span>` : '0');
 
   async function tai() {
@@ -48,7 +48,9 @@ export async function render(root) {
       return;
     }
     const dm = (await get('/diem-mon')).filter((r) => r.loai === st.loai);
-    grid = {}; nghi = new Set(); cu = {}; daSua = false;
+    const tt = (await get('/tb-mon-truong').catch(() => [])).filter((r) => r.loai === st.loai);
+    grid = {}; nghi = new Set(); cu = {}; daSua = false; tbTr = {}; tbNghi = new Set();
+    for (const r of tt) tbTr[`${r.khoi}|${r.mon}`] = Number(r.diem).toFixed(2);
     for (const l of S.lops) grid[l.id] = {};
     for (const r of dm) if (grid[r.lop_id]) grid[r.lop_id][r.mon] = Number(r.diem).toFixed(2);
     for (const x of kqCl.ds) if (!Object.keys(grid[x.lop_id] || {}).length && x[st.loai] != null) cu[x.lop_id] = x[st.loai]; // điểm TB nhập thẳng theo cách cũ
@@ -60,7 +62,7 @@ export async function render(root) {
   function veBang() {
     const k = st.khoi; const lops = S.lops.filter((l) => l.khoi === k); const mons = monKhoi(k);
     nd.innerHTML = `<div class="card"><h2>${esc(LOAI[st.loai])}</h2>
-      <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, dòng <b>TB môn</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
+      <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Dòng <b>TB môn</b> ghi đúng số trên bảng của trường (máy đọc từ ảnh, sửa được); ô TB môn để trống thì máy ghi trung bình cộng các lớp (chữ nghiêng). Dòng TB môn chỉ để đối chiếu, không ảnh hưởng điểm TB lớp, hạng, bậc. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
       ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
       ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; sếp kiểm tra rồi bấm Lưu)</span></summary>
         <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
@@ -71,7 +73,7 @@ export async function render(root) {
       ${anh[k] ? `<div style="margin:8px 0"><div class="small muted">Ảnh đã chọn của khối ${k} (bấm để xem to, đối chiếu với bảng bên dưới):</div><img src="${anh[k].url}" data-xem="${anh[k].url}" alt="Ảnh bảng điểm khối ${k}" style="max-width:100%;max-height:340px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"></div>` : ''}
       <div class="tw"><table class="table-in" id="bd"><thead><tr><th>STT</th><th>Lớp</th>${mons.map((m) => `<th>${TEN_MON[m]}</th><th class="small muted">Xếp thứ</th>`).join('')}<th style="background:#d6e4f7">Điểm TB lớp</th><th style="background:#d6e4f7">Hạng</th></tr></thead><tbody>
       ${lops.map((l, i) => `<tr><td>${i + 1}</td><td><b>${esc(l.ten || l.id)}</b></td>${mons.map((m) => `<td style="text-align:center"><input type="number" step="0.01" min="0" max="10" inputmode="decimal" data-l="${l.id}" data-m="${m}" aria-label="${TEN_MON[m]} lớp ${esc(l.ten || l.id)}" value="${esc(grid[l.id]?.[m] ?? '')}" ${sua ? '' : 'disabled'} style="width:68px;text-align:center${nghi.has(`${l.id}|${m}`) ? ';background:#fff3b0;border-color:#d9a400' : ''}"></td><td class="num" data-xt="${l.id}|${m}" style="background:#eef3fb"></td>`).join('')}<td class="num" data-tbl="${l.id}" style="background:#f3f7fd;font-weight:700"></td><td class="num" data-hl="${l.id}" style="background:#f3f7fd;font-weight:700"></td></tr>`).join('')}
-      <tr style="background:#e8f0fb;font-weight:700"><td colspan="2">TB môn</td>${mons.map((m) => `<td class="num" data-tbm="${m}"></td><td></td>`).join('')}<td class="num" data-tball></td><td></td></tr>
+      <tr style="background:#e8f0fb;font-weight:700"><td colspan="2">TB môn</td>${mons.map((m) => `<td class="num" style="text-align:center">${sua ? `<input type="number" step="0.01" min="0" max="10" inputmode="decimal" data-tbt="${m}" aria-label="TB môn ${TEN_MON[m]} khối ${k} (số của trường)" value="${esc(tbTr[`${k}|${m}`] ?? '')}" style="width:68px;text-align:center;font-weight:700">` : `<span data-tbm="${m}"></span>`}<div class="small muted" data-tbg="${m}" style="font-weight:400"></div></td><td></td>`).join('')}<td class="num" data-tball></td><td></td></tr>
       </tbody></table></div>
       ${sua ? `<div class="row between" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:8px"><span class="small muted">Lưu ghi cả 3 khối của tab này một lần.</span><button class="btn" id="luu">💾 Lưu bảng điểm (cả 3 khối)</button></div>` : ''}</div>`;
     tinh();
@@ -81,6 +83,11 @@ export async function render(root) {
       if (String(i.value).trim() === '') delete grid[l][m]; else grid[l][m] = i.value;
       nghi.delete(`${l}|${m}`); i.style.background = ''; i.style.borderColor = ''; datSua(); tinh();
     }));
+    nd.querySelectorAll('input[data-tbt]').forEach((i) => i.addEventListener('input', () => {
+      const key = `${k}|${i.dataset.tbt}`;
+      if (String(i.value).trim() === '') delete tbTr[key]; else tbTr[key] = i.value;
+      tbNghi.delete(key); datSua(); tinh();
+    }));
     nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, `Ảnh bảng điểm khối ${k}`)));
     if (sua) { nd.querySelector('#luu').addEventListener('click', (e) => luu(e.target)); guiAnh(); veDsAnh(); }
     veAnhLuu();
@@ -88,13 +95,12 @@ export async function render(root) {
 
   // ---- 1.84.0: ảnh bảng điểm ĐÃ LƯU trên web (mỗi đợt + khối một ảnh) để đối chứng
   const anhCua = (loai, k) => daLuu.find((a) => a.loai === loai && a.khoi === k);
-  const ngayGio = (t) => esc(String(t || '').slice(0, 16));
   /** Tab Kết quả so sánh: ảnh mốc / HK I / HK II của một khối. */
   function anhKq(k) {
     const co = ['moc', 'hk1', 'hk2'].map((l) => [l, anhCua(l, k)]).filter((x) => x[1]);
     if (!co.length) return '<p class="small muted">Chưa lưu ảnh bảng điểm của khối này.</p>';
     const ten = { moc: 'Mốc', hk1: 'HK I', hk2: 'HK II' };
-    return `<div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 10px"><span class="small muted" style="align-self:center">📷 Ảnh bảng điểm để đối chứng (bấm để xem to):</span>${co.map(([l, a]) => `<div style="width:130px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm ${ten[l]} khối ${k}" title="Bấm để xem to" loading="lazy" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small"><b>${ten[l]}</b> <span class="muted">${ngayGio(a.tao_luc)}</span></div></div>`).join('')}</div>`;
+    return `<div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 10px"><span class="small muted" style="align-self:center">📷 Ảnh bảng điểm để đối chứng (bấm để xem to):</span>${co.map(([l, a]) => `<div style="width:130px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm ${ten[l]} khối ${k}" title="Bấm để xem to" loading="lazy" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small"><b>${ten[l]}</b></div></div>`).join('')}</div>`;
   }
   /** Tab nhập: ảnh đã lưu của đợt + khối đang xem; người nhập được tải ảnh khác / xoá ảnh. */
   function veAnhLuu() {
@@ -102,7 +108,7 @@ export async function render(root) {
     const k = st.khoi; const a = anhCua(st.loai, k);
     const docMoi = anh[k] && anh[k].file && anh[k].loai === st.loai && !anh[k].daGui ? anh[k] : null; // ảnh vừa đọc điểm, chưa lưu
     box.innerHTML = `<div class="card" style="margin:8px 0;padding:10px 12px"><div class="small"><b>📷 Ảnh bảng điểm đã lưu — ${esc(LOAI[st.loai])}, khối ${k}</b> <span class="muted">(để mọi người đối chứng điểm)</span></div>
-      ${a ? `<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm đã lưu khối ${k}" title="Bấm để xem to" style="max-width:260px;max-height:200px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><span class="small muted">Lưu lúc ${ngayGio(a.tao_luc)}</span>${sua ? '<button class="btn sm ghost" id="xoaAnhLuu" type="button">Xoá ảnh</button>' : ''}</div>` : '<div class="small muted" style="margin-top:4px">Chưa có ảnh.</div>'}
+      ${a ? `<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:6px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm đã lưu khối ${k}" title="Bấm để xem to" style="max-width:260px;max-height:200px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in">${sua ? '<button class="btn sm ghost" id="xoaAnhLuu" type="button">Xoá ảnh</button>' : ''}</div>` : '<div class="small muted" style="margin-top:4px">Chưa có ảnh.</div>'}
       ${sua && docMoi ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="small">Ảnh vừa dùng để đọc điểm khối ${k} <b>chưa lưu</b>:</span><button class="btn sm" id="luuAnhDoc" type="button">💾 Lưu ảnh vừa đọc</button></div>` : ''}
       ${sua ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><label class="small" for="fAnhLuu">${a ? 'Thay bằng ảnh khác' : 'Chọn ảnh'} (chỉ lưu ảnh, không đọc điểm, không đổi bảng điểm):</label><input id="fAnhLuu" type="file" accept="image/*"><label class="btn sm sec" for="cAnhLuu" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnhLuu" type="file" accept="image/*" capture="environment" hidden><button class="btn sm" id="luuAnhChon" type="button" disabled>💾 Lưu ảnh</button></div>
         <div id="xemAnhChon" style="margin-top:6px"></div><div class="small muted">Dùng <b>📷 Nhập từ ảnh chụp</b> ở trên rồi bấm <b>Lưu bảng điểm</b> thì ảnh cũng tự được lưu.</div>` : ''}</div>`;
@@ -154,7 +160,14 @@ export async function render(root) {
     for (const m of mons) {
       const h = xepHang(lops.map((l) => ({ id: l.id, v: val(l, m) })));
       for (const l of lops) { const c = nd.querySelector(`[data-xt="${l.id}|${m}"]`); if (c) c.textContent = h.get(l.id) ?? ''; }
-      const t = nd.querySelector(`[data-tbm="${m}"]`); if (t) { const v = lamTron(tb(lops.map((l) => val(l, m)))); t.textContent = v == null ? '' : v.toFixed(2); }
+      // 1.87.0: TB môn của trường (nếu có) đứng trước; số máy cộng các lớp ghi nhỏ bên dưới khi khác; lệch quá 0,05 thì tô vàng để kiểm tra
+      const vt = lamTron(tb(lops.map((l) => val(l, m)))); const vs = soDiem(tbTr[`${k}|${m}`]);
+      const t = nd.querySelector(`[data-tbm="${m}"]`);
+      if (t) { t.textContent = vs != null ? vs.toFixed(2) : vt == null ? '' : vt.toFixed(2); t.style.fontStyle = vs == null ? 'italic' : ''; }
+      const ip = nd.querySelector(`[data-tbt="${m}"]`); const lech = vs != null && vt != null && Math.abs(vs - vt) > 0.05;
+      if (ip) { ip.placeholder = vt == null ? '' : vt.toFixed(2); const vang = lech || tbNghi.has(`${k}|${m}`); ip.style.background = vang ? '#fff3b0' : ''; ip.style.borderColor = vang ? '#d9a400' : ''; }
+      const g = nd.querySelector(`[data-tbg="${m}"]`);
+      if (g) { g.textContent = vs != null && vt != null && vs.toFixed(2) !== vt.toFixed(2) ? `cộng lớp ${vt.toFixed(2)}` : ''; g.title = lech ? 'Lệch nhiều so với trung bình cộng các lớp: kiểm tra lại số đọc từ ảnh' : 'Trung bình cộng điểm các lớp (máy tính). Trường có thể tính theo toàn bộ học sinh nên lệch chút ít.'; g.style.color = lech ? '#a15c00' : ''; }
     }
     const tl = lops.map((l) => ({ id: l.id, v: tb(mons.map((m) => val(l, m))) ?? cu[l.id] ?? null }));
     const hl = xepHang(tl.map((x) => ({ id: x.id, v: x.v == null ? null : lamTron(x.v, 3) })));
@@ -169,11 +182,13 @@ export async function render(root) {
   async function luu(btn) {
     const kiem = [];
     for (const l of S.lops) for (const [m, v] of Object.entries(grid[l.id] || {})) { const d = soDiem(v); if (d == null || d < 0 || d > 10) kiem.push(`${l.id} ${TEN_MON[m]}: "${v}"`); }
+    for (const [key, v] of Object.entries(tbTr)) { const d = soDiem(v); if (d == null || d < 0 || d > 10) kiem.push(`TB môn khối ${key.split('|')[0]} ${TEN_MON[key.split('|')[1]]}: "${v}"`); }
     if (kiem.length) { toast(`Điểm không hợp lệ (phải từ 0 đến 10): ${kiem.slice(0, 4).join('; ')}`, 'bad'); return; }
-    if (nghi.size && !confirm(`Còn ${nghi.size} ô tô vàng (máy chưa chắc chắn) mà sếp chưa sửa hoặc chưa xác nhận. Vẫn lưu?`)) return;
+    if (nghi.size + tbNghi.size && !confirm(`Còn ${nghi.size + tbNghi.size} ô tô vàng (máy chưa chắc chắn) mà sếp chưa sửa hoặc chưa xác nhận. Vẫn lưu?`)) return;
     const ds = [];
     for (const l of S.lops) for (const m of TAT_CA_MON) { const d = soDiem(grid[l.id]?.[m]); ds.push({ lop_id: l.id, mon: m, diem: d == null ? '' : d }); }
-    const ok = await lam(btn, () => put('/diem-mon', { loai: st.loai, ds }), 'Đã lưu bảng điểm. Điểm TB lớp và thứ hạng đã cập nhật');
+    const dsTb = []; for (const k of [10, 11, 12]) for (const m of TAT_CA_MON) { const d = soDiem(tbTr[`${k}|${m}`]); dsTb.push({ khoi: k, mon: m, diem: d == null ? '' : d }); }
+    const ok = await lam(btn, async () => { const kq = await put('/diem-mon', { loai: st.loai, ds }); await put('/tb-mon-truong', { loai: st.loai, ds: dsTb }); return kq; }, 'Đã lưu bảng điểm. Điểm TB lớp và thứ hạng đã cập nhật');
     if (ok !== undefined) { daSua = false; await guiAnhDaDoc(); await tai(); }
   }
 
@@ -221,6 +236,11 @@ export async function render(root) {
             if (x.nghi) nghi.add(`${l.id}|${m}`); else nghi.delete(`${l.id}|${m}`);
           }
         });
+        if (kq.tbMon) for (const m of mons) { // 1.87.0: dòng TB môn của trường
+          const x = kq.tbMon[m]; if (!x) continue; const key = `${c.khoi}|${m}`;
+          if (x.v) tbTr[key] = x.v; else delete tbTr[key];
+          if (x.nghi) tbNghi.add(key); else tbNghi.delete(key);
+        } else canh.push(`Khối ${c.khoi}: máy chưa nhận ra dòng TB môn trong ảnh, dòng TB môn đang ghi trung bình cộng các lớp (có thể gõ số của trường vào).`);
         anh[c.khoi] = { url: c.url, file: c.file, loai: st.loai }; nDoc++; daSua = true; st.khoi = c.khoi;
       }
     } catch (e) { hien(`Không đọc được ảnh: ${esc(e.message || e)}`, 'note bad small'); btn.disabled = false; return; }
