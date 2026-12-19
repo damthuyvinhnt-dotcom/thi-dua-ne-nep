@@ -168,13 +168,29 @@ async function docSdbTuAnh(anhId, lopId, nguoi) {
 }
 /** Ảnh cắt cột 5–6 của từng ngày (1.29.0) — giữ trong bộ nhớ theo id ảnh (ảnh không đổi nội dung). */
 const CAT_NHO = new Map();
+// 1.87.2 (19/12/2026): tối 18/12 nhiều lớp cùng gửi ảnh → hàng chờ cắt ảnh dồn tới 4 phút, máy chủ quá tải, trang khác cũng lỗi 502.
+// Nay: cùng một ảnh đang cắt thì dùng chung kết quả; đang cắt đủ TOI_DA_CAT ảnh thì báo bận ngay (ảnh đầy đủ vẫn xem ở mục 1);
+// ảnh không cắt được thì nhớ 10 phút, không cắt lại liên tục.
+const DANG_CAT = new Map(); const LOI_CAT = new Map(); const TOI_DA_CAT = 3;
 async function catSdbTuAnh(a) {
   if (!MAY.coSanCat()) return { bat: false }; // 1.78.0: bản nhẹ trên host vẫn cắt được
   if (CAT_NHO.has(a.id)) return CAT_NHO.get(a.id);
+  const l = LOI_CAT.get(a.id); if (l && Date.now() - l.luc < 600000) throw new HttpError(422, l.loi);
+  if (DANG_CAT.has(a.id)) return DANG_CAT.get(a.id);
+  if (DANG_CAT.size >= TOI_DA_CAT) throw new HttpError(429, 'Máy đang bận cắt ảnh của các lớp khác nên chưa cắt ảnh này theo ngày. Ảnh đầy đủ vẫn xem ở mục 1; lát nữa mở lại là có ảnh theo ngày.');
+  const p = catSdbThat(a).finally(() => DANG_CAT.delete(a.id));
+  DANG_CAT.set(a.id, p);
+  return p;
+}
+async function catSdbThat(a) {
   const cac = db.all('SELECT id FROM anh_bao_cao WHERE bao_cao_id = (SELECT bao_cao_id FROM anh_bao_cao WHERE id = ?) AND da_xoa = 0 ORDER BY id', a.id).map((x) => x.id);
   let r;
   try { r = await MAY.catNgay(Buffer.from(a.du_lieu), cac.indexOf(a.id) === 1 ? 5 : 2); }
-  catch (e) { throw new HttpError(422, 'Ảnh này không cắt được theo ngày (có thể là trang Tổng hợp hoặc chụp chưa đủ trang): ' + e.message); }
+  catch (e) {
+    const loi = 'Ảnh này không cắt được theo ngày (có thể là trang Tổng hợp hoặc chụp chưa đủ trang): ' + e.message;
+    if (!/quá lâu|đã dừng|Không chạy được/.test(e.message)) { if (LOI_CAT.size > 300) LOI_CAT.delete(LOI_CAT.keys().next().value); LOI_CAT.set(a.id, { loi, luc: Date.now() }); }
+    throw new HttpError(422, loi);
+  }
   const kq = { bat: true, anh_id: a.id, loai: r.loai || '', xoay: [90, 180, 270].includes(r.xoay) ? r.xoay : 0, ngay: (r.ngay || []).filter((n) => Number.isInteger(n.thu) && typeof n.anh === 'string' && n.anh.startsWith('data:image/jpeg;base64,') && n.anh.length < 600000).map((n) => ({ thu: n.thu, anh: n.anh, chac: n.chac !== false })) };
   if (r.loai) db.run('UPDATE anh_bao_cao SET loai = ? WHERE id = ?', r.loai, a.id);
   if (CAT_NHO.size > 300) CAT_NHO.delete(CAT_NHO.keys().next().value);

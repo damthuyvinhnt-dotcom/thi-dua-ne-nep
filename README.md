@@ -549,6 +549,13 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.87.2 (19/12/2026)
+
+- **Chống quá tải khi nhiều lớp cùng gửi ảnh sổ đầu bài** (sếp yêu cầu 19/12/2026 "các chức năng phải chạy tốt, không lúc được lúc không"). Nhật ký ZoCloud tối 18/12 (21:35–22:05): hàng chục yêu cầu cắt ảnh theo ngày (`/api/bao-cao-lop/cat-sdb`) xếp hàng chờ một máy cắt duy nhất, nhiều yêu cầu chờ tới 4 phút rồi báo lỗi; máy chủ quá tải nên một số yêu cầu khác (đăng xuất, duyệt cùng lúc) cũng lỗi 502.
+  - `server/modules/baocaolop.js`: cùng một ảnh đang cắt thì mọi người mở dùng chung một lần cắt; đang cắt đủ 3 ảnh thì báo ngay "Máy đang bận…" (ảnh đầy đủ vẫn xem ở mục 1, mở lại sau là có ảnh theo ngày); ảnh không cắt được thì nhớ 10 phút, không cắt lại liên tục. Ảnh đã cắt vẫn nhớ như trước.
+  - Không đổi dữ liệu, giao diện hay quyền; báo cáo lớp, duyệt, chấm điểm không phụ thuộc phần cắt ảnh này.
+  - Thử giả lập: 5 người mở cùng ảnh → cắt 1 lần; 7 ảnh cùng lúc → 3 cắt, 4 báo bận ngay; mở lại → lấy ngay; ảnh hỏng → lần 2 trả lỗi ngay. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37, chờ lớp trực 21/21; mở 165 trang + thẻ con bằng 4 vai (quản trị, BGH, BCH, GVCN): không lỗi.
+
 ## 1.87.1 (19/12/2026)
 
 - **Dòng TB môn gọn lại** (sếp chốt 19/12/2026, chỉ đổi hiển thị trong `public/js/pages/chatluong.js`): bỏ dòng nhỏ "cộng lớp …" dưới mỗi ô; ô TB môn chỉ tô vàng khi máy đọc chưa chắc hoặc lệch **quá 0,3** so với trung bình cộng các lớp (trước là 0,05 — khối 11 lệch 0,06 vẫn đúng mà bị tô vàng). Không đổi dữ liệu, máy chủ hay cách tính.
