@@ -1,7 +1,7 @@
 // TỔNG QUAN: việc cần làm trong tuần, lối tắt theo vai trò, đăng thông báo.
 import { get, post, put, del } from '../api.js';
 import { S } from '../app.js';
-import { esc, so, VAI_TRO, ngayVN, lam, toast, giaTri, hangHtml, xacNhan } from '../ui.js';
+import { esc, so, VAI_TRO, ngayVN, lam, toast, giaTri, hangHtml, xacNhan, xemAnhTo } from '../ui.js';
 import { thuNhoAnh } from './_anh.js';
 
 export async function render(root) {
@@ -79,7 +79,9 @@ export async function render(root) {
   };
   const veAnh = () => {
     const x = root.querySelector('#tbXem'); if (!x) return;
-    x.innerHTML = anhCho.map((a, i) => `<div style="position:relative"><img src="${a.url}" alt="Ảnh ${i + 1}" data-khong-xoay style="height:90px;border-radius:6px;border:1px solid var(--line)"><button type="button" class="btn sm ghost" data-bo="${i}" title="Bỏ ảnh này" style="position:absolute;top:2px;right:2px;padding:0 6px">✕</button></div>`).join('');
+    x.innerHTML = anhCho.map((a, i) => `<div style="position:relative"><img src="${a.url}" alt="Ảnh ${i + 1}" data-khong-xoay data-xem="${i}" title="Bấm để xem to" style="height:90px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in"><button type="button" class="btn sm ghost" data-bo="${i}" title="Bỏ ảnh này" style="position:absolute;top:2px;right:2px;padding:0 6px">✕</button></div>`).join('') + (anhCho.length ? '<div class="hint" style="flex-basis:100%;margin:0">Bấm vào ảnh để xem to, kiểm tra đúng tệp chưa; chọn nhầm thì bấm ✕ để bỏ.</div>' : '');
+    // 1.88.1: bấm ảnh nhỏ để xem to trước khi đăng/lưu (phòng chọn nhầm tệp).
+    x.querySelectorAll('[data-xem]').forEach((im) => im.addEventListener('click', () => { const i = Number(im.dataset.xem); xemAnhTo(anhCho[i].url, `Ảnh ${i + 1}/${anhCho.length}${anhCho[i].id ? ' (đã đăng)' : ' (mới chọn, chưa lưu)'}`); }));
     x.querySelectorAll('[data-bo]').forEach((b) => b.addEventListener('click', () => { const [a] = anhCho.splice(Number(b.dataset.bo), 1); boAnh(a); veAnh(); }));
   };
   const themAnh = async (e) => {
