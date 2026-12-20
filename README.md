@@ -549,6 +549,15 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.89.0 (20/12/2026)
+- **Thêm lỗi / tiêu chí mới ngay trên web** (chị yêu cầu, để dùng khi quy chế đổi hoặc trường khác dùng). *Cấu hình & danh mục*:
+  - Tab *Điểm lỗi nề nếp & học tập* → **➕ Thêm lỗi / việc tốt mới**: nhóm (nề nếp/học tập × trừ/cộng), nội dung, tính theo HS hay cả lớp, cách tính (điểm × số lần, hoặc theo bậc dưới 5 / 5–10 / từ 11 HS), ghi chú, cột Trực ghi/KL/ĐT/PL. Mã tự đặt `TM01, TM02…` (không trùng mã có sẵn hay mã máy tự bổ sung sau này). Tính bằng đúng công thức chung `scoring.js` (lỗi nề nếp theo HS làm mất điểm cộng "cả tuần không vi phạm" như lỗi cũ).
+  - Tab *Tiêu chí GVCN* → **➕ Thêm tiêu chí GVCN mới**: chọn mục có sẵn hoặc tạo mục mới (số La Mã tiếp theo, VD VII), điểm âm/dương, bộ phận theo dõi (quyết định ai được ghi), tuỳ chọn "không được quy đổi". Mã tự đặt tiếp theo mục (VD I.9). Danh sách tiêu chí thêm mới lưu ở `cau_hinh.tc_gvcn_them`; `GET /api/tieu-chi-gvcn` trả thêm `them_moi: 1` cho chúng.
+  - Xoá chỉ cho mục THÊM MỚI và chỉ khi chưa từng được ghi (ghi_nhan kể cả dòng đã xoá, báo cáo cán sự đang lưu; gvcn_ghi). Mục có sẵn chỉ tắt (bỏ tích Dùng).
+  - API: `POST/DELETE /api/danh-muc-loi[/:ma]`, `POST/DELETE /api/tieu-chi-gvcn[/:ma]` (chỉ quản trị). Không đổi cấu trúc bảng, không sửa dòng cũ.
+  - Nơi nhập: lỗi nề nếp/việc tốt mới tự hiện ở Nhập số liệu tuần (tab Nề nếp); lỗi học tập mới hiện ở tab *BCH ghi trực tiếp*; bảng tích học tập của cán sự giữ 9 cột cũ (chưa đổi, tránh ảnh hưởng việc nhập hằng ngày).
+  - Kiểm: trên bản sao CSDL thật (37 tuần), chụp toàn bộ kết quả tuần, học kỳ, GVCN, lớp tiên tiến, cả năm trước khi sửa → sau khi chạy mã mới → sau khi thêm 4 lỗi + 3 tiêu chí: **giống hệt từng byte**. Ghi thử ở tuần 30: 10A1 3 HS × 2 đ = −6 và mất +5 → 94; lỗi theo lớp +3 → 108; theo bậc 6 HS → −5, 2 HS → −2; cộng theo bậc 12 HS → +3; GVCN I.9 × 2 = −10, VII.1 = +2; 28 lớp còn lại và HK1 không đổi. Chặn: trùng tên, điểm 0/âm, nhóm sai, bậc theo lớp, xoá mục cũ, xoá mục đã ghi. Kiểm mã 37/37, module 17/17, giao diện 50 tệp.
+
 ## 1.88.1 (20/12/2026)
 - Khung đăng/sửa thông báo: **bấm vào ảnh nhỏ để xem to** (cả ảnh mới chọn chưa lưu lẫn ảnh đã đăng), để kiểm tra đúng tệp trước khi bấm Đăng/Lưu; nhầm thì bấm ✕ bỏ. Dùng chung khung xem ảnh của trang Xếp hạng (phóng to, xoay, Esc để đóng). Chỉ sửa `public/js/pages/tongquan.js`.
 

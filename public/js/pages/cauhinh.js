@@ -1,7 +1,7 @@
 // CẤU HÌNH & DANH MỤC (quản trị viên): lớp, hằng số thi đua, bảng điểm lỗi, tiêu chí GVCN. Mọi con số đều sửa được khi nhà trường đổi quy định.
-import { api, get, post, put } from '../api.js';
+import { api, get, post, put, del } from '../api.js';
 import { S, napNoiBo } from '../app.js';
-import { esc, lam, toast, tabs, bang, pill } from '../ui.js';
+import { esc, lam, toast, tabs, bang, pill, xacNhan } from '../ui.js';
 
 const HANG_SO = [
   ['diem_goc', 'Điểm gốc nề nếp / học tập mỗi tuần'], ['he_so_dai_tra', 'Hệ số học tập – lớp đại trà'], ['he_so_lop_chon', 'Hệ số học tập – lớp chọn'], ['nhan_hoc_tap', 'Nhân điểm học tập khi cộng vào tổng tuần'],
@@ -87,15 +87,56 @@ export async function render(root) {
   async function veLoi() {
     const ds = await get('/danh-muc-loi');
     const nhom = { nenep_tru: 'Nề nếp – điểm trừ', nenep_cong: 'Nề nếp – điểm cộng', hoctap_tru: 'Học tập – điểm trừ', hoctap_cong: 'Học tập – điểm cộng' };
-    nd.innerHTML = `<div class="note small">Sửa điểm khi nhà trường điều chỉnh. Mục "theo bậc" tính theo tổng số HS trong tuần (dưới 5 HS / 5–10 HS / từ 11 HS). Cột <b>KL</b>: tính vào "HS bị kỷ luật từ cảnh cáo"; <b>ĐT</b>: dùng điện thoại; <b>PL</b>: giao thông/pháp luật bị công an xử lý — 3 cột này phục vụ xét lớp tiên tiến. Cột <b>Trực ghi</b>: lỗi chỉ <b>lớp trực tuần / BCH Đoàn</b> ghi (ở Nhập số liệu tuần), cán sự lớp không thấy và không tự nhập — tránh một lỗi bị ghi hai lần.</div>` +
+    // 1.89.0: khung thêm lỗi / việc tốt mới
+    const formThem = `<details class="card" id="themLoi"><summary><b>➕ Thêm lỗi / việc tốt mới</b> <span class="small muted">(khi quy chế thi đua thay đổi hoặc trường khác dùng)</span></summary>
+      <form id="fLoi" autocomplete="off" style="margin-top:10px"><div class="fgrid">
+        <div><label for="lNhom">Nhóm</label><select id="lNhom" name="nhom" required><option value="">— Chọn —</option>${Object.entries(nhom).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+        <div class="full"><label for="lTen">Nội dung</label><input id="lTen" name="ten" required maxlength="300" placeholder="Ví dụ: Không đeo thẻ học sinh"></div>
+        <div><label for="lDv">Tính theo</label><select id="lDv" name="don_vi"><option value="hs">Từng học sinh (ghi tên / số HS)</option><option value="lop">Cả lớp (mỗi lần)</option></select></div>
+        <div><label for="lKieu">Cách tính điểm</label><select id="lKieu" name="kieu"><option value="don">Điểm × số lần (số HS)</option><option value="bac">Theo bậc trong tuần (dưới 5 / 5–10 / từ 11 HS)</option></select></div>
+        <div data-k="don"><label for="lDiem">Điểm mỗi lần / mỗi HS</label><input id="lDiem" name="diem" type="number" step="0.5" min="0.5" placeholder="VD 2"></div>
+        <div data-k="bac" hidden><label>Dưới 5 HS: điểm mỗi HS</label><input name="b1" type="number" step="0.5" min="0.5"></div>
+        <div data-k="bac" hidden><label>5–10 HS: điểm cả lớp</label><input name="b2" type="number" step="0.5" min="0.5"></div>
+        <div data-k="bac3" hidden><label>Từ 11 HS: điểm cả lớp</label><input name="b3" type="number" step="0.5" min="0.5"></div>
+        <div class="full"><label for="lGc">Ghi chú (không bắt buộc)</label><input id="lGc" name="ghi_chu" maxlength="500" placeholder="VD: 2 điểm/1 HS/1 lần — bổ sung tuần 15"></div>
+        <div class="full row" style="gap:16px;flex-wrap:wrap"><label class="chk"><input type="checkbox" name="chi_truc"> Chỉ lớp trực tuần / BCH ghi</label><label class="chk"><input type="checkbox" name="ky_luat"> KL</label><label class="chk"><input type="checkbox" name="dien_thoai"> ĐT</label><label class="chk"><input type="checkbox" name="phap_luat"> PL</label></div>
+      </div>
+      <div class="note small" style="margin-top:8px">Mục mới chỉ tính điểm từ khi được ghi cho lớp; <b>điểm các tuần đã có không thay đổi</b>. Lỗi nề nếp tính theo học sinh sẽ làm lớp mất điểm cộng "cả tuần không có HS vi phạm" như các lỗi khác. Thêm nhầm mà chưa ghi cho lớp nào thì xoá được; đã ghi rồi thì chỉ tắt (bỏ tích <i>Dùng</i>).<br><b>Nơi nhập mục mới:</b> lỗi nề nếp, việc tốt → trang <i>Nhập số liệu tuần</i> (tab Nề nếp, mục lỗi khác) như các lỗi cũ; lỗi / điểm cộng <b>học tập</b> mới → BCH Đoàn, quản trị nhập ở tab <i>BCH ghi trực tiếp</i>. Bảng tích học tập của cán sự lớp vẫn giữ 9 cột cũ.</div>
+      <div style="margin-top:10px"><button class="btn">Thêm mục</button></div></form></details>`;
+    nd.innerHTML = formThem + `<div class="note small">Sửa điểm khi nhà trường điều chỉnh. Mục "theo bậc" tính theo tổng số HS trong tuần (dưới 5 HS / 5–10 HS / từ 11 HS). Cột <b>KL</b>: tính vào "HS bị kỷ luật từ cảnh cáo"; <b>ĐT</b>: dùng điện thoại; <b>PL</b>: giao thông/pháp luật bị công an xử lý — 3 cột này phục vụ xét lớp tiên tiến. Cột <b>Trực ghi</b>: lỗi chỉ <b>lớp trực tuần / BCH Đoàn</b> ghi (ở Nhập số liệu tuần), cán sự lớp không thấy và không tự nhập — tránh một lỗi bị ghi hai lần.</div>` +
       Object.entries(nhom).map(([k, t]) => `<h3>${t}</h3><div class="tw"><table class="table-in"><thead><tr><th>Nội dung</th><th>Điểm</th><th>Theo bậc (dưới 5 / 5–10 / từ 11)</th><th>KL</th><th>ĐT</th><th>PL</th><th title="Chỉ lớp trực tuần / BCH ghi">Trực ghi</th><th>Dùng</th><th></th></tr></thead><tbody>
       ${ds.filter((l) => l.nhom === k).map((l) => { const ts = l.tham_so ? JSON.parse(l.tham_so) : null; return `<tr data-ma="${l.ma}" data-kieu="${l.kieu}"><td style="min-width:260px"><input name="ten" value="${esc(l.ten)}"><div class="hint">${esc(l.ghi_chu || '')} · ${l.don_vi === 'lop' ? 'tính theo lớp' : l.don_vi === 'hs' ? 'tính theo HS' : l.don_vi === 'nv' ? 'theo nhiệm vụ' : 'theo giờ'}${l.kieu === 'tu_dong' ? ' · tự động' : ''}</div></td>
         <td><input name="diem" type="number" step="0.5" min="0" value="${l.diem}" style="width:80px"></td>
         <td>${ts ? `<div class="row" style="flex-wrap:nowrap"><input name="b1" type="number" step="0.5" min="0" value="${ts.duoi5}" style="width:64px"><input name="b2" type="number" step="0.5" min="0" value="${ts.tu5}" style="width:64px">${l.nhom.endsWith('_tru') ? `<input name="b3" type="number" step="0.5" min="0" value="${ts.tu11 ?? ts.tu5}" style="width:64px">` : ''}</div>` : '—'}</td>
         <td class="center"><input type="checkbox" name="ky_luat" ${l.ky_luat ? 'checked' : ''}></td><td class="center"><input type="checkbox" name="dien_thoai" ${l.dien_thoai ? 'checked' : ''}></td><td class="center"><input type="checkbox" name="phap_luat" ${l.phap_luat ? 'checked' : ''}></td>
         <td class="center">${l.kieu === 'tu_dong' || l.kieu === 'gio' || l.don_vi === 'nv' ? '—' : `<input type="checkbox" name="chi_truc" ${l.chi_truc ? 'checked' : ''}>`}</td>
-        <td class="center"><input type="checkbox" name="hoat_dong" ${l.hoat_dong ? 'checked' : ''}></td><td><button class="btn sm">Lưu</button></td></tr>`; }).join('')}</tbody></table></div>`).join('');
-    nd.querySelectorAll('tr[data-ma]').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
+        <td class="center"><input type="checkbox" name="hoat_dong" ${l.hoat_dong ? 'checked' : ''}></td><td style="white-space:nowrap"><button class="btn sm" data-luu>Lưu</button>${/^TM\d+$/.test(l.ma) ? ` <button class="btn sm ghost" data-xoa-loi title="Xoá mục thêm nhầm (chỉ khi chưa ghi cho lớp nào)">Xoá</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
+    const f = nd.querySelector('#fLoi');
+    const doiKieu = () => {
+      const bac = f.kieu.value === 'bac';
+      f.querySelectorAll('[data-k=don]').forEach((x) => { x.hidden = bac; });
+      f.querySelectorAll('[data-k=bac]').forEach((x) => { x.hidden = !bac; });
+      f.querySelectorAll('[data-k=bac3]').forEach((x) => { x.hidden = !bac || !f.nhom.value.endsWith('_tru'); });
+      if (bac) f.don_vi.value = 'hs';
+      f.don_vi.disabled = bac;
+    };
+    f.kieu.addEventListener('change', doiKieu); f.nhom.addEventListener('change', doiKieu);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { nhom: f.nhom.value, ten: f.ten.value, don_vi: f.kieu.value === 'bac' ? 'hs' : f.don_vi.value, kieu: f.kieu.value, ghi_chu: f.ghi_chu.value,
+        chi_truc: f.chi_truc.checked, ky_luat: f.ky_luat.checked, dien_thoai: f.dien_thoai.checked, phap_luat: f.phap_luat.checked };
+      if (body.kieu === 'bac') body.tham_so = { duoi5: f.b1.value, tu5: f.b2.value, tu11: f.nhom.value.endsWith('_tru') ? f.b3.value : '' };
+      else body.diem = f.diem.value;
+      const r = await lam(e.submitter, () => post('/danh-muc-loi', body), 'Đã thêm mục mới');
+      if (r) { await napNoiBo(); await veLoi(); toast(`Đã thêm (mã ${r.ma}). Mục mới đã có ở trang nhập số liệu.`); }
+    });
+    nd.querySelectorAll('[data-xoa-loi]').forEach((b) => b.addEventListener('click', async () => {
+      const tr = b.closest('tr');
+      if (!(await xacNhan(`Xoá mục "${tr.querySelector('[name=ten]').value}"?`, 'Xoá'))) return;
+      const r = await lam(b, () => del(`/danh-muc-loi/${tr.dataset.ma}`), 'Đã xoá');
+      if (r) { await napNoiBo(); veLoi(); }
+    }));
+    nd.querySelectorAll('tr[data-ma]').forEach((tr) => tr.querySelector('[data-luu]').addEventListener('click', async (e) => {
       const g = (n) => tr.querySelector(`[name=${n}]`);
       const body = { ten: g('ten').value, diem: g('diem').value, ky_luat: g('ky_luat').checked, dien_thoai: g('dien_thoai').checked, phap_luat: g('phap_luat').checked, hoat_dong: g('hoat_dong').checked };
       if (g('chi_truc')) body.chi_truc = g('chi_truc').checked;
@@ -107,9 +148,34 @@ export async function render(root) {
 
   async function veGvcn() {
     const ds = await get('/tieu-chi-gvcn');
-    nd.innerHTML = `<div class="note small">Điểm âm = trừ, dương = cộng. Mục <span class="pill ok">tự động</span> có công thức riêng nên chỉ sửa được mức điểm đơn vị (VD điểm mỗi lần lao động không đạt).</div><div class="tw"><table class="table-in"><thead><tr><th>Mã</th><th>Nội dung</th><th>Điểm</th><th>Theo dõi</th><th>Dùng</th><th></th></tr></thead><tbody>
-      ${ds.map((t) => `<tr data-ma="${t.ma}"><td><b>${t.ma}</b></td><td style="min-width:320px"><input name="ten" value="${esc(t.ten)}">${t.tu_dong ? ' <span class="pill ok">tự động</span>' : ''}</td><td><input name="diem" type="number" step="0.5" value="${t.diem}" style="width:90px"></td><td>${esc(t.theo_doi)}</td><td class="center"><input type="checkbox" name="hoat_dong" ${t.hoat_dong ? 'checked' : ''}></td><td><button class="btn sm">Lưu</button></td></tr>`).join('')}</tbody></table></div>`;
-    nd.querySelectorAll('tr[data-ma]').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
+    const dsMuc = [...new Set(ds.map((t) => t.muc))];
+    const formThem = `<details class="card"><summary><b>➕ Thêm tiêu chí GVCN mới</b> <span class="small muted">(khi quy chế thi đua thay đổi hoặc trường khác dùng)</span></summary>
+      <form id="fTc" autocomplete="off" style="margin-top:10px"><div class="fgrid">
+        <div class="full"><label for="tMuc">Thuộc mục</label><select id="tMuc" name="muc" required>${dsMuc.map((m) => `<option>${esc(m)}</option>`).join('')}<option value="__moi">➕ Mục mới…</option></select></div>
+        <div class="full" id="oMucMoi" hidden><label for="tMucMoi">Tên mục mới</label><input id="tMucMoi" name="muc_moi" maxlength="100" placeholder="VD: Công tác xã hội"></div>
+        <div class="full"><label for="tTen">Nội dung tiêu chí</label><input id="tTen" name="ten" required maxlength="300"></div>
+        <div><label for="tDiem">Điểm mỗi lần (âm = trừ, dương = cộng)</label><input id="tDiem" name="diem" type="number" step="0.5" required placeholder="VD -5 hoặc 2"></div>
+        <div><label for="tTd">Bộ phận theo dõi (được ghi điểm)</label><select id="tTd" name="theo_doi"><option>BGH</option><option>Chuyên môn</option><option>Đoàn trường</option><option>Ban LĐ</option></select></div>
+        <div class="full"><label class="chk"><input type="checkbox" name="cam_quy_doi"> Vi phạm tiêu chí này thì GVCN không được quy đổi điểm theo thứ hạng</label></div>
+      </div>
+      <div class="note small" style="margin-top:8px">Mã tiêu chí máy tự đặt tiếp theo mục (VD I.9). Tiêu chí mới chỉ tính khi được ghi điểm; <b>điểm GVCN đã có không thay đổi</b>. BGH ghi được tiêu chí do BGH, Chuyên môn theo dõi; BCH Đoàn ghi tiêu chí do Đoàn trường, Ban LĐ theo dõi.</div>
+      <div style="margin-top:10px"><button class="btn">Thêm tiêu chí</button></div></form></details>`;
+    nd.innerHTML = formThem + `<div class="note small">Điểm âm = trừ, dương = cộng. Mục <span class="pill ok">tự động</span> có công thức riêng nên chỉ sửa được mức điểm đơn vị (VD điểm mỗi lần lao động không đạt).</div><div class="tw"><table class="table-in"><thead><tr><th>Mã</th><th>Nội dung</th><th>Điểm</th><th>Theo dõi</th><th>Dùng</th><th></th></tr></thead><tbody>
+      ${ds.map((t) => `<tr data-ma="${t.ma}"><td><b>${t.ma}</b></td><td style="min-width:320px"><input name="ten" value="${esc(t.ten)}">${t.tu_dong ? ' <span class="pill ok">tự động</span>' : ''}</td><td><input name="diem" type="number" step="0.5" value="${t.diem}" style="width:90px"></td><td>${esc(t.theo_doi)}</td><td class="center"><input type="checkbox" name="hoat_dong" ${t.hoat_dong ? 'checked' : ''}></td><td style="white-space:nowrap"><button class="btn sm" data-luu>Lưu</button>${t.them_moi ? ' <button class="btn sm ghost" data-xoa-tc title="Xoá tiêu chí thêm nhầm (chỉ khi chưa ghi điểm)">Xoá</button>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    const f = nd.querySelector('#fTc');
+    f.muc.addEventListener('change', () => { nd.querySelector('#oMucMoi').hidden = f.muc.value !== '__moi'; });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await lam(e.submitter, () => post('/tieu-chi-gvcn', { muc: f.muc.value, muc_moi: f.muc_moi.value, ten: f.ten.value, diem: f.diem.value, theo_doi: f.theo_doi.value, cam_quy_doi: f.cam_quy_doi.checked }), 'Đã thêm tiêu chí');
+      if (r) { await napNoiBo(); await veGvcn(); toast(`Đã thêm tiêu chí ${r.ma}. Tiêu chí mới đã có ở trang Thi đua GVCN → Ghi điểm.`); }
+    });
+    nd.querySelectorAll('[data-xoa-tc]').forEach((b) => b.addEventListener('click', async () => {
+      const tr = b.closest('tr');
+      if (!(await xacNhan(`Xoá tiêu chí ${tr.dataset.ma}?`, 'Xoá'))) return;
+      const r = await lam(b, () => del(`/tieu-chi-gvcn/${encodeURIComponent(tr.dataset.ma)}`), 'Đã xoá');
+      if (r) { await napNoiBo(); veGvcn(); }
+    }));
+    nd.querySelectorAll('tr[data-ma]').forEach((tr) => tr.querySelector('[data-luu]').addEventListener('click', async (e) => {
       const g = (n) => tr.querySelector(`[name=${n}]`);
       const r = await lam(e.target, () => put(`/tieu-chi-gvcn/${tr.dataset.ma}`, { ten: g('ten').value, diem: g('diem').value, hoat_dong: g('hoat_dong').checked }), 'Đã lưu');
       if (r) await napNoiBo();
