@@ -1,5 +1,5 @@
 // TỔNG QUAN: việc cần làm trong tuần, lối tắt theo vai trò, đăng thông báo.
-import { get, post, del } from '../api.js';
+import { get, post, put, del } from '../api.js';
 import { S } from '../app.js';
 import { esc, so, VAI_TRO, ngayVN, lam, toast, giaTri, hangHtml, xacNhan } from '../ui.js';
 import { thuNhoAnh } from './_anh.js';
@@ -46,21 +46,41 @@ export async function render(root) {
         <label class="btn sec" for="tbC" style="cursor:pointer">📷 Chụp ảnh</label><input id="tbC" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"></div>
         <div id="tbXem" class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px"></div>
         <div class="hint">⚠️ Trang thông báo ai cũng xem được, không cần đăng nhập. Chỉ đăng <b>lịch chung</b> (môn, ngày, ca, giờ, phòng theo lớp); <b>không</b> đăng ảnh danh sách có họ tên, ngày sinh, số báo danh học sinh.</div></div>
-      <div><label class="chk"><input type="checkbox" name="ghim"> Ghim lên đầu</label></div><div><button class="btn">Đăng thông báo</button></div></div></form>
+      <div><label class="chk"><input type="checkbox" name="ghim"> Ghim lên đầu</label></div><div class="row" style="gap:10px"><button class="btn" id="tbNut">Đăng thông báo</button><button type="button" class="btn ghost" id="tbHuy" hidden>Huỷ sửa</button></div></div></form>
       <div id="dsTb"></div></div>` : ''}`;
 
   const ve = async () => {
     const el = root.querySelector('#dsTb'); if (!el) return;
     const tt = await get('/cong-khai/thong-tin');
-    el.innerHTML = tt.thong_bao.length ? `<h3>Đang hiển thị</h3>${tt.thong_bao.map((x) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${x.ghim ? '📌 ' : ''}${esc(x.tieu_de)}${x.anh?.length ? ` <small class="muted">· 🖼️ ${x.anh.length} ảnh</small>` : ''}</span><button class="btn sm ghost" data-xoa="${x.id}">Gỡ</button></div>`).join('')}` : '';
+    el.innerHTML = tt.thong_bao.length ? `<h3>Đang hiển thị</h3>${tt.thong_bao.map((x) => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${x.ghim ? '📌 ' : ''}${esc(x.tieu_de)}${x.anh?.length ? ` <small class="muted">· 🖼️ ${x.anh.length} ảnh</small>` : ''}</span><span class="row" style="gap:6px"><button class="btn sm ghost" data-sua="${x.id}">✏️ Sửa</button><button class="btn sm ghost" data-xoa="${x.id}">Gỡ</button></span></div>`).join('')}` : '';
+    el.querySelectorAll('[data-sua]').forEach((b) => b.addEventListener('click', () => batSua(tt.thong_bao.find((x) => String(x.id) === b.dataset.sua))));
     el.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Gỡ thông báo này?', 'Gỡ')) { await lam(b, () => del(`/thong-bao/${b.dataset.xoa}`), 'Đã gỡ'); ve(); } }));
   };
   // 1.85.0: ảnh kèm thông báo — thu nhỏ ngay khi chọn (cạnh dài 2000px, JPEG) rồi giữ trong danh sách chờ đăng.
-  const anhCho = []; // [{ b64, url }]
+  const anhCho = []; // [{ b64, url }] ảnh mới · [{ id, url }] ảnh cũ đang giữ (khi sửa)
+  // 1.88.0: sửa thông báo đã đăng — nạp lên chính khung đăng, nút đổi thành "Lưu thay đổi".
+  let dangSua = null;
+  const boAnh = (a) => { if (a.b64) URL.revokeObjectURL(a.url); };
+  const thoatSua = () => {
+    dangSua = null; const f = root.querySelector('#tb'); if (!f) return;
+    f.reset(); anhCho.splice(0).forEach(boAnh); veAnh();
+    root.querySelector('#tbNut').textContent = 'Đăng thông báo'; root.querySelector('#tbHuy').hidden = true;
+  };
+  const batSua = (x) => {
+    if (!x) return; const f = root.querySelector('#tb');
+    anhCho.splice(0).forEach(boAnh);
+    dangSua = x.id;
+    f.tieu_de.value = x.tieu_de || ''; f.noi_dung.value = x.noi_dung || ''; f.ghim.checked = !!x.ghim;
+    (x.anh || []).forEach((id) => anhCho.push({ id, url: `/api/cong-khai/thong-bao-anh/${id}` }));
+    veAnh();
+    root.querySelector('#tbNut').textContent = '💾 Lưu thay đổi'; root.querySelector('#tbHuy').hidden = false;
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' }); f.tieu_de.focus({ preventScroll: true });
+    toast('Đang sửa thông báo: chỉnh chữ, bỏ ✕ hoặc thêm ảnh rồi bấm Lưu thay đổi');
+  };
   const veAnh = () => {
     const x = root.querySelector('#tbXem'); if (!x) return;
     x.innerHTML = anhCho.map((a, i) => `<div style="position:relative"><img src="${a.url}" alt="Ảnh ${i + 1}" data-khong-xoay style="height:90px;border-radius:6px;border:1px solid var(--line)"><button type="button" class="btn sm ghost" data-bo="${i}" title="Bỏ ảnh này" style="position:absolute;top:2px;right:2px;padding:0 6px">✕</button></div>`).join('');
-    x.querySelectorAll('[data-bo]').forEach((b) => b.addEventListener('click', () => { const [a] = anhCho.splice(Number(b.dataset.bo), 1); URL.revokeObjectURL(a.url); veAnh(); }));
+    x.querySelectorAll('[data-bo]').forEach((b) => b.addEventListener('click', () => { const [a] = anhCho.splice(Number(b.dataset.bo), 1); boAnh(a); veAnh(); }));
   };
   const themAnh = async (e) => {
     const files = [...(e.target.files || [])]; e.target.value = '';
@@ -76,10 +96,14 @@ export async function render(root) {
   };
   root.querySelector('#tbF')?.addEventListener('change', themAnh);
   root.querySelector('#tbC')?.addEventListener('change', themAnh);
+  root.querySelector('#tbHuy')?.addEventListener('click', thoatSua);
   root.querySelector('#tb')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await lam(e.submitter, () => post('/thong-bao', { ...giaTri(e.target), anh: anhCho.map((a) => a.b64) }), 'Đã đăng thông báo');
-    if (r) { e.target.reset(); anhCho.splice(0).forEach((a) => URL.revokeObjectURL(a.url)); veAnh(); ve(); }
+    const moi = anhCho.filter((a) => a.b64).map((a) => a.b64);
+    const r = dangSua
+      ? await lam(e.submitter, () => put(`/thong-bao/${dangSua}`, { ...giaTri(e.target), giu_anh: anhCho.filter((a) => a.id).map((a) => a.id), anh: moi }), 'Đã lưu thay đổi')
+      : await lam(e.submitter, () => post('/thong-bao', { ...giaTri(e.target), anh: moi }), 'Đã đăng thông báo');
+    if (r) { thoatSua(); ve(); }
   });
   ve();
 }

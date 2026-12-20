@@ -133,6 +133,35 @@ function register(r) {
     ghiNhatKy(user, 'Đăng thông báo', td, anh.length ? `${anh.length} ảnh` : '');
     return { ok: true };
   });
+  // 1.88.0: sửa thông báo đã đăng — đổi tiêu đề, nội dung, ghim; giữ/bỏ ảnh cũ (giu_anh = [id]) và thêm ảnh mới (anh = [b64]), tổng ≤ 3.
+  r.put('/api/thong-bao/:id', { roles: ['bch', 'bgh'], bodyMax: 12 * 1024 * 1024 }, ({ user, params, body }) => {
+    const id = Number(params.id);
+    const tb = db.get('SELECT id FROM thong_bao WHERE id = ? AND da_xoa = 0', id);
+    if (!tb) throw new HttpError(404, 'Thông báo không còn (có thể đã bị gỡ)');
+    const td = chuoi(body.tieu_de, 150);
+    if (!td) throw new HttpError(400, 'Cần có tiêu đề thông báo');
+    const { TOI_DA, nhanDangAnh } = require('../anhchung');
+    const cu = db.all('SELECT id FROM anh_thong_bao WHERE thong_bao_id = ? ORDER BY thu_tu, id', id).map((a) => a.id);
+    const giu = new Set((Array.isArray(body.giu_anh) ? body.giu_anh : []).map(Number));
+    const giuLai = cu.filter((x) => giu.has(x));
+    const moi = (Array.isArray(body.anh) ? body.anh : []).map((b64, i) => {
+      const buf = Buffer.from(String(b64 || ''), 'base64');
+      if (buf.length < 200) throw new HttpError(400, `Ảnh mới thứ ${i + 1} rỗng hoặc hỏng, hãy chọn lại`);
+      if (buf.length > TOI_DA) throw new HttpError(400, `Ảnh mới thứ ${i + 1} quá lớn, hãy chọn ảnh khác`);
+      const mime = nhanDangAnh(buf);
+      if (!mime) throw new HttpError(400, `Ảnh mới thứ ${i + 1} không phải JPG, PNG hoặc WebP`);
+      return { buf, mime };
+    });
+    if (giuLai.length + moi.length > TOI_DA_ANH_TB) throw new HttpError(400, `Mỗi thông báo tối đa ${TOI_DA_ANH_TB} ảnh`);
+    db.tx(() => {
+      db.run('UPDATE thong_bao SET tieu_de = ?, noi_dung = ?, ghim = ? WHERE id = ?', td, chuoi(body.noi_dung, 1500), body.ghim ? 1 : 0, id);
+      cu.filter((x) => !giu.has(x)).forEach((x) => db.run('DELETE FROM anh_thong_bao WHERE id = ?', x));
+      giuLai.forEach((x, i) => db.run('UPDATE anh_thong_bao SET thu_tu = ? WHERE id = ?', i + 1, x));
+      moi.forEach((a, i) => db.run('INSERT INTO anh_thong_bao (thong_bao_id, thu_tu, mime, du_lieu) VALUES (?,?,?,?)', id, giuLai.length + i + 1, a.mime, a.buf));
+    });
+    ghiNhatKy(user, 'Sửa thông báo', td, `${giuLai.length + moi.length} ảnh`);
+    return { ok: true };
+  });
   r.del('/api/thong-bao/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {
     db.run('UPDATE thong_bao SET da_xoa = 1 WHERE id = ?', params.id);
     db.run('DELETE FROM anh_thong_bao WHERE thong_bao_id = ?', params.id); // gỡ thông báo thì xoá luôn ảnh cho nhẹ ổ
