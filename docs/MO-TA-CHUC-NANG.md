@@ -462,6 +462,14 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.90.0 (22/12/2026)
+- **Chất lượng thi thêm Giữa kỳ I, Giữa kỳ II** (sếp yêu cầu 22/12/2026). Trang *Chất lượng thi các lớp* nay có tab **Nhập mốc · Nhập GK I · Nhập HK I · Nhập GK II · Nhập HK II · Kết quả so sánh**.
+  - Tab GK I, GK II dùng y hệt tab học kỳ: bảng điểm TB môn của cả khối, đọc từ ảnh, dòng TB môn của trường, lưu ảnh bảng điểm đối chứng (mỗi đợt + khối một ảnh).
+  - Tab *Kết quả so sánh*: thêm cột GK I, GK II (điểm TB lớp, hạng trong khối, bậc so mốc).
+  - **Bậc của giữa kỳ chỉ để theo dõi**, KHÔNG tính vào điểm GVCN (mục VI.1) hay danh hiệu: điểm GVCN vẫn lấy bậc HK I, HK II như cũ.
+  - Máy chủ: đợt (`loai`) nhận thêm `gk1`, `gk2` ở `PUT /api/diem-mon`, `/api/tb-mon-truong`, `/api/chat-luong`, `POST /api/chat-luong/anh`; `tinhChatLuong` trả thêm `gk1, hang_gk1, bac_gk1, gk2, hang_gk2, bac_gk2`. Không thêm bảng, không đổi dữ liệu cũ.
+  - Thử trên bản sao dữ liệu thật: kết quả tinhKy, tinhGvcn, tinhDanhHieu (HK I, II) và mốc/HK I/HK II của chất lượng thi giống từng byte trước – sau, kể cả sau khi nhập điểm giữa kỳ cho 33 lớp và lưu qua giao diện.
+
 ## 1.89.0 (20/12/2026)
 - **Thêm lỗi / tiêu chí mới ngay trên web** (chị yêu cầu, để dùng khi quy chế đổi hoặc trường khác dùng). *Cấu hình & danh mục*:
   - Tab *Điểm lỗi nề nếp & học tập* → **➕ Thêm lỗi / việc tốt mới**: nhóm (nề nếp/học tập × trừ/cộng), nội dung, tính theo HS hay cả lớp, cách tính (điểm × số lần, hoặc theo bậc dưới 5 / 5–10 / từ 11 HS), ghi chú, cột Trực ghi/KL/ĐT/PL. Mã tự đặt `TM01, TM02…` (không trùng mã có sẵn hay mã máy tự bổ sung sau này). Tính bằng đúng công thức chung `scoring.js` (lỗi nề nếp theo HS làm mất điểm cộng "cả tuần không vi phạm" như lỗi cũ).

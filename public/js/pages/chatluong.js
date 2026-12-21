@@ -6,7 +6,8 @@ import { esc, so, lam, toast, tabs, hangHtml, bang, xemAnhTo } from '../ui.js';
 import { docBangDiemMon, MON_KHOI, TEN_MON } from '../doc-diem-mon.js';
 import { thuNhoAnh } from './_anh.js';
 
-const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', hk1: 'Học kỳ I', hk2: 'Học kỳ II' };
+const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', gk1: 'Giữa kỳ I', hk1: 'Học kỳ I', gk2: 'Giữa kỳ II', hk2: 'Học kỳ II' }; // gk1, gk2 từ 1.90.0 (chỉ để xem, không tính điểm GVCN)
+const TEN_NGAN = { moc: 'Mốc', gk1: 'GK I', hk1: 'HK I', gk2: 'GK II', hk2: 'HK II' };
 const TAT_CA_MON = Object.keys(TEN_MON);
 
 const tb = (a) => { const v = a.filter((x) => x != null && Number.isFinite(x)); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
@@ -26,7 +27,7 @@ export async function render(root) {
   const st = { loai: 'moc', khoi: 10 };
   root.innerHTML = `<h1>Chất lượng thi các lớp</h1>${!sua ? `<div class="note small">Điểm chất lượng thi ${giaoCl ? `do đ/c <b>${esc(giaoCl)}</b> nhập (nhận số liệu từ Ban giám hiệu)` : 'do Ban giám hiệu nhập'}. Tài khoản của thầy cô chỉ xem.</div>` : ''}<div id="tb"></div><div id="nd"></div>`;
   const veTabs = () => {
-    root.querySelector('#tb').innerHTML = tabs([['moc', 'Nhập mốc'], ['hk1', 'Nhập HK I'], ['hk2', 'Nhập HK II'], ['kq', 'Kết quả so sánh']], st.loai);
+    root.querySelector('#tb').innerHTML = tabs([['moc', 'Nhập mốc'], ['gk1', 'Nhập GK I'], ['hk1', 'Nhập HK I'], ['gk2', 'Nhập GK II'], ['hk2', 'Nhập HK II'], ['kq', 'Kết quả so sánh']], st.loai);
     root.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
       if (daSua && st.loai !== 'kq' && !confirm('Bảng điểm đang có thay đổi chưa lưu. Chuyển tab sẽ mất phần chưa lưu. Chuyển không?')) return;
       st.loai = b.dataset.tab; veTabs(); tai();
@@ -40,10 +41,9 @@ export async function render(root) {
     kqCl = await get('/tong-hop/chat-luong');
     daLuu = await get('/chat-luong/anh').catch(() => []);
     if (st.loai === 'kq') {
-      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập.</div>` +
+      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập. Bậc của <b>giữa kỳ</b> (GK I, GK II) chỉ để theo dõi, <b>không</b> tính vào điểm GVCN; điểm GVCN vẫn lấy bậc HK I, HK II.</div>` +
         [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${anhKq(k)}${bang([{ t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, { t: 'Mốc', k: (x) => so(x.moc), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_moc), num: true },
-          { t: 'HK I', k: (x) => so(x.hk1), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_hk1), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x.bac_hk1), num: true },
-          { t: 'HK II', k: (x) => so(x.hk2), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_hk2), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x.bac_hk2), num: true }], kqCl.ds.filter((x) => x.khoi === k))}`).join('');
+          ...['gk1', 'hk1', 'gk2', 'hk2'].flatMap((d) => [{ t: TEN_NGAN[d], k: (x) => so(x[d]), num: true }, { t: 'Hạng', k: (x) => hangHtml(x[`hang_${d}`]), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x[`bac_${d}`]), num: true }])], kqCl.ds.filter((x) => x.khoi === k))}`).join('');
       nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
       return;
     }
@@ -97,9 +97,9 @@ export async function render(root) {
   const anhCua = (loai, k) => daLuu.find((a) => a.loai === loai && a.khoi === k);
   /** Tab Kết quả so sánh: ảnh mốc / HK I / HK II của một khối. */
   function anhKq(k) {
-    const co = ['moc', 'hk1', 'hk2'].map((l) => [l, anhCua(l, k)]).filter((x) => x[1]);
+    const co = Object.keys(TEN_NGAN).map((l) => [l, anhCua(l, k)]).filter((x) => x[1]);
     if (!co.length) return '<p class="small muted">Chưa lưu ảnh bảng điểm của khối này.</p>';
-    const ten = { moc: 'Mốc', hk1: 'HK I', hk2: 'HK II' };
+    const ten = TEN_NGAN;
     return `<div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 10px"><span class="small muted" style="align-self:center">📷 Ảnh bảng điểm để đối chứng (bấm để xem to):</span>${co.map(([l, a]) => `<div style="width:130px"><img src="/api/chat-luong/anh/${a.id}" data-xem="/api/chat-luong/anh/${a.id}" alt="Ảnh bảng điểm ${ten[l]} khối ${k}" title="Bấm để xem to" loading="lazy" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small"><b>${ten[l]}</b></div></div>`).join('')}</div>`;
   }
   /** Tab nhập: ảnh đã lưu của đợt + khối đang xem; người nhập được tải ảnh khác / xoá ảnh. */

@@ -75,7 +75,7 @@ function register(r) {
   r.get('/api/diem-mon', () => db.all('SELECT * FROM diem_mon'));
   r.put('/api/diem-mon', { roles: ['bgh', 'bch'] }, ({ user, body }) => {
     batNhiemVu(user, 'ldvs_cl', ['bgh']);
-    if (!['moc', 'hk1', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, hk1 hoặc hk2');
+    if (!['moc', 'gk1', 'hk1', 'gk2', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, gk1, hk1, gk2 hoặc hk2');
     const ds = Array.isArray(body.ds) ? body.ds : [];
     if (ds.length > 400) throw new HttpError(400, 'Quá nhiều ô điểm trong một lần lưu');
     let n = 0;
@@ -96,7 +96,7 @@ function register(r) {
   r.get('/api/tb-mon-truong', () => db.all('SELECT * FROM tb_mon_truong'));
   r.put('/api/tb-mon-truong', { roles: ['bgh', 'bch'] }, ({ user, body }) => {
     batNhiemVu(user, 'ldvs_cl', ['bgh']);
-    if (!['moc', 'hk1', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, hk1 hoặc hk2');
+    if (!['moc', 'gk1', 'hk1', 'gk2', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, gk1, hk1, gk2 hoặc hk2');
     const ds = Array.isArray(body.ds) ? body.ds : [];
     if (ds.length > 100) throw new HttpError(400, 'Quá nhiều ô TB môn trong một lần lưu');
     const sach = ds.map((it) => {
@@ -117,7 +117,7 @@ function register(r) {
 
   r.put('/api/chat-luong', { roles: ['bgh', 'bch'] }, ({ user, body }) => {
     batNhiemVu(user, 'ldvs_cl', ['bgh']); // đồng chí BCH được giao nhận số liệu từ BGH để nhập (1.23.0); chưa giao thì BGH nhập như cũ
-    if (!['moc', 'hk1', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, hk1 hoặc hk2');
+    if (!['moc', 'gk1', 'hk1', 'gk2', 'hk2'].includes(body.loai)) throw new HttpError(400, 'Loại điểm phải là moc, gk1, hk1, gk2 hoặc hk2');
     const ds = Array.isArray(body.ds) ? body.ds : [];
     db.tx(() => {
       for (const it of ds) {

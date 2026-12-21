@@ -8,8 +8,8 @@ const { HttpError } = require('../http');
 const { nhanDangAnh, TOI_DA } = require('../anhchung');
 const { ghiNhatKy, batNhiemVu } = require('../tienich');
 
-const LOAI = { moc: 'Mốc', hk1: 'Học kỳ I', hk2: 'Học kỳ II' };
-const batLoai = (v) => { if (!LOAI[v]) throw new HttpError(400, 'Đợt phải là moc, hk1 hoặc hk2'); return v; };
+const LOAI = { moc: 'Mốc', gk1: 'Giữa kỳ I', hk1: 'Học kỳ I', gk2: 'Giữa kỳ II', hk2: 'Học kỳ II' }; // gk1, gk2 từ 1.90.0
+const batLoai = (v) => { if (!LOAI[v]) throw new HttpError(400, 'Đợt phải là moc, gk1, hk1, gk2 hoặc hk2'); return v; };
 const batKhoi = (v) => { const k = Number(v); if (![10, 11, 12].includes(k)) throw new HttpError(400, 'Khối phải là 10, 11 hoặc 12'); return k; };
 
 function register(r) {

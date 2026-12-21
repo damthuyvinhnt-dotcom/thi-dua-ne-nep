@@ -181,6 +181,8 @@ function tinhLaoDongVeSinh(hocKy, ctx = {}) {
 }
 
 /** Các môn của bảng "Thống kê điểm trung bình môn" (mốc bàn giao, học kỳ). Khối 12 có Tin, CN thay cho GDCD ở mẫu của trường, nhưng cho nhập đủ cả. */
+/** Các đợt chất lượng thi: mốc, giữa kỳ I, học kỳ I, giữa kỳ II, học kỳ II. Điểm GVCN chỉ dùng bac_hk1 / bac_hk2. */
+const DOT_CL = ['moc', 'gk1', 'hk1', 'gk2', 'hk2'];
 const MON = ['TOAN', 'VAN', 'ANH', 'LI', 'HOA', 'SINH', 'SU', 'DIA', 'GDCD', 'TIN', 'CN'];
 
 /** Chất lượng thi: xếp hạng trong khối theo điểm TB, tính bậc tăng/giảm so với mốc (bàn giao/đầu vào).
@@ -194,7 +196,7 @@ function tinhChatLuong(ctx = {}) {
   const tbMon = (loai, lopId) => { const v = Object.values(dm[loai]?.[lopId] || {}); return v.length ? S.lamTron(v.reduce((a, b) => a + b, 0) / v.length, 3) : null; };
   const diemLop = (loai, lopId) => tbMon(loai, lopId) ?? dl[loai]?.[lopId] ?? null;
   const hangLoai = {}; const hangMon = {}; // hangMon[loai][mon] = Map lớp → hạng trong khối
-  for (const loai of ['moc', 'hk1', 'hk2']) {
+  for (const loai of DOT_CL) { // 1.90.0: thêm giữa kỳ I, II (gk1, gk2) — chỉ để xem, KHÔNG dùng tính điểm GVCN, danh hiệu
     hangLoai[loai] = new Map(); hangMon[loai] = {};
     for (const khoi of [10, 11, 12]) {
       const nhom = lops.filter((l) => l.khoi === khoi);
@@ -207,14 +209,18 @@ function tinhChatLuong(ctx = {}) {
   }
   const rows = lops.map((l) => {
     const mon = {};
-    for (const loai of ['moc', 'hk1', 'hk2']) { mon[loai] = {}; for (const m of MON) { const d = dm[loai]?.[l.id]?.[m]; if (d != null) mon[loai][m] = { d, hang: hangMon[loai][m].get(l.id) ?? null }; } }
+    for (const loai of DOT_CL) { mon[loai] = {}; for (const m of MON) { const d = dm[loai]?.[l.id]?.[m]; if (d != null) mon[loai][m] = { d, hang: hangMon[loai][m].get(l.id) ?? null }; } }
     return {
       lop_id: l.id, khoi: l.khoi, ten: l.ten,
       moc: diemLop('moc', l.id), hang_moc: hangLoai.moc.get(l.id) ?? null,
       hk1: diemLop('hk1', l.id), hang_hk1: hangLoai.hk1.get(l.id) ?? null,
       hk2: diemLop('hk2', l.id), hang_hk2: hangLoai.hk2.get(l.id) ?? null,
+      gk1: diemLop('gk1', l.id), hang_gk1: hangLoai.gk1.get(l.id) ?? null,
+      gk2: diemLop('gk2', l.id), hang_gk2: hangLoai.gk2.get(l.id) ?? null,
       bac_hk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.hk1.get(l.id)),
       bac_hk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.hk2.get(l.id)),
+      bac_gk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk1.get(l.id)), // chỉ để xem
+      bac_gk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk2.get(l.id)), // chỉ để xem
       mon,
     };
   });
