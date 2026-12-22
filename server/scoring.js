@@ -126,7 +126,7 @@ function xetTienTien(x, cfg) {
   them(1, `Điểm thi đua xếp từ hạng 1 đến ${cfg.top_tien_tien} trong khối`, x.hang != null && x.hang <= cfg.top_tien_tien, x.hang == null ? 'chưa có hạng' : `hạng ${x.hang}`);
   const loiNang = x.so_hs_ky_luat + x.so_hs_dien_thoai + x.so_hs_phap_luat;
   them(2, 'Không HS bị kỷ luật từ cảnh cáo trở lên, không dùng điện thoại trong giờ, không vi phạm giao thông/pháp luật bị công an xử lý', loiNang === 0,
-    `kỷ luật: ${x.so_hs_ky_luat} · điện thoại: ${x.so_hs_dien_thoai} · giao thông/pháp luật: ${x.so_hs_phap_luat}`);
+    `kỷ luật: ${x.so_hs_ky_luat}${x.so_hs_quy_che_thi ? ` (có ${x.so_hs_quy_che_thi} HS vi phạm quy chế thi)` : ''} · điện thoại: ${x.so_hs_dien_thoai} · giao thông/pháp luật: ${x.so_hs_phap_luat}`);
   them(3, 'Công tác Đoàn xếp loại A', x.cong_tac_doan === 'A', x.cong_tac_doan || 'chưa nhập');
   them(4, `HS hạnh kiểm Tốt từ ${cfg.hk_tot_min}% và không có HS Chưa đạt`,
     x.tl_hk_tot != null && x.tl_hk_tot >= cfg.hk_tot_min && (x.tl_hk_cd === 0),

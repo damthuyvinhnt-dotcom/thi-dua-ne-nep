@@ -462,6 +462,11 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.91.1 (22/12/2026)
+- **Tiêu chuẩn 2 Lớp tiên tiến tính cả sổ «Vi phạm quy chế thi».** `engine.tinhDanhHieu` cộng số học sinh khác nhau có loại `quy_che` ở `vi_pham_thi` (HK I: gk1, hk1; HK II: gk2, hk2); em đã ghi lỗi `QUY_CHE_THI` ở số liệu tuần cùng học kỳ không đếm lần hai. Loại «thái độ sai trong kỳ thi chung» không tự tính là bị kỷ luật cảnh cáo; nếu có thì nhập ở ô *HS kỷ luật thêm*.
+- **Sửa trùng nề nếp tuần 7** (`seed.sua1911Tuan7`, chạy một lần): 15 dòng nhập theo số lượng trùng đúng số lượt với nhập theo tên được xoá mềm, có nhật ký «Sửa trùng nề nếp tuần 7». 13 lớp được trả lại 2–12 điểm.
+- Bài thử mới `tests/quy-che-thi-tien-tien.test.js`.
+
 ## 1.91.0 (22/12/2026)
 - **Mốc khối 10 của chất lượng thi tính đủ theo tiêu chí** (tiêu chí mục 6: «Khối 10: Toán + Văn + Anh (đầu vào) + môn tự chọn thi 8 tuần»; chốt 22/12/2026: thi 8 tuần kỳ I là giữa kỳ I, thi 8 tuần kỳ II là giữa kỳ II).
   - Trước đây mốc khối 10 chỉ có Toán, Văn, Anh. Nay `engine.tinhChatLuong` ghép thêm các môn ngoài Toán, Văn, Anh của giữa kỳ I (`gk1`) vào mốc của lớp 10 đã có điểm đầu vào. Môn tự chọn đã nhập thẳng ở mốc thì giữ số đã nhập. Lớp chưa có điểm đầu vào thì chưa có mốc.

@@ -25,7 +25,7 @@ export async function render(root) {
     const d = await get(`/tong-hop/danh-hieu/${st.tab}`);
     const kq = new Map((await get(`/ket-qua-hk?hoc_ky=${st.tab}`)).map((x) => [x.lop_id, x]));
     const sua = ['admin', 'bgh', 'bch'].includes(vt);
-    nd.innerHTML = `<div class="note small">6 tiêu chuẩn: (1) điểm thi đua xếp hạng 1–${S.cfg.top_tien_tien} trong khối · (2) không HS kỷ luật từ cảnh cáo, dùng điện thoại, vi phạm giao thông/pháp luật · (3) công tác Đoàn loại A · (4) HK Tốt ≥ ${S.cfg.hk_tot_min}% và không có Chưa đạt · (5) HL Giỏi+Khá ≥ ${S.cfg.hl_a_min}% (nhóm A) / ${S.cfg.hl_b_min}% (nhóm B) · (6) chất lượng thi giữ hoặc tăng bậc.
+    nd.innerHTML = `<div class="note small">6 tiêu chuẩn: (1) điểm thi đua xếp hạng 1–${S.cfg.top_tien_tien} trong khối · (2) không HS kỷ luật từ cảnh cáo (tính cả sổ Vi phạm quy chế thi), dùng điện thoại, vi phạm giao thông/pháp luật · (3) công tác Đoàn loại A · (4) HK Tốt ≥ ${S.cfg.hk_tot_min}% và không có Chưa đạt · (5) HL Giỏi+Khá ≥ ${S.cfg.hl_a_min}% (nhóm A) / ${S.cfg.hl_b_min}% (nhóm B) · (6) chất lượng thi giữ hoặc tăng bậc.
       Mục (2) tự lấy từ lỗi đã ghi trong học kỳ. Mục (3), (4), (5) nhập ở nút <b>Nhập</b>. Mục (6) lấy từ module Chất lượng thi.</div>` +
       [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${bang([
         { t: 'Hạng', k: (x) => hangHtml(x.hang), num: true }, { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b> <span class="pill gray">${x.nhom ? 'nhóm ' + x.nhom : 'chưa rõ nhóm'}</span>` },
@@ -45,7 +45,7 @@ export async function render(root) {
         <div><label>HS hạnh kiểm Tốt (%)</label><input name="tl_hk_tot" type="number" step="0.01" min="0" max="100" value="${c.tl_hk_tot ?? ''}" ${bch ? 'disabled' : ''}></div>
         <div><label>HS hạnh kiểm Chưa đạt (%)</label><input name="tl_hk_cd" type="number" step="0.01" min="0" max="100" value="${c.tl_hk_cd ?? ''}" ${bch ? 'disabled' : ''}></div>
         <div><label>HS học lực Giỏi + Khá (%)</label><input name="tl_hl_tot_kha" type="number" step="0.01" min="0" max="100" value="${c.tl_hl_tot_kha ?? ''}" ${bch ? 'disabled' : ''}></div>
-        <div><label>HS kỷ luật thêm (ngoài số đã ghi)</label><input name="hs_ky_luat_them" type="number" min="0" max="100" value="${c.hs_ky_luat_them ?? 0}" ${bch ? 'disabled' : ''}><div class="hint">Dùng khi có HS bị kỷ luật cảnh cáo mà chưa ghi trong hệ thống.</div></div></div>
+        <div><label>HS kỷ luật thêm (ngoài số đã ghi)</label><input name="hs_ky_luat_them" type="number" min="0" max="100" value="${c.hs_ky_luat_them ?? 0}" ${bch ? 'disabled' : ''}><div class="hint">Dùng khi có HS bị kỷ luật cảnh cáo mà chưa ghi trong hệ thống. HS đã ghi ở sổ «Vi phạm quy chế thi» máy tự tính, không nhập lại.</div></div></div>
         <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-dong="no">Huỷ</button><button class="btn">Lưu</button></div></form>`, {
         onMo: (m, dong) => m.querySelector('#f').addEventListener('submit', async (e) => {
           e.preventDefault();

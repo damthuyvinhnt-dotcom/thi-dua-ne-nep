@@ -300,11 +300,17 @@ function tinhDanhHieu(hocKy, ctx = {}) {
         SUM(CASE WHEN d.dien_thoai=1 THEN g.so_luong ELSE 0 END) dt, SUM(CASE WHEN d.phap_luat=1 THEN g.so_luong ELSE 0 END) pl
       FROM ghi_nhan g JOIN tuan t ON t.id = g.tuan_id JOIN danh_muc_loi d ON d.ma = g.ma_loi
       WHERE t.hoc_ky = ? AND g.da_xoa = 0 GROUP BY g.lop_id`, hocKy)) dem.set(r.lop_id, r);
+  // 1.91.1: sổ «Vi phạm quy chế thi» (thi giữa kỳ, học kỳ) cũng tính vào tiêu chuẩn 2 — đếm số HỌC SINH khác nhau, chỉ loại quy_che;
+  // em đã bị ghi lỗi QUY_CHE_THI ở số liệu tuần cùng học kỳ thì không đếm lần hai.
+  const quyChe = new Map(db.all(`SELECT v.lop_id, COUNT(DISTINCT COALESCE(v.hs_ma, v.ho_ten)) n FROM vi_pham_thi v
+      WHERE v.da_xoa = 0 AND v.loai = 'quy_che' AND v.ky_thi IN (${hocKy === 1 ? "'gk1','hk1'" : "'gk2','hk2'"})
+        AND NOT EXISTS (SELECT 1 FROM ghi_nhan g JOIN tuan t ON t.id = g.tuan_id WHERE g.da_xoa = 0 AND g.ma_loi = 'QUY_CHE_THI' AND g.hs_ma = v.hs_ma AND t.hoc_ky = ?)
+      GROUP BY v.lop_id`, hocKy).map((r) => [r.lop_id, r.n]));
   const rows = lops.map((l) => {
-    const k = kq.get(l.id) || {}; const d = dem.get(l.id) || {};
+    const k = kq.get(l.id) || {}; const d = dem.get(l.id) || {}; const soQuyChe = quyChe.get(l.id) || 0;
     const x = {
       hang: kyMap.get(l.id)?.hang_khoi ?? null, nhom: l.nhom,
-      so_hs_ky_luat: (d.kl || 0) + (k.hs_ky_luat_them || 0), so_hs_dien_thoai: d.dt || 0, so_hs_phap_luat: d.pl || 0,
+      so_hs_ky_luat: (d.kl || 0) + (k.hs_ky_luat_them || 0) + soQuyChe, so_hs_quy_che_thi: soQuyChe, so_hs_dien_thoai: d.dt || 0, so_hs_phap_luat: d.pl || 0,
       cong_tac_doan: k.cong_tac_doan || '', tl_hk_tot: k.tl_hk_tot ?? null, tl_hk_cd: k.tl_hk_cd ?? null,
       tl_hl_tot_kha: k.tl_hl_tot_kha ?? null, bac_chat_luong: cl.get(l.id) ?? null,
     };

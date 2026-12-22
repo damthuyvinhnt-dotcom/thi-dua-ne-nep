@@ -58,7 +58,7 @@ export function render(root) {
       <li><b>Cả năm</b> = Học kỳ I + Học kỳ II. Tuần học trực tuyến: điểm học kỳ lấy trung bình theo số tuần thực học.</li></ul>
     <h3>Điểm thi đua GVCN</h3>
     <p>Mỗi học kỳ <b>100 điểm gốc</b> + cộng − trừ theo 6 nhóm tiêu chí. Hệ thống tự tính: hội thi, lao động không đạt, chất lượng thi tiến bộ, thứ tự lớp trong khối (hạng ${c.moc_hang_gvcn} = 0; mỗi bậc ±${c.buoc_hang_gvcn}). Nếu đạt từ 100 điểm và không vi phạm mục I.1, I.3, II.1 thì quy đổi: hạng 1–10 → 130; 11–20 → 125; 21–25 → 115; 26–30 → 110; 31–33 → 100.</p>
-    <h3>Lớp tiên tiến</h3><p>Đủ 6 tiêu chuẩn: xếp hạng 1–${c.top_tien_tien} trong khối; không HS kỷ luật cảnh cáo/dùng điện thoại/vi phạm pháp luật; công tác Đoàn loại A; hạnh kiểm Tốt ≥ ${c.hk_tot_min}% và không có Chưa đạt; học lực Giỏi+Khá ≥ ${c.hl_a_min}% (nhóm A) hoặc ${c.hl_b_min}% (nhóm B); chất lượng thi giữ hoặc tăng bậc. Học kỳ II đồng thời là danh hiệu cả năm; cả hai kỳ tiên tiến = <b>xuất sắc</b>.</p></section>
+    <h3>Lớp tiên tiến</h3><p>Đủ 6 tiêu chuẩn: xếp hạng 1–${c.top_tien_tien} trong khối; không HS kỷ luật cảnh cáo/dùng điện thoại/vi phạm pháp luật (từ bản 1.91.1: học sinh ghi ở sổ <b>Vi phạm quy chế thi</b> của học kỳ cũng tính vào đây); công tác Đoàn loại A; hạnh kiểm Tốt ≥ ${c.hk_tot_min}% và không có Chưa đạt; học lực Giỏi+Khá ≥ ${c.hl_a_min}% (nhóm A) hoặc ${c.hl_b_min}% (nhóm B); chất lượng thi giữ hoặc tăng bậc. Học kỳ II đồng thời là danh hiệu cả năm; cả hai kỳ tiên tiến = <b>xuất sắc</b>.</p></section>
 
   <section id="g-tuan" class="card"><h2>4. Quy trình một tuần</h2>
     <div class="note ok"><b>Từ bản 1.23.0 (Đoàn trường chốt 07/11/2026) — chia việc trên web:</b>
