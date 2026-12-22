@@ -1,5 +1,5 @@
 // Bảng nhập các dòng lỗi / việc tốt của LỚP TỰ BÁO CÁO: dùng chung cho trang cán sự (học sinh nhập) và trang BCH duyệt (sửa trước khi duyệt).
-import { esc, ngayVN } from './ui.js';
+import { esc, ngayVN, hopThoai } from './ui.js';
 
 const NHOM = [['nenep_tru', 'Nề nếp — điểm trừ'], ['nenep_cong', 'Nề nếp — điểm cộng'], ['hoctap_tru', 'Học tập — điểm trừ'], ['hoctap_cong', 'Học tập — điểm cộng']];
 const maHs = (lop, n) => `${lop}-${String(n).padStart(2, '0')}`;
@@ -74,11 +74,24 @@ export function lechGio(g) {
   return { cong, tong, chan: cong > tong, chu: `${phep}, nhưng Tổng số giờ thực học đang ghi ${vn(tong)} giờ (${cong > tong ? 'thừa' : 'thiếu'} ${vn(Math.abs(cong - tong))} giờ).` };
 }
 
+/** 1.96.0: hộp báo lệch giờ DÙNG CHUNG cho cán sự, lớp trực, BCH. Trả true nếu được lưu / duyệt tiếp. l = kết quả lechGio; nhan = chữ nút đi tiếp. */
+export async function hoiLechGio(l, tieuDe, nhan = 'Vẫn lưu') {
+  if (!l) return true;
+  const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ ${esc(tieuDe)}: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
+    <p class="small muted">Tổng số giờ thực học phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : `<button type="button" class="btn ghost" data-dong="ok">${esc(nhan)}</button>`}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
+  return !!tiep && !l.chan;
+}
+
 /** Ô nhập bảng giờ học (sổ đầu bài). */
 export function oGio(el, g = {}, { khoa = false } = {}) {
   const o = (k, t) => `<div><label>${t}</label><input type="number" min="0" max="80" step="0.5" data-g="${k}" value="${g && g[k] != null ? esc(g[k]) : ''}" ${khoa ? 'disabled' : ''}></div>`;
   el.innerHTML = `<div class="fgrid">${o('tong_gio', 'Tổng số giờ thực học')}${o('gio_tot', 'Giờ Tốt (T)')}${o('gio_kha', 'Giờ Khá (K)')}${o('gio_tb', 'Giờ Đạt (Đ)')}${o('gio_yeu', 'Giờ Chưa đạt (CĐ)')}</div><div class="note bad small" data-lech role="status" style="margin-top:8px" hidden></div>`;
-  const lech = () => (khoa ? null : lechGio(Object.fromEntries([...el.querySelectorAll('[data-g]')].map((i) => [i.dataset.g, i.value]))));
+  const lech = () => {
+    if (khoa) return null;
+    const g = Object.fromEntries([...el.querySelectorAll('[data-g]')].map((i) => [i.dataset.g, i.value]));
+    return lechGio(g) || (g.tong_gio !== '' && !(Number(g.tong_gio) > 0) ? { cong: 0, tong: 0, chan: false, chu: 'Tổng số giờ thực học đang ghi 0. Phải lớn hơn 0; để 0 thì giờ học mục 3 không được lưu.' } : null); // 1.96.0
+  };
   const baoLech = () => { const l = lech(); const n = el.querySelector('[data-lech]'); n.hidden = !l; n.textContent = l ? `⚠ Giờ học chưa khớp: ${l.chu}` : ''; };
   el.addEventListener('input', baoLech); baoLech();
   return {

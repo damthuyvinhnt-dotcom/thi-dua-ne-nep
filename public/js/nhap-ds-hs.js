@@ -113,7 +113,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     const tong = (ma) => slCu.filter((g) => g.ma_loi === ma).reduce((a, g) => a + Number(g.so_luong || 0), 0);
     const dsKhac = khacChoLop(lop);
     const nKhacCu = dsKhac.filter((l) => tong(l.ma) > 0).length;
-    const oNhap = (l) => `<input type="number" min="0" max="200" step="1" inputmode="numeric" data-sl="${l.ma}" aria-label="${esc(l.ten)}: số lượt cả lớp" value="${tong(l.ma) || ''}" style="width:80px;text-align:center">`;
+    const oNhap = (l) => `<input type="number" min="0" max="500" step="1" inputmode="numeric" data-sl="${l.ma}" aria-label="${esc(l.ten)}: số lượt cả lớp" value="${tong(l.ma) || ''}" style="width:80px;text-align:center">`;
     const dongKhac = (ds, nhan) => (ds.length ? `<tr><td colspan="3" class="small" style="background:#f3f7fd;font-weight:700">${nhan}</td></tr>` + ds.map((l) => `<tr data-khac-dong><td>${esc(l.ten)}${l.ghi_chu ? `<div class="small muted">${esc(l.ghi_chu)}</div>` : ''}</td><td class="num" style="white-space:nowrap">−${l.diem} đ<div class="small muted">/ ${donVi(l)} / lần</div></td><td style="text-align:center">${oNhap(l)}</td></tr>`).join('') : '');
     q('#dsBang').innerHTML = `<div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><div id="dsAnhKhoi" style="flex:1 1 260px;max-width:380px;position:sticky;top:8px"></div><div style="flex:3 1 480px;min-width:300px">
       <div class="note small">Kiểu <b>theo số lượng</b> dùng cho tuần thi, khi lớp trực chỉ ghi số lượt, không ghi tên. Gõ <b>số lượt vi phạm của cả lớp ${esc(lop)}</b> ở từng lỗi (để trống hoặc 0 là không có). Lỗi không có trong 4 cột chính thì bấm <b>Khác</b> để chọn đúng lỗi trong tiêu chí — mỗi lỗi một mức trừ riêng. Dòng nhập kiểu này không có tên học sinh nên không hiện ở danh sách học sinh vi phạm.${cu.length ? ` Lớp này còn <b>${cu.length} lượt đã nhập theo tên</b>, được cộng thêm vào.` : ''} Lỗi vệ sinh lấy từ biên bản ở tab Lao động – vệ sinh.</div>
@@ -141,12 +141,19 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     q('#dsLuuSl').addEventListener('click', (e) => luuSl(e.target, tong));
     anhBenBang();
   };
+  /** 1.96.0: nhập THEO SỐ LƯỢNG mà lỗi đó đã có lượt nhập THEO TÊN → hỏi trước (chiều ngược lại đã hỏi từ 1.80.1), để không cộng hai lần. ds: [{ lop, ma, n, ten }] */
+  const hoiCoTen = async (ds) => {
+    const co = ds.filter((d) => d.n > 0 && d.ten > 0); if (!co.length) return true;
+    return xacNhan(`Đã có lượt nhập THEO TÊN học sinh ở: ${co.slice(0, 6).map((d) => `${d.lop} ${(S.loi.find((l) => l.ma === d.ma)?.ten || d.ma).slice(0, 40)} (${d.ten} lượt có tên, đang nhập thêm ${d.n} lượt không tên)`).join('; ')}${co.length > 6 ? '…' : ''}. Hai số này được CỘNG lại. Nếu là cùng các lượt đó thì bấm Huỷ. Vẫn lưu?`, 'Vẫn lưu');
+  };
   async function luuSl(btn, tong) {
     const ngay = q('#dsNgay').value; const doi = [];
-    q('#dsBang').querySelectorAll('input[data-sl]').forEach((i) => { const n = Math.max(0, Math.min(200, Math.floor(Number(i.value) || 0))); if (n !== tong(i.dataset.sl)) doi.push([i.dataset.sl, n]); });
+    q('#dsBang').querySelectorAll('input[data-sl]').forEach((i) => { const n = Math.max(0, Math.min(500, Math.floor(Number(i.value) || 0))); if (n !== tong(i.dataset.sl)) doi.push([i.dataset.sl, n]); });
     if (!doi.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
+    if (!(await hoiCoTen(doi.map(([ma, n]) => ({ lop, ma, n, ten: cu.filter((g) => g.ma_loi === ma).length }))))) return;
     const ok = await lam(btn, () => put('/ghi-nhan/so-luong', { tuan_id: t.id, ngay, dong: doi.map(([ma, n]) => ({ lop_id: lop, ma_loi: ma, so_luong: n })), ...nb() }), `Đã lưu số lượng lớp ${lop} (${doi.length} lỗi thay đổi)`);
     if (ok === undefined) return;
+    for (const n of ok?.nhac || []) toast(n, 'bad');
     await chonLop(lop); tongKhoi();
   }
 
@@ -156,11 +163,11 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       ${slCu.length ? `<div class="note small" style="margin-bottom:8px">Lớp này còn <b>${slCu.reduce((a, g) => a + Number(g.so_luong || 0), 0)} lượt đã nhập theo số lượng</b> (không có tên), được cộng thêm vào điểm. Xem và sửa ở kiểu <i>Theo số lượng</i>.</div>` : ''}
       <div class="tw"><table class="table-in"><thead><tr><th>STT</th><th>Họ và tên</th>${COT.map((c) => `<th title="${esc(c.loi.ten)}">${esc(c.ten)}<div class="small muted">−${c.loi.diem} đ</div></th>`).join('')}<th>Khác</th></tr></thead><tbody>
       ${dsHs.map((h) => `<tr data-tim="${esc(boDau(`${stt(h.ma)} ${h.ho_ten || ''}`))}"><td>${stt(h.ma)}</td><td>${esc(h.ho_ten || h.ma)}</td>
-        ${COT.map((c) => `<td style="text-align:center"><input type="number" min="0" max="20" step="1" inputmode="numeric" data-h="${esc(h.ma)}" data-m="${c.ma}" aria-label="${esc(c.ten)} — ${esc(h.ho_ten || h.ma)}: số lần" value="${nHs(h.ma, c.ma) || ''}" style="width:58px;text-align:center"></td>`).join('')}
-        <td style="white-space:nowrap"><select data-kh="${esc(h.ma)}" style="max-width:150px"><option value="">—</option>${LOI_KHAC.map((l) => `<option value="${l.ma}" ${khac.get(h.ma)?.ma === l.ma ? 'selected' : ''}>${esc(l.ten.slice(0, 40))}</option>`).join('')}</select> <input type="number" min="1" max="20" step="1" data-kn="${esc(h.ma)}" aria-label="Số lần lỗi khác — ${esc(h.ho_ten || h.ma)}" value="${khac.get(h.ma)?.n || ''}" placeholder="lần" style="width:52px;text-align:center"${khac.get(h.ma) ? '' : ' disabled'}></td></tr>`).join('') || `<tr><td colspan="${COT.length + 3}" class="muted">Lớp chưa có học sinh.</td></tr>`}
+        ${COT.map((c) => `<td style="text-align:center"><input type="number" min="0" max="50" step="1" inputmode="numeric" data-h="${esc(h.ma)}" data-m="${c.ma}" aria-label="${esc(c.ten)} — ${esc(h.ho_ten || h.ma)}: số lần" value="${nHs(h.ma, c.ma) || ''}" style="width:58px;text-align:center"></td>`).join('')}
+        <td style="white-space:nowrap"><select data-kh="${esc(h.ma)}" style="max-width:150px"><option value="">—</option>${LOI_KHAC.map((l) => `<option value="${l.ma}" ${khac.get(h.ma)?.ma === l.ma ? 'selected' : ''}>${esc(l.ten.slice(0, 40))}</option>`).join('')}</select> <input type="number" min="1" max="50" step="1" data-kn="${esc(h.ma)}" aria-label="Số lần lỗi khác — ${esc(h.ho_ten || h.ma)}" value="${khac.get(h.ma)?.n || ''}" placeholder="lần" style="width:52px;text-align:center"${khac.get(h.ma) ? '' : ' disabled'}></td></tr>`).join('') || `<tr><td colspan="${COT.length + 3}" class="muted">Lớp chưa có học sinh.</td></tr>`}
       </tbody></table></div>
       <div class="row between" style="margin-top:10px"><div class="small muted">Lớp ${esc(lop)} · ${dsHs.length} học sinh</div><button class="btn" id="dsLuu">Lưu nề nếp lớp ${esc(lop)}</button></div></div></div>`;
-    const soLan = (v) => Math.max(0, Math.min(20, Math.floor(Number(v) || 0)));
+    const soLan = (v) => Math.max(0, Math.min(50, Math.floor(Number(v) || 0)));
     q('#dsBang').querySelectorAll('input[data-h]').forEach((i) => i.addEventListener('input', () => { const k = `${i.dataset.h}|${i.dataset.m}`; const n = soLan(i.value); if (n) sl.set(k, n); else sl.delete(k); veTong(); }));
     q('#dsBang').querySelectorAll('select[data-kh]').forEach((x) => x.addEventListener('change', () => {
       const h = x.dataset.kh; const o = q('#dsBang').querySelector(`input[data-kn="${h}"]`);
@@ -313,8 +320,10 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
   async function luuKhoi(btn) {
     const dong = [...luoi].filter(([k, n]) => n !== (dl.slGoc.get(k) || 0)).map(([k, n]) => { const [lop_id, ma_loi] = k.split('|'); return { lop_id, ma_loi, so_luong: n }; });
     if (!dong.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
+    if (!(await hoiCoTen(dong.map((d) => ({ lop: d.lop_id, ma: d.ma_loi, n: d.so_luong, ten: dl.tenN.get(`${d.lop_id}|${d.ma_loi}`) || 0 }))))) return;
     const ok = await lam(btn, () => put('/ghi-nhan/so-luong', { tuan_id: t.id, ngay: q('#dsNgay').value, dong, ...nb() }), `Đã lưu ${dong.length} ô số lượt của khối ${khoi}`);
     if (ok === undefined) return;
+    for (const n of ok?.nhac || []) toast(n, 'bad');
     await tongKhoi(); if (lop) await chonLop(lop);
   }
 

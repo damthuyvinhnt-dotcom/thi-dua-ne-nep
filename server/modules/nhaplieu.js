@@ -2,15 +2,18 @@
 // MODULE NHẬP LIỆU TUẦN: nề nếp, học tập (sổ đầu bài, giờ học), vệ sinh – bảo vệ CSVC, ghi đè điểm tuần.
 const db = require('../db');
 const { HttpError } = require('../http');
-const { ghiNhatKy, kiemTraNhapTuan, layTuan, bat, batLop, batSo, batNgay, chuoi, batNhiemVu } = require('../tienich');
+const { ghiNhatKy, kiemTraNhapTuan, layTuan, bat, batLop, batSo, batNgay, chuoi, batNhiemVu, homNay } = require('../tienich');
 
-const { xetTrungDienThoai } = require('../trungdienthoai');
+const { xetTrungDienThoai, nhacDienThoaiLop } = require('../trungdienthoai');
 
 const NHOM = { nenep: ['nenep_tru', 'nenep_cong'], hoctap: ['hoctap_tru', 'hoctap_cong'] };
 // Từ 1.23.0 (sếp chốt 07/11/2026): HỌC TẬP do từng lớp tự nhập (cán sự) → BCH duyệt; lớp trực tuần chỉ nhập NỀ NẾP các lớp.
 const chanHocTapLopTruc = (user, nhom) => {
   if (user.vai_tro === 'gvcn' && String(nhom || '').startsWith('hoctap')) throw new HttpError(403, 'Từ bản 1.23.0, học tập do cán sự từng lớp tự nhập kèm ảnh sổ đầu bài. Lớp trực tuần chỉ nhập nề nếp và bấm "Kiểm tra" ở mục Kiểm tra học tập các lớp.');
 };
+// 1.96.0: cùng một quy tắc cho mọi lối nhập (cán sự, lớp trực, BCH): số lượt là số nguyên từ 1; ngày chưa đến thì chưa nhập
+const batLuot = (v, ten, max = 500) => { const n = batSo(v, ten, { min: 1, max }); if (!Number.isInteger(n)) throw new HttpError(400, `${ten} phải là số nguyên`); return n; };
+const batLoiLopTruc = (rule, tuan, lop) => { if (rule.ma === 'KHONG_HT_TRUC' && tuan.lop_truc && tuan.lop_truc !== lop.id) throw new HttpError(400, `Lỗi này chỉ áp dụng cho lớp trực tuần (${tuan.lop_truc})`); };
 const xemTen = (u, lopId) => u.vai_tro !== 'gvcn' || u.lop_id === lopId;
 
 function quyenXemLop(user, tuan, lopId) {
@@ -24,6 +27,7 @@ function register(r) {
     if (raw == null || String(raw).trim() === '') return { ngay: tuan.tu_ngay, chuaRo: 1 };
     const ngay = batNgay(raw, ten);
     if (ngay < tuan.tu_ngay || ngay > tuan.den_ngay) throw new HttpError(400, `Ngày ${ngay} nằm ngoài tuần ${tuan.so_tuan} (${tuan.tu_ngay} → ${tuan.den_ngay})`);
+    if (ngay > homNay()) throw new HttpError(400, `Ngày ${ngay.split('-').reverse().join('/')} chưa đến, đến ngày nào nhập ngày đó.`);
     return { ngay, chuaRo: 0 };
   };
 
@@ -47,25 +51,35 @@ function register(r) {
     if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, 'Mục này không nhập trực tiếp (hệ thống tự tính hoặc nhập ở bảng giờ học)');
     chanHocTapLopTruc(user, rule.nhom);
     const { ngay, chuaRo } = layNgay(body.ngay, tuan, 'Ngày vi phạm/ghi nhận');
-    let soLuong = batSo(body.so_luong ?? 1, 'Số lượng', { min: 0.5, max: 500 });
     const hsMa = chuoi(body.hs_ma, 30) || null;
+    // có mã học sinh: số lượng = số LƯỢT của em đó (tối đa 50, như bảng tích của cán sự)
+    const soLuong = batLuot(body.so_luong ?? 1, hsMa ? 'Số lượt của một học sinh (tối đa 50)' : 'Số lượng', hsMa ? 50 : 500);
     let nhac;
     if (hsMa) {
       const h = db.get('SELECT lop_id FROM hs WHERE ma = ? AND hoat_dong = 1', hsMa);
       if (!h) throw new HttpError(400, `Mã học sinh "${hsMa}" chưa có trong danh sách`);
       if (h.lop_id !== lop.id) throw new HttpError(400, `Học sinh ${hsMa} thuộc lớp ${h.lop_id}, không phải lớp ${lop.id}`);
-      soLuong = 1;
       if (!chuaRo && !body.cho_phep_trung && db.get('SELECT 1 FROM ghi_nhan WHERE tuan_id=? AND ma_loi=? AND hs_ma=? AND ngay=? AND da_xoa=0', tuan.id, rule.ma, hsMa, ngay))
         throw new HttpError(409, `Đã ghi lỗi "${rule.ten}" cho học sinh ${hsMa} trong ngày ${ngay}. Nếu là lần thứ hai trong ngày (sáng/chiều), tick "cho phép ghi trùng".`);
       const dt = xetTrungDienThoai(tuan.id, hsMa, rule.ma, ngay, chuaRo); // không bỏ qua được bằng "cho phép ghi trùng"
       if (dt.chan) throw new HttpError(409, dt.chan);
       nhac = dt.nhac;
     }
-    if (rule.ma === 'KHONG_HT_TRUC' && tuan.lop_truc && tuan.lop_truc !== lop.id) throw new HttpError(400, `Lỗi này chỉ áp dụng cho lớp trực tuần (${tuan.lop_truc})`);
-    const info = db.run('INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,ngay_chua_ro) VALUES (?,?,?,?,?,?,?,?,?)',
-      tuan.id, lop.id, rule.ma, soLuong, hsMa, ngay, chuoi(body.ghi_chu, 300), user.id, chuaRo);
+    batLoiLopTruc(rule, tuan, lop);
+    nhac = nhac || nhacDienThoaiLop(tuan.id, lop.id, hsMa, rule.ma);
+    // 1.96.0: dòng không so trùng chính xác được (không tên, hoặc không rõ ngày) mà nội dung này đã có trong tuần (người khác / lối nhập khác ghi) → nhắc
+    if (!nhac && !body.cho_phep_trung) {
+      const co = db.get(`SELECT COALESCE(SUM(so_luong),0) n FROM ghi_nhan WHERE tuan_id=? AND lop_id=? AND ma_loi=? AND da_xoa=0 ${hsMa ? 'AND (hs_ma IS NULL OR (hs_ma = ? AND (ngay_chua_ro = 1 OR ? = 1)))' : ''}`, tuan.id, lop.id, rule.ma, ...(hsMa ? [hsMa, chuaRo] : [])).n;
+      if (co) nhac = `Đã lưu, nhưng tuần này trước đó đã có ${co} lượt "${rule.ten}" của ${hsMa || `lớp ${lop.id}`}. Nếu là cùng một lần thì xoá bớt một dòng để khỏi tính hai lần.`;
+    }
+    let info;
+    db.tx(() => {
+      // có mã học sinh: mỗi lượt một dòng (so_luong 1), giống khi duyệt báo cáo của cán sự
+      for (let i = 0; i < (hsMa ? soLuong : 1); i++) info = db.run('INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,ngay_chua_ro) VALUES (?,?,?,?,?,?,?,?,?)',
+        tuan.id, lop.id, rule.ma, hsMa ? 1 : soLuong, hsMa, ngay, chuoi(body.ghi_chu, 300), user.id, chuaRo);
+    });
     ghiNhatKy(user, 'Ghi nhận', `Tuần ${tuan.so_tuan} · ${lop.id}`, `${rule.ten} ×${soLuong}${hsMa ? ' · ' + hsMa : ''}`);
-    return { id: Number(info.lastInsertRowid), nhac };
+    return { id: Number(info.lastInsertRowid), nhac: nhac || undefined };
   });
 
   // Nhập cả lô từ bảng tổng hợp nề nếp của tuần (ảnh/giấy): mỗi dòng = một lớp + một lỗi + số học sinh. Một dòng sai thì cả lô không ghi.
@@ -90,6 +104,7 @@ function register(r) {
       const lop = batLop(d.lop_id);
       const rule = db.get(`SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom IN (${hocTap ? "'hoctap_tru','hoctap_cong'" : "'nenep_tru'"})`, d.ma_loi);
       if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, `Dòng ${i + 1}: lỗi "${d.ma_loi}" không nhập được theo lô`);
+      batLoiLopTruc(rule, tuan, lop);
       // Gắn với học sinh bằng MÃ: "stt" là số thứ tự trong lớp (5 → 10A2-05). Không cần tên học sinh.
       let stt = Array.isArray(d.stt) ? d.stt.map(Number) : [];
       if (stt.length) {
@@ -98,12 +113,14 @@ function register(r) {
         stt = [...new Set(stt)];
       }
       const maHs = stt.map((n) => `${lop.id}-${String(n).padStart(2, '0')}`);
-      const sl = maHs.length ? maHs.length : batSo(d.so_luong, `Số lượng dòng ${i + 1}`, { min: 0.5, max: 500 });
+      const sl = maHs.length ? maHs.length : batLuot(d.so_luong, `Số lượng dòng ${i + 1}`);
       for (const m of maHs) {
+        if (db.get('SELECT 1 FROM hs WHERE ma = ? AND hoat_dong = 0', m)) throw new HttpError(400, `Học sinh ${m} đã thôi học / chuyển lớp, không ghi được. Kiểm tra lại số thứ tự.`);
         const dt = xetTrungDienThoai(tuan.id, m, rule.ma, ngay, chuaRo);
         if (dt.chan) throw new HttpError(409, dt.chan);
         if (dt.nhac) nhac.push(dt.nhac);
       }
+      const nl = nhacDienThoaiLop(tuan.id, lop.id, maHs[0] || null, rule.ma); if (nl) nhac.push(nl);
       if (thayThe) {
         const cu = db.all('SELECT id, nguoi_ghi FROM ghi_nhan WHERE tuan_id=? AND lop_id=? AND ma_loi=? AND ghi_chu LIKE ? AND da_xoa=0', tuan.id, lop.id, rule.ma, `${nhan}%`);
         if (user.vai_tro === 'gvcn' && cu.some((g) => g.nguoi_ghi != null && g.nguoi_ghi !== user.id)) throw new HttpError(409, `Ô ${lop.id} · "${rule.ten}" đã được BCH Đoàn / quản trị viên nhập. Lớp trực không ghi đè được, nhờ BCH Đoàn sửa.`);
@@ -151,7 +168,7 @@ function register(r) {
     const dong = Array.isArray(body.dong) ? body.dong : [];
     if (!dong.length || dong.length > 600) throw new HttpError(400, 'Không có ô nào để lưu (hoặc quá nhiều ô, tối đa 600)');
     const gc = 'Nhập theo số lượng (không có tên học sinh)';
-    const da = new Set();
+    const da = new Set(); const nhac = [];
     const ds = dong.map((d, i) => {
       const lop = batLop(d.lop_id);
       const rule = db.get("SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom = 'nenep_tru'", d.ma_loi);
@@ -163,6 +180,7 @@ function register(r) {
       const k = `${lop.id}|${rule.ma}`; if (da.has(k)) throw new HttpError(400, `Ô lớp ${lop.id} · "${rule.ten}" bị gửi hai lần`); da.add(k);
       const cu = db.all('SELECT id, nguoi_ghi FROM ghi_nhan WHERE tuan_id=? AND lop_id=? AND ma_loi=? AND hs_ma IS NULL AND da_xoa=0', tuan.id, lop.id, rule.ma);
       if (user.vai_tro === 'gvcn' && cu.some((g) => g.nguoi_ghi !== user.id)) throw new HttpError(409, `Ô ${lop.id} · "${rule.ten}" đã được BCH Đoàn / quản trị viên nhập. Lớp trực không sửa được, nhờ BCH Đoàn sửa.`);
+      if (n > 0) { const nl = nhacDienThoaiLop(tuan.id, lop.id, null, rule.ma); if (nl) nhac.push(nl); }
       return { lop, rule, n, cu };
     });
     const sqlGn = 'INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,ngay_chua_ro) VALUES (?,?,?,?,NULL,?,?,?,?)';
@@ -173,7 +191,7 @@ function register(r) {
       }
     });
     ghiNhatKy(user, 'Nhập nề nếp theo số lượng', `Tuần ${tuan.so_tuan}`, ds.map((d) => `${d.lop.id} ${d.rule.ma}=${d.n}`).join('; ').slice(0, 900));
-    return { ok: true, so_o: ds.length };
+    return { ok: true, so_o: ds.length, nhac };
   });
 
   r.del('/api/ghi-nhan/:id', { truc: true }, ({ user, params, query }) => {

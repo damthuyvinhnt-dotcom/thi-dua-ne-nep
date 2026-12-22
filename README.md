@@ -549,6 +549,13 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.96.0 (22/12/2026)
+- **Đồng nhất các lối nhập cùng một loại số liệu** (cán sự lớp, lớp trực tuần, BCH Đoàn). Công thức điểm vốn dùng chung một nơi (`server/scoring.js`), không đổi.
+- **Giờ học:** hộp báo lệch dùng chung (`hoiLechGio`) cho cán sự, bảng BCH ghi trực tiếp, và trang duyệt (Lưu mục 3, Duyệt, Sửa sau duyệt). *Duyệt cùng lúc* để lại lớp lệch giờ, nêu lý do. Tổng giờ ghi 0 cũng được báo. Sửa sau duyệt lấy giờ chính thức nếu BCH đã sửa ở bảng giờ học.
+- **Số lượt, ngày:** mọi lối chỉ nhận số nguyên từ 1, không nhận ngày chưa đến. *Ghi riêng từng học sinh* gõ 3 lượt thì ghi đủ 3 (trước chỉ ghi 1). Tối đa 50 lượt mỗi em, 500 lượt mỗi lớp. Lỗi chỉ dành cho lớp trực, học sinh đã thôi học: chặn như nhau.
+- **Tránh tính hai lần:** bảng học tập của BCH hỏi khi ô đã có số liệu; nhập theo số lượng hỏi khi lỗi đã có lượt theo tên; duyệt báo cáo nhắc dòng BCH ghi không rõ tên/ngày; điện thoại không ghi tên nhắc theo lớp; vi phạm thi nhắc khi em đó đã có; lao động nhập tay chặn buổi giống hệt.
+- Phiếu tạm tính xét cả "nộp sổ không đúng hạn / kê khai sai" như điểm chính thức. Không đổi cấu trúc và số liệu đã có.
+
 ## 1.95.0 (22/12/2026)
 - **Bảng Giờ học & Sổ tự quản (tab *BCH ghi trực tiếp*) cũng báo khi giờ học không khớp**, giống trang cán sự: Tổng giờ phải bằng Tốt + Khá + Đạt + Chưa đạt. Lệch thì hiện dòng đỏ ngay dưới lớp đó; bấm **Lưu** thì hiện hộp ghi rõ phép cộng và số giờ thừa/thiếu, chọn *Quay lại sửa* hoặc *Vẫn lưu*. Bốn loại cộng lại lớn hơn tổng giờ thì không lưu được (như trước).
 - Chỉ sửa giao diện (`public/js/pages/nhaptuan.js`: `gioHoc`, dùng chung `lechGio`). Không đổi máy chủ, cách tính điểm, dữ liệu đã có.

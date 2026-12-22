@@ -4,7 +4,7 @@ import { get, post, put, del, luuChuoi, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie)
 import { S, lamMoiTuan } from '../app.js';
 import { esc, lam, toast, xacNhan, hopThoai, hienKetQuaBiMat, ngayVN, homNay, optionsLop, optionsTuan, pill, bang, hanNhapCfg, hanDuyetCfg } from '../ui.js';
-import { bangDong, oGio, moTaDong } from '../bao-cao-dong.js';
+import { bangDong, oGio, moTaDong, hoiLechGio } from '../bao-cao-dong.js';
 import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH, cotNeNepTru, cotViecTot } from '../bang-tich.js';
 import { ganDocGio } from '../doc-gio-hoc.js';
@@ -179,7 +179,11 @@ export async function render(root) {
     }));
     ct.querySelectorAll('[data-xem]').forEach((i) => i.addEventListener('click', () => xemAnh(i.dataset.xem)));
     ganXoay(ct);
-    const gio = oGio(ct.querySelector('#gio'), bc.gio || {}, { khoa: !sua });
+    // 1.96.0: báo cáo ĐÃ DUYỆT mà BCH sửa giờ ở bảng "Giờ học & Sổ tự quản" → sửa sau duyệt phải bắt đầu từ số CHÍNH THỨC, không lấy lại số cũ của báo cáo
+    const gc = bc.gio_hien_co; const gioKhac = daDuyet && bc.gio && gc && ['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].some((k) => Number(gc[k]) !== Number(bc.gio[k]));
+    const gio = oGio(ct.querySelector('#gio'), (suaSD && gioKhac ? gc : bc.gio) || {}, { khoa: !sua });
+    if (gioKhac) ct.querySelector('#gio').insertAdjacentHTML('beforebegin', `<div class="note warn small">Giờ học chính thức đã được BCH sửa sau khi duyệt: tổng ${esc(gc.tong_gio)} giờ (T ${esc(gc.gio_tot)} · K ${esc(gc.gio_kha)} · Đ ${esc(gc.gio_tb)} · CĐ ${esc(gc.gio_yeu)}). Điểm tính theo số này${suaSD ? '; các ô dưới đang hiện số chính thức' : ', không theo số trong báo cáo ở dưới'}.</div>`);
+    const xetGio = async (nhan) => { if (await hoiLechGio(gio.lech(), `Lớp ${bc.lop_id}, mục 3`, nhan)) return true; ct.querySelector('#gio').scrollIntoView({ block: 'center' }); return false; };
     const docGio = sua && bc.anh.length ? ganDocGio(ct.querySelector('#docGio'), {
       dsAnh: () => bc.anh.map((id) => ({ id, ten: '', loai: bc.anh_loai?.[id] || '' })), anhMacDinh: () => bc.anh_tong_hop,
       urlAnh: (id) => `/api/bao-cao-lop/anh/${id}${qT()}`, dat: (v, nghi) => { gio.dat(v, nghi); const gg = ct.querySelector('#ghiGio'); if (gg) gg.checked = true; ct.querySelector('#tinhP')?.click(); }, soTuan: () => bc.tuan?.so_tuan, // điền xong: tick ghi giờ học khi duyệt + tính lại phiếu
@@ -206,8 +210,9 @@ export async function render(root) {
     // Lưu giữa chừng: giữ nguyên mọi dòng (kể cả ô trùng, dòng bỏ tick) — chỉ khi Duyệt mới lọc
     const docDongLuu = () => [...bangs.flatMap((b) => b.doc(false)), ...(bdv ? bdv.doc(true) : khacCong), ...(bd ? bd.doc(true) : khacTru)];
     ct.querySelectorAll('[data-luu]').forEach((b) => b.addEventListener('click', async () => {
+      if (b.dataset.luu === '3' && !(await xetGio('Vẫn lưu'))) return;
       const r = await lam(b, () => put(`/bao-cao-lop/${bc.id}`, { dong: docDongLuu(), gio: gio.doc(), muc: b.dataset.luu }), `Đã lưu mục ${b.dataset.luu} (chưa duyệt, chưa tính điểm)`);
-      if (r) { b.textContent = `✓ Đã lưu mục ${b.dataset.luu}`; setTimeout(() => { b.textContent = `💾 Lưu mục ${b.dataset.luu}`; }, 2500); taiDs(); }
+      if (r) { b.textContent = `✓ Đã lưu mục ${b.dataset.luu}`; setTimeout(() => { b.textContent = `💾 Lưu mục ${b.dataset.luu}`; }, 2500); taiDs(); const l = b.dataset.luu !== '3' && gio.lech(); if (l) toast(`Mục 3 chưa khớp: ${l.chu}`, 'bad'); }
     }));
     let phieu = null;
     // 1.30.1: phiếu ĐÃ hiện mà sửa số ở mục 2, 3 (gõ ô, máy tự tích, bỏ tick dòng) → tự tính lại, khỏi lệch số (sếp báo 10A10 T1: mục 3 sửa 29 mà phiếu vẫn 28)
@@ -221,6 +226,7 @@ export async function render(root) {
     ct.querySelector('#inP').addEventListener('click', () => phieu && inPhieu(phieu));
     ct.querySelector('#duyet')?.addEventListener('click', async (e) => {
       const dong = docDong(); const ghiGio = ct.querySelector('#ghiGio').checked;
+      if (ghiGio && !(await xetGio('Vẫn duyệt'))) return;
       let khongCho = '';
       if (choLt) { // 1.86.0: BCH duyệt không chờ lớp trực — bắt buộc ghi lý do
         khongCho = (await hopThoai(`<h3 style="margin-top:0">Duyệt không chờ lớp trực · lớp ${esc(bc.lop_id)}</h3><p class="small">Lớp trực tuần ${esc(bc.tuan.lop_truc)} chưa kiểm tra báo cáo này. Duyệt và ghi ${dong.length} dòng${ghiGio ? ' + bảng giờ học' : ''} vào điểm thi đua của lớp ${esc(bc.lop_id)}?</p>
@@ -243,8 +249,9 @@ export async function render(root) {
     });
     ct.querySelector('#suaSD')?.addEventListener('click', () => moChiTiet(bc.id, true));
     ct.querySelector('#huySD')?.addEventListener('click', () => moChiTiet(bc.id));
-    ct.querySelector('#luuSD')?.addEventListener('click', (e) => {
+    ct.querySelector('#luuSD')?.addEventListener('click', async () => {
       const dong = docDong(); const ghiGio = ct.querySelector('#ghiGio').checked;
+      if (ghiGio && !(await xetGio('Vẫn lưu'))) return;
       hopThoai(`<h3 style="margin-top:0">Lưu chỉnh sửa báo cáo đã duyệt · lớp ${esc(bc.lop_id)}</h3><p class="small">Thay các dòng đã ghi bằng <b>${dong.length} dòng</b> đang xem${ghiGio ? ' và cập nhật bảng giờ học' : ''}. Điểm thi đua của lớp đổi ngay.</p>
         <label for="ldSD">Lý do sửa (bắt buộc, lưu vào nhật ký)</label><textarea id="ldSD" maxlength="300" placeholder="VD: Duyệt nhầm ngày 05/11, ảnh sổ ghi 2 bạn đi muộn chứ không phải 3."></textarea>
         <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn ok" id="okSD">Lưu chỉnh sửa</button></div>`, {

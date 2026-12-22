@@ -119,6 +119,7 @@ function register(r) {
     const lop = batLop(body.lop_id);
     const nd = chuoi(body.noi_dung, 300);
     if (!nd) throw new HttpError(400, 'Cần ghi nội dung công việc');
+    if (db.get('SELECT 1 FROM lao_dong WHERE ngay=? AND lop_id=? AND noi_dung=? AND da_xoa=0', batNgay(body.ngay), lop.id, nd)) throw new HttpError(409, `Lớp ${lop.id} đã có buổi lao động giống hệt trong ngày này`); // 1.96.0: như khi lưu từ ảnh
     db.run('INSERT INTO lao_dong (ngay,hoc_ky,lop_id,noi_dung,dung_cu,phu_trach,ghi_chu) VALUES (?,?,?,?,?,?,?)',
       batNgay(body.ngay), hocKy(body.hoc_ky), lop.id, nd, chuoi(body.dung_cu, 200), chuoi(body.phu_trach, 100), chuoi(body.ghi_chu, 200));
     ghiNhatKy(user, 'Lên lịch lao động', lop.id, `${body.ngay}: ${nd}`);

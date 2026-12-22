@@ -3,7 +3,7 @@
 // → lớp trực tuần ĐỐI CHIẾU và DUYỆT trước 21h (từ 14/11/2026; trước đó BCH duyệt) thứ Sáu. Cán sự của lớp trực tuần còn vào nhập nề nếp các lớp.
 import { esc, lam, toast, xacNhan, hopThoai, ngayVN, optionsTuan, optionsLop, pill } from '../ui.js';
 import { thuNhoAnh, baoLoiAnh } from './_anh.js';
-import { bangDong, oGio, moTaDong } from '../bao-cao-dong.js';
+import { bangDong, oGio, moTaDong, hoiLechGio } from '../bao-cao-dong.js';
 import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH } from '../bang-tich.js';
 import { napNguoiDung, S } from '../app.js';
@@ -204,11 +204,7 @@ export async function render(root) {
     than.querySelector('#faChup').addEventListener('change', taiAnh);
     // 1.94.0: tổng giờ thực học khác Tốt + Khá + Đạt + Chưa đạt → báo trước khi lưu. Trả true nếu được lưu tiếp.
     const xetGio = async () => {
-      const l = gio.lech(); if (!l) return true;
-      const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ Mục 3: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
-        <p class="small muted">Tổng số giờ thực học phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
-        <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : '<button type="button" class="btn ghost" data-dong="ok">Vẫn lưu</button>'}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
-      if (tiep && !l.chan) return true;
+      if (await hoiLechGio(gio.lech(), 'Mục 3')) return true;
       than.querySelector('#gio').scrollIntoView({ block: 'center' }); than.querySelector('#gio [data-g]')?.focus({ preventScroll: true });
       return false;
     };

@@ -32,10 +32,14 @@ function register(r) {
       if (!hoTen) hoTen = h.ho_ten || '';
     }
     if (!hoTen) throw new HttpError(400, 'Cần chọn học sinh trong danh sách hoặc gõ họ tên học sinh vi phạm');
+    // 1.96.0: nhiều người cùng nhập được → nhắc khi em này đã có ở kỳ thi này, hoặc đã bị trừ "Vi phạm quy chế thi" ở số liệu tuần cùng học kỳ
+    const nhac = [];
+    if (db.get('SELECT 1 FROM vi_pham_thi WHERE ky_thi = ? AND lop_id = ? AND da_xoa = 0 AND (hs_ma = ? OR ho_ten = ?)', ky, lop.id, hsMa, hoTen)) nhac.push(`${hsMa || hoTen} (${lop.id}) đã có trong danh sách vi phạm ${KY[ky]}. Nếu là cùng một lần thì xoá bớt một dòng.`);
+    if (hsMa && db.get("SELECT 1 FROM ghi_nhan g JOIN tuan t ON t.id = g.tuan_id WHERE g.ma_loi = 'QUY_CHE_THI' AND g.hs_ma = ? AND g.da_xoa = 0 AND t.hoc_ky = ?", hsMa, ky.endsWith('1') ? 1 : 2)) nhac.push(`${hsMa} đã bị trừ "Vi phạm quy chế thi" ở số liệu tuần. Nếu là cùng một lần thì xoá một bên để lớp khỏi bị trừ hai lần.`);
     const id = Number(db.run('INSERT INTO vi_pham_thi (ky_thi, lop_id, hs_ma, ho_ten, loai, noi_dung, tao_boi) VALUES (?,?,?,?,?,?,?)',
       ky, lop.id, hsMa, hoTen, body.loai, chuoi(body.noi_dung, 300), user.id).lastInsertRowid);
     ghiNhatKy(user, 'Ghi vi phạm kỳ thi', `${KY[ky]} · ${lop.id}`, LOAI[body.loai]);
-    return { id };
+    return { id, nhac };
   });
 
   r.del('/api/vi-pham-thi/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {

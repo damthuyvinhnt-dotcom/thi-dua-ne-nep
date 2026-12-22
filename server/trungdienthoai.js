@@ -16,4 +16,12 @@ function xetTrungDienThoai(tuanId, hsMa, maLoi, ngay, chuaRo) {
   return {};
 }
 
-module.exports = { CAP, xetTrungDienThoai };
+/** 1.96.0: một trong hai bên KHÔNG gắn tên học sinh thì không so được từng em → chỉ nhắc theo lớp. hsMa = null: dòng đang ghi không có tên. */
+function nhacDienThoaiLop(tuanId, lopId, hsMa, maLoi) {
+  const kia = CAP[maLoi];
+  if (!kia) return '';
+  const n = db.get(`SELECT COALESCE(SUM(so_luong),0) n FROM ghi_nhan WHERE tuan_id = ? AND lop_id = ? AND ma_loi = ? AND da_xoa = 0 ${hsMa ? 'AND hs_ma IS NULL' : ''}`, tuanId, lopId, kia[0]).n;
+  return n ? `Kiểm tra lại: lớp ${lopId} tuần này đã có ${n} lượt lỗi điện thoại ở mục ${kia[1]}${hsMa ? ' (không ghi tên)' : ''}. Nếu là cùng một lần thì xoá bớt một dòng để lớp khỏi bị trừ hai lần.` : '';
+}
+
+module.exports = { CAP, xetTrungDienThoai, nhacDienThoaiLop };

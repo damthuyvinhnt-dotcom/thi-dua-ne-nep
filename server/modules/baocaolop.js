@@ -110,13 +110,14 @@ function chuanDong(tuan, lop, dong, tatCa = false) {
     if (!rule) throw new HttpError(400, `Dòng ${i + 1}: chưa chọn nội dung, hoặc nội dung này do lớp trực tuần / BCH Đoàn ghi (lớp không tự nhập)`);
     const ngay = batNgay(d.ngay, `Ngày ở dòng ${i + 1}`);
     if (ngay < tuan.tu_ngay || ngay > tuan.den_ngay) throw new HttpError(400, `Dòng ${i + 1}: ngày ${ngay.split('-').reverse().join('/')} nằm ngoài tuần ${tuan.so_tuan}`);
-    if (!tatCa && ngay > homNay()) throw new HttpError(400, `Dòng ${i + 1}: ngày ${ngay.split('-').reverse().join('/')} chưa đến, đến ngày nào nhập ngày đó.`);
+    if (ngay > homNay()) throw new HttpError(400, `Dòng ${i + 1}: ngày ${ngay.split('-').reverse().join('/')} chưa đến, đến ngày nào nhập ngày đó.`);
     let stt = Array.isArray(d.stt) ? [...new Set(d.stt.map(Number))] : [];
     if (stt.some((n) => !Number.isInteger(n) || n < 1 || n > 99)) throw new HttpError(400, `Dòng ${i + 1}: số thứ tự học sinh phải là số nguyên từ 1 đến 99`);
     if (rule.don_vi !== 'hs') stt = [];
     // so_lan: số lượt của MỖI học sinh trong dòng (bảng tích theo ngày cho gõ số lượt, VD bị ghi tên SĐB 4 lượt)
-    const soLan = stt.length ? Math.round(batSo(d.so_lan ?? 1, `Số lượt ở dòng ${i + 1}`, { min: 1, max: 50 })) : 1;
-    const soLuong = stt.length ? stt.length * soLan : batSo(d.so_luong ?? 1, `Số lượng ở dòng ${i + 1}`, { min: 1, max: 100 });
+    const nguyen = (v) => { if (!Number.isInteger(v)) throw new HttpError(400, `Dòng ${i + 1}: số lượt phải là số nguyên`); return v; }; // 1.96.0
+    const soLan = stt.length ? nguyen(batSo(d.so_lan ?? 1, `Số lượt ở dòng ${i + 1}`, { min: 1, max: 50 })) : 1;
+    const soLuong = stt.length ? stt.length * soLan : nguyen(batSo(d.so_luong ?? 1, `Số lượng ở dòng ${i + 1}`, { min: 1, max: 100 }));
     return { ma_loi: rule.ma, ngay, stt, so_lan: soLan, so_luong: soLuong, ghi_chu: chuoi(d.ghi_chu, 200) };
   });
 }
@@ -243,6 +244,13 @@ function tinhPhieu(lopId, records, gio) {
   return { lop: lop && lop.ten, lop_chon: !!(lop && lop.lop_chon), ...p };
 }
 
+/** 1.96.0: phiếu TẠM TÍNH cũng xét "nộp sổ không đúng hạn / kê khai sai" BCH đã đánh dấu, để khớp điểm chính thức. */
+function gioTam(tuanId, lopId, g) {
+  const o = gioMem(g); if (!o) return o;
+  const c = db.get('SELECT nop_so_dung_han, ke_khai_sai FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuanId, lopId);
+  return c ? { ...o, nop_so_dung_han: c.nop_so_dung_han, ke_khai_sai: c.ke_khai_sai } : o;
+}
+
 /** Các tuần đã nhập của một lớp (hoặc mọi lớp): báo cáo có ít nhất một dòng, bảng giờ học hoặc ảnh. */
 function cacTuanDaNhap(lopId) {
   return db.all(`SELECT b.id, b.lop_id, b.tuan_id, t.so_tuan, t.tu_ngay, t.den_ngay, b.trang_thai, b.dong, b.gio, b.sua_luc,
@@ -267,13 +275,25 @@ function tuCanSuTruc(req) {
 }
 A.xacThuc.tuCanSuTruc = tuCanSuTruc;
 
-const { CAP, xetTrungDienThoai } = require('../trungdienthoai');
+const { CAP, xetTrungDienThoai, nhacDienThoaiLop } = require('../trungdienthoai');
+
+/** 1.96.0: tổng giờ phải bằng Tốt + Khá + Đạt + Chưa đạt (cùng quy tắc với trang nhập). */
+const gioLech = (g) => !!g && Math.abs(g.gio_tot + g.gio_kha + g.gio_tb + g.gio_yeu - g.tong_gio) > 0.001;
+/** 1.96.0: BCH đã ghi trực tiếp cùng nội dung nhưng KHÔNG TÊN hoặc KHÔNG RÕ NGÀY → máy không lọc trùng được, nhắc người duyệt. */
+function nhacTrungKhongRo(tuan, lop, dong, bc) {
+  const ma = new Set(dong.map((d) => d.ma_loi));
+  return db.all(`SELECT g.ma_loi, d.ten, SUM(g.so_luong) n FROM ghi_nhan g JOIN danh_muc_loi d ON d.ma = g.ma_loi WHERE g.tuan_id = ? AND g.lop_id = ? AND g.da_xoa = 0
+      AND (g.hs_ma IS NULL OR g.ngay_chua_ro = 1) AND (g.bao_cao_id IS NULL OR g.bao_cao_id <> ?) GROUP BY g.ma_loi, d.ten`, tuan.id, lop.id, bc.id)
+    .filter((x) => ma.has(x.ma_loi)).map((x) => `Lớp ${lop.id}: "${x.ten}" đã có sẵn ${x.n} lượt do BCH / lớp trực ghi không rõ tên hoặc ngày, báo cáo cũng có nội dung này. Kiểm tra lại, trùng thì xoá bớt để khỏi tính hai lần.`);
+}
 
 /** Ghi các dòng báo cáo vào số liệu chính thức (dùng khi duyệt và khi BCH/admin sửa sau duyệt). Gọi trong db.tx. Trả danh sách mã HS mới tạo. */
 function ghiDongBaoCao(tuan, lop, dong, user, bc, nhac = []) {
   const nhan = `Lớp tự báo cáo tuần ${tuan.so_tuan}`;
   const sql = 'INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,bao_cao_id) VALUES (?,?,?,?,?,?,?,?,?)';
   const moi = [];
+  nhac.push(...nhacTrungKhongRo(tuan, lop, dong, bc));
+  for (const ma of new Set(dong.map((d) => d.ma_loi))) { const nl = nhacDienThoaiLop(tuan.id, lop.id, dong.some((d) => d.ma_loi === ma && !d.stt.length) ? null : 'co', ma); if (nl) nhac.push(nl); }
   for (const d of dong) {
     const gc = d.ghi_chu ? `${nhan} · ${d.ghi_chu}` : nhan;
     if (!d.stt.length) { db.run(sql, tuan.id, lop.id, d.ma_loi, d.so_luong, null, d.ngay, gc, user.id, bc.id); continue; }
@@ -492,7 +512,7 @@ function register(r) {
 
   r.post('/api/can-su/tam-tinh', { public: true }, ({ req, query, body }) => {
     const cs = canSu(req, query); const tuan = tuanCuaCanSu(body.tuan_id, cs.thu);
-    return { tuan, tam_tinh: true, ...tinhPhieu(cs.lop_id, banGhiTuDong(cs.lop_id, body.dong), gioMem(body.gio)) };
+    return { tuan, tam_tinh: true, ...tinhPhieu(cs.lop_id, banGhiTuDong(cs.lop_id, body.dong), gioTam(tuan.id, cs.lop_id, body.gio)) };
   });
 
   // ================= Ảnh báo cáo: BCH, BGH, quản trị; GVCN lớp đó; cán sự lớp đó (qua ?t=)
@@ -618,7 +638,7 @@ function register(r) {
     if (!bc) throw new HttpError(404, 'Không tìm thấy báo cáo');
     quyenLop(user, bc.lop_id);
     const dong = body.dong ?? JSON.parse(bc.dong); const gio = body.gio !== undefined ? body.gio : (bc.gio && JSON.parse(bc.gio));
-    return { tuan: layTuan(bc.tuan_id), tam_tinh: true, ...tinhPhieu(bc.lop_id, banGhiTuDong(bc.lop_id, dong), gioMem(gio)) };
+    return { tuan: layTuan(bc.tuan_id), tam_tinh: true, ...tinhPhieu(bc.lop_id, banGhiTuDong(bc.lop_id, dong), gioTam(bc.tuan_id, bc.lop_id, gio)) };
   });
 
   /** Phiếu CHÍNH THỨC: tính từ số liệu đã ghi của tuần (BCH, lớp trực nhập và báo cáo lớp đã duyệt). */
@@ -677,6 +697,7 @@ function register(r) {
         // 1.86.0: lớp trực duyệt cùng lúc CHỈ các lớp đã bấm "Khớp với ảnh"; BCH bỏ qua lớp còn chờ lớp trực kiểm tra (admin như cũ)
         if (laLopTruc(user, tuan) && bc.kt_ket_qua !== 'dung') { boQua.push({ lop_id: bc.lop_id, ly_do: 'chưa kiểm tra — mở lớp, bấm "Khớp với ảnh" rồi duyệt' }); continue; }
         if (user.vai_tro === 'bch' && choLopTruc(tuan, bc)) { boQua.push({ lop_id: bc.lop_id, ly_do: 'chờ lớp trực kiểm tra (hoặc mở lớp, bấm "Duyệt không chờ lớp trực" và ghi lý do)' }); continue; }
+        if (bc.gio && gioLech(chuanGio(JSON.parse(bc.gio)))) { boQua.push({ lop_id: bc.lop_id, ly_do: 'giờ học chưa khớp (tổng giờ khác Tốt + Khá + Đạt + Chưa đạt) — mở lớp, xem lại mục 3 rồi duyệt riêng' }); continue; } // 1.96.0
         const lop = batLop(bc.lop_id);
         // bỏ phần trùng: số lượt đã có (ghi từ nguồn khác) cùng ngày, cùng học sinh, cùng lỗi
         const co = new Map();

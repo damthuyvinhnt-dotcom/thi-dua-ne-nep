@@ -85,7 +85,7 @@ export async function render(root) {
     const n0 = nhap.length; let xong = 0; const loi = [];
     await lam(btn, async () => {
       for (const v of [...nhap]) {
-        try { await post('/vi-pham-thi', { ky_thi: st.ky, lop_id: v.lop_id, hs_ma: v.hs_ma, ho_ten: v.ho_ten, loai: v.loai, noi_dung: v.noi_dung }); nhap.splice(nhap.indexOf(v), 1); xong++; }
+        try { const kq = await post('/vi-pham-thi', { ky_thi: st.ky, lop_id: v.lop_id, hs_ma: v.hs_ma, ho_ten: v.ho_ten, loai: v.loai, noi_dung: v.noi_dung }); for (const n of kq.nhac || []) toast(n, 'bad'); nhap.splice(nhap.indexOf(v), 1); xong++; }
         catch (e) { loi.push(`${v.ten}: ${e.message}`); }
       }
     }, null);

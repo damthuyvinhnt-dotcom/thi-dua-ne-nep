@@ -2,12 +2,12 @@
 import { get, post, put, del, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie đăng nhập)
 import { S, lamMoiTuan } from '../app.js';
-import { esc, so, lam, toast, xacNhan, hopThoai, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
+import { esc, so, lam, toast, xacNhan, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
 import { bangTuanHtml, ganChiTiet } from './_tonghopchung.js';
 import { thuNhoAnh } from './_anh.js';
 import { docBangNenNep, COT_NEN_NEP } from '../doc-nen-nep.js';
 import { khungNhapDs } from '../nhap-ds-hs.js';
-import { lechGio } from '../bao-cao-dong.js';
+import { lechGio, hoiLechGio } from '../bao-cao-dong.js';
 
 const chonTuanMacDinh = (ds) => {
   const h = homNay();
@@ -137,7 +137,7 @@ export async function render(root) {
         <div><label>Lớp</label><select name="lop_id" required>${optionsLop(S.lops)}</select></div>
         <div class="full" style="grid-column:span 2"><label>Nội dung</label><select name="ma_loi" required><option value="">— Chọn nội dung —</option>
           <optgroup label="Điểm trừ">${goc(nhom + '_tru')}</optgroup><optgroup label="Điểm cộng">${goc(nhom + '_cong')}</optgroup></select></div>
-        <div><label>Số lượng</label><input name="so_luong" type="number" min="1" max="500" step="1" value="1"><div class="hint un"></div></div>
+        <div><label>Số lượng (số lượt)</label><input name="so_luong" type="number" min="1" max="500" step="1" value="1"><div class="hint un"></div></div>
         <div><label>Mã học sinh (nếu có)</label><input name="hs_ma" list="dlhs${nhom}" autocapitalize="characters" placeholder="VD: 10A1-05"><datalist id="dlhs${nhom}"></datalist></div>
         <div><label>Ngày (nếu có)</label><input name="ngay" type="date" min="${t.tu_ngay}" max="${t.den_ngay}" value=""><div class="hint">Lớp trực ghi rõ ngày thì chọn; không ghi thì để trống.</div></div>
         <div class="full"><label>Ghi chú</label><input name="ghi_chu" maxlength="300"></div>
@@ -449,6 +449,10 @@ export async function render(root) {
         if (!dong.length) return toast('Chưa nhập ô nào', 'bad');
         const thieuHs = await hsChuaCo(dong);
         if (thieuHs.length && !(await xacNhan(hoiThemHs(thieuHs), 'Tiếp tục'))) return;
+        // 1.96.0: ô đã có số liệu (cán sự đã được duyệt, hoặc BCH khác vừa ghi) → hỏi trước, vì lưu là CỘNG THÊM
+        try { await taiDaGhi(); } catch { /* dùng số đã tải lúc mở trang */ }
+        const daCo = dong.filter((d) => daGhi.get(`${d.lop_id}|${d.ma_loi}`));
+        if (daCo.length && !(await xacNhan(`${daCo.length} ô đã có số liệu trong tuần: ${daCo.slice(0, 6).map((d) => `${d.lop_id} ${NGAN[d.ma_loi] || d.ma_loi} (đã có ${daGhi.get(`${d.lop_id}|${d.ma_loi}`)}, thêm ${d.stt ? d.stt.length : d.so_luong})`).join('; ')}${daCo.length > 6 ? '…' : ''}. Lưu là CỘNG THÊM vào số đã có. Nếu cán sự đã nhập các lượt này thì đừng lưu nữa. Vẫn cộng thêm?`, 'Vẫn cộng thêm'))) return;
         const r = await lam(e.target, () => post('/ghi-nhan/lo', { tuan_id: st.tuan, ngay: el.querySelector('#ngayHt').value, nhom: 'hoctap', cho_phep_trung: true, dong }), `Đã lưu ${dong.length} dòng học tập vào tuần ${t.so_tuan}`);
         for (const n of r?.nhac || []) toast(n, 'bad');
         if (r) veTab();
@@ -494,13 +498,7 @@ export async function render(root) {
         const g = (n) => tr.querySelector(`[name=${n}]`);
         const body = { tuan_id: st.tuan, lop_id: tr.dataset.lop, tong_gio: g('tong_gio').value, gio_tot: g('gio_tot').value || 0, gio_kha: g('gio_kha').value || 0, gio_tb: g('gio_tb').value || 0, gio_yeu: g('gio_yeu').value || 0, nop_so_dung_han: g('nop').checked && !g('tre').checked ? 1 : 0, ke_khai_sai: g('sai').checked ? 1 : 0 };
         if (body.tong_gio === '' || (!(Number(body.tong_gio) > 0) && body.nop_so_dung_han && !body.ke_khai_sai)) return toast('Cần nhập tổng số giờ thực học (lớn hơn 0)', 'bad');
-        const l = lechCua(tr);
-        if (l) {
-          const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ Lớp ${esc(tr.dataset.lop)}: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
-            <p class="small muted">Tổng giờ phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
-            <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : '<button type="button" class="btn ghost" data-dong="ok">Vẫn lưu</button>'}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
-          if (!tiep || l.chan) { g('tong_gio').focus(); return; }
-        }
+        if (!(await hoiLechGio(lechCua(tr), `Lớp ${tr.dataset.lop}`))) { g('tong_gio').focus(); return; }
         const r = await lam(e.target, () => put('/hoc-tap-tuan', body), `Đã lưu lớp ${tr.dataset.lop}`);
         if (r) { m.set(tr.dataset.lop, { ...body }); tr.querySelector('.pill')?.remove(); }
       }));
