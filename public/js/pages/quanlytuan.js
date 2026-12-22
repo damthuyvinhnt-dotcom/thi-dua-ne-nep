@@ -9,12 +9,12 @@ export async function render(root) {
   const ve = () => {
     const thucHoc = S.tuans.filter((t) => t.tinh_diem).length;
     root.innerHTML = `<h1>Quản lý tuần học</h1>
-      ${S.tuans.length ? '' : `<div class="card"><h2>Tạo lịch cả năm học</h2><p class="small muted">Chọn ngày thứ Hai của tuần 1 và số tuần. Năm học có 35 tuần thực học, kéo dài khoảng <b>37 tuần</b> từ khai giảng đến kết thúc (gồm tuần dự phòng và nghỉ Tết Nguyên đán). Hệ thống tạo sẵn các tuần (thứ Hai → Chủ nhật), sau đó sếp chỉnh tuần nghỉ lễ, nghỉ Tết ở bảng bên dưới.</p>
+      ${S.tuans.length ? '' : `<div class="card"><h2>Tạo lịch cả năm học</h2><p class="small muted">Chọn ngày thứ Hai của tuần 1 và số tuần. Năm học có 35 tuần thực học, kéo dài khoảng <b>37 tuần</b> từ khai giảng đến kết thúc (gồm tuần dự phòng và nghỉ Tết Nguyên đán). Hệ thống tạo sẵn các tuần (thứ Hai → Chủ nhật), sau đó chỉnh tuần nghỉ lễ, nghỉ Tết ở bảng bên dưới.</p>
       <form id="tao"><div class="fgrid"><div><label>Thứ Hai tuần 1</label><input type="date" name="bat_dau" required></div><div><label>Tổng số tuần</label><input type="number" name="so_tuan" value="37" min="1" max="45" required></div>
       <div><label>Số tuần học kỳ I</label><input type="number" name="so_tuan_ky_1" value="18" min="1" required></div>
       <div><label>Nghỉ Tết từ ngày</label><input type="date" name="tet_tu" value="${esc(gy.tet_tu || '')}"></div><div><label>Nghỉ Tết đến ngày</label><input type="date" name="tet_den" value="${esc(gy.tet_den || '')}"></div>
       <div><label>Tuần dự phòng (số tuần, VD 36, 37)</label><input name="du_phong" placeholder="để trống nếu không có"></div><div><button class="btn">Tạo các tuần</button></div></div>
-      <p class="small muted">Tuần có từ 3 ngày học (thứ Hai → thứ Bảy) trong khoảng nghỉ Tết, và các tuần dự phòng, sẽ tự <b>bỏ tính điểm</b>. Ngày nghỉ Tết điền sẵn chỉ là gợi ý, sếp sửa theo lịch của Sở.</p></form></div>`}
+      <p class="small muted">Tuần có từ 3 ngày học (thứ Hai → thứ Bảy) trong khoảng nghỉ Tết, và các tuần dự phòng, sẽ tự <b>bỏ tính điểm</b>. Ngày nghỉ Tết điền sẵn chỉ là gợi ý, sửa theo lịch của Sở.</p></form></div>`}
       ${S.tuans.length ? `<div class="card"><div class="row between"><h2 style="margin:0">Các tuần (${S.tuans.length})</h2><div class="row"><button class="btn sec sm" id="danhDauTet">🧧 Đánh dấu tuần nghỉ Tết</button><button class="btn sec sm" id="themTuan">➕ Thêm tuần nối tiếp</button><button class="btn sec sm" id="luanPhien">🔁 Xếp lớp trực luân phiên</button></div></div>
       <p class="small muted">Năm học: 35 tuần thực học, lịch kéo dài khoảng 37 tuần (gồm tuần dự phòng, nghỉ Tết Nguyên đán). Bỏ tick "Tính điểm" cho tuần nghỉ lễ/Tết/thi/dự phòng. Hiện có <b>${thucHoc}</b> tuần tính điểm${thucHoc === 35 ? ' ✅' : ' (khung của Bộ: 35 tuần thực học)'}. Chọn "Học trực tuyến" nếu cả trường học online: khi đó điểm tháng/học kỳ lấy trung bình theo số tuần thực học.</p>
       <div class="tw"><table class="table-in"><thead><tr><th>Tuần</th><th>HK</th><th>Từ ngày</th><th>Đến ngày</th><th>Lớp trực</th><th>Tính điểm</th><th>Chế độ</th><th>Trạng thái</th><th></th></tr></thead><tbody>
@@ -45,7 +45,7 @@ export async function render(root) {
     });
     root.querySelector('#danhDauTet')?.addEventListener('click', () => {
       const tet = [gy.tet_tu || '', gy.tet_den || ''];
-      hopThoai(`<h3 style="margin-top:0">Đánh dấu tuần nghỉ</h3><p class="small muted">Tuần có từ 3 ngày học (thứ Hai → thứ Bảy) nằm trong khoảng này sẽ được <b>bỏ tính điểm</b> và ghi chú lý do. Ngày điền sẵn chỉ là gợi ý, sếp sửa theo lịch nghỉ chính thức. Tuần đã khoá không đổi.</p>
+      hopThoai(`<h3 style="margin-top:0">Đánh dấu tuần nghỉ</h3><p class="small muted">Tuần có từ 3 ngày học (thứ Hai → thứ Bảy) nằm trong khoảng này sẽ được <b>bỏ tính điểm</b> và ghi chú lý do. Ngày điền sẵn chỉ là gợi ý, sửa theo lịch nghỉ chính thức. Tuần đã khoá không đổi.</p>
         <div class="fgrid"><div><label>Nghỉ từ ngày</label><input type="date" id="nt" value="${esc(tet[0])}"></div><div><label>Nghỉ đến ngày</label><input type="date" id="nd" value="${esc(tet[1])}"></div>
         <div class="full" style="grid-column:span 2"><label>Lý do</label><input id="ld" value="Nghỉ Tết Nguyên đán" maxlength="80"></div></div>
         <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn" id="ok">Đánh dấu</button></div>`, {

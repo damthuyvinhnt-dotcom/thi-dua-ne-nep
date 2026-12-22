@@ -101,7 +101,7 @@ export async function docBangNenNep(file, baoTienDo = () => {}) {
   }
   const khoiTot = Object.entries(phieu).sort((p, q) => q[1] - p[1])[0];
   const khoi = khoiTot[1] >= 3 ? Number(khoiTot[0]) : null;
-  if (!khoi) canhBao.push('Máy không đọc được khối (10/11/12) in trên bảng, sếp chọn khối ở nút bên dưới.');
+  if (!khoi) canhBao.push('Máy không đọc được khối (10/11/12) in trên bảng, chọn khối ở nút bên dưới.');
 
   // 4) Mặt nạ đường kẻ ngang (đoạn tối nằm ngang rất dài là đường kẻ, không phải chữ viết)
   const dKe = Math.round(w * 0.07); const ke = new Uint8Array(w * h);

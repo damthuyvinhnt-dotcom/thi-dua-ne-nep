@@ -52,7 +52,7 @@ function register(r) {
     } else if (body.dung_ai && TX.trangThai().bat) {
       try { banNhap = await TX.trichXuat(body.loai, buf.toString('base64'), mime, ids, cfg.xep_thu_sang_giai || TX.XEP_THU_MAC_DINH); tuDong = true; }
       catch (e) { canhBao = e.message; }
-    } else canhBao = chuoi(body.loi_doc, 600) || 'Máy chưa đọc được ảnh này. Sếp đối chiếu ảnh bên cạnh và nhập tay vào bảng.';
+    } else canhBao = chuoi(body.loi_doc, 600) || 'Máy chưa đọc được ảnh này. Đối chiếu ảnh bên cạnh và nhập tay vào bảng.';
     db.run('UPDATE tai_lieu_anh SET ban_nhap = ?, canh_bao = ? WHERE id = ?', JSON.stringify(banNhap), canhBao, id);
     ghiNhatKy(user, 'Tải ảnh biên bản', `#${id} · ${body.loai}`, tuDong ? `đọc được ${banNhap.ds.length} dòng` : canhBao);
     return { anh_id: id, tu_dong: tuDong, ban_nhap: banNhap, canh_bao: canhBao };

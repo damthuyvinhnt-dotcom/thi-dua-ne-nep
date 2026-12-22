@@ -50,7 +50,7 @@ function lapLich({ bat_dau, so_tuan, so_tuan_ky_1, tet_tu, tet_den, du_phong = [
   }
   const thucHoc = tuans.filter((t) => t.tinh_diem).length;
   const canhBao = [];
-  if (thucHoc !== TUAN_THUC_HOC) canhBao.push(`Lịch có ${thucHoc} tuần tính điểm (thực học), khác ${TUAN_THUC_HOC} tuần theo khung của Bộ. Sếp kiểm tra lại khoảng nghỉ Tết, tuần dự phòng hoặc tổng số tuần.`);
+  if (thucHoc !== TUAN_THUC_HOC) canhBao.push(`Lịch có ${thucHoc} tuần tính điểm (thực học), khác ${TUAN_THUC_HOC} tuần theo khung của Bộ. Kiểm tra lại khoảng nghỉ Tết, tuần dự phòng hoặc tổng số tuần.`);
   if (!coTet) canhBao.push('Chưa nhập khoảng nghỉ Tết: các tuần nghỉ Tết vẫn đang được tính điểm.');
   return { tuans, thuc_hoc: thucHoc, ket_thuc: tuans[tuans.length - 1].den_ngay, canh_bao: canhBao };
 }

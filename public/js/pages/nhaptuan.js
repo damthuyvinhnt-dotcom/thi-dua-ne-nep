@@ -90,7 +90,7 @@ export async function render(root) {
     than.innerHTML = tabs(dsTab, st.tab) + '<div id="nd"></div>';
     than.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.tab; veTab(); }));
     const nd = than.querySelector('#nd');
-    ({ nenep: () => { const kA = nd.appendChild(document.createElement('div')); kA.innerHTML = '<div class="card"><div class="muted small">Đang mở khung tải ảnh nề nếp (bản 1.6.0)…</div></div>'; nhapTuAnh(kA).catch((e) => { kA.innerHTML = `<div class="card"><div class="note bad small">Khung tải ảnh bị lỗi: ${esc(e.message || e)}. Sếp bấm Ctrl+F5 rồi thử lại; nếu vẫn lỗi, chụp màn hình báo em.</div></div>`; }); formGhiNhan(nd.appendChild(document.createElement('div')), 'nenep'); }, hoctap: () => hocTap(nd), giao: () => giaoCs(nd), truc: () => ghiTruc(nd), xem: () => xem(nd) })[st.tab]();
+    ({ nenep: () => { const kA = nd.appendChild(document.createElement('div')); kA.innerHTML = '<div class="card"><div class="muted small">Đang mở khung tải ảnh nề nếp (bản 1.6.0)…</div></div>'; nhapTuAnh(kA).catch((e) => { kA.innerHTML = `<div class="card"><div class="note bad small">Khung tải ảnh bị lỗi: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại; nếu vẫn lỗi, chụp màn hình báo em.</div></div>`; }); formGhiNhan(nd.appendChild(document.createElement('div')), 'nenep'); }, hoctap: () => hocTap(nd), giao: () => giaoCs(nd), truc: () => ghiTruc(nd), xem: () => xem(nd) })[st.tab]();
   }
 
   // ------- HỌC TẬP & GIỜ HỌC = dữ liệu do CÁN SỰ CÁC LỚP nhập (sếp chốt 14/11/2026). Bảng tất cả lớp trong tuần (đúng theo từng lớp) + trang nhập của cán sự.
@@ -109,7 +109,7 @@ export async function render(root) {
         box.innerHTML = vt === 'admin' ? '' : '<div class="note small">Học tập &amp; giờ học do <b>cán sự từng lớp</b> nhập. Muốn ghi lỗi hoặc điểm tốt thẳng vào điểm (không qua cán sự), dùng tab <b>BCH ghi trực tiếp</b>.</div>';
         return;
       }
-      try { await (await import(`./cansu.js?v=${banDung()}`)).render(box); box.querySelector('#doiLop')?.closest('.fgrid')?.remove(); } catch (e) { box.innerHTML = `<div class="card"><div class="note bad small">Không mở được trang nhập của cán sự: ${esc(e.message || e)}. Sếp bấm Ctrl+F5 rồi thử lại.</div></div>`; }
+      try { await (await import(`./cansu.js?v=${banDung()}`)).render(box); box.querySelector('#doiLop')?.closest('.fgrid')?.remove(); } catch (e) { box.innerHTML = `<div class="card"><div class="note bad small">Không mở được trang nhập của cán sự: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại.</div></div>`; }
     };
     nd.innerHTML = `${vt === 'admin' ? '<div id="nhapThay"></div><div id="dnCs"></div>' : ''}<div id="trangCs"></div>`;
     if (vt === 'admin') {
@@ -122,7 +122,7 @@ export async function render(root) {
   function ghiTruc(nd) {
     const gh = nd.appendChild(document.createElement('div')); const bt = nd.appendChild(document.createElement('div')); const det = nd.appendChild(document.createElement('details')); det.className = 'card';
     det.innerHTML = '<summary><b>Ghi riêng từng học sinh (theo mã HS) · xem và xoá các dòng đã ghi</b></summary>'; const lo = det.appendChild(document.createElement('div'));
-    gioHoc(gh); bangHocTap(bt).catch((e) => { bt.innerHTML = `<div class="card"><div class="note bad small">Bảng học tập bị lỗi: ${esc(e.message || e)}. Sếp bấm Ctrl+F5 rồi thử lại.</div></div>`; }); formGhiNhan(lo, 'hoctap');
+    gioHoc(gh); bangHocTap(bt).catch((e) => { bt.innerHTML = `<div class="card"><div class="note bad small">Bảng học tập bị lỗi: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại.</div></div>`; }); formGhiNhan(lo, 'hoctap');
   }
 
   // ------- Biểu mẫu ghi lỗi dùng cho cả nề nếp và học tập
@@ -209,7 +209,7 @@ export async function render(root) {
     const tongDiem = () => S.lops.reduce((a, l) => a + diemLop(l.id), 0);
     const tenCot = (ma) => COT.find((c) => c.ma === ma)?.ten || ma;
     el.innerHTML = `<div class="card"><h2>Tải ảnh bảng tổng hợp nề nếp của tuần ${t.so_tuan}</h2>
-      <p class="small muted">Chụp bảng "Tổng hợp học sinh vi phạm nề nếp" của lớp trực tuần (mỗi tờ một khối) rồi tải lên. Máy tự tìm <b>lớp nào, cột nào có chữ viết</b> và điền vào bảng; chữ viết tay máy không đọc chính xác nên số học sinh máy tạm điền 1 (nền vàng), sếp xem hình ô rồi gõ số đúng. Ảnh được lưu vào tuần để đối chiếu. Hệ thống không lưu tên học sinh: muốn ghi lỗi cho từng em, gõ <b>STT học sinh trong lớp</b> vào ô nhỏ dưới số (VD <code>5, 9</code> → mã lớp-05, lớp-09), số lượng tự đếm theo STT; lỗi sẽ hiện ở mục <b>Học sinh → Vi phạm theo tuần</b>.</p>
+      <p class="small muted">Chụp bảng "Tổng hợp học sinh vi phạm nề nếp" của lớp trực tuần (mỗi tờ một khối) rồi tải lên. Máy tự tìm <b>lớp nào, cột nào có chữ viết</b> và điền vào bảng; chữ viết tay máy không đọc chính xác nên số học sinh máy tạm điền 1 (nền vàng), xem hình ô rồi gõ số đúng. Ảnh được lưu vào tuần để đối chiếu. Hệ thống không lưu tên học sinh: muốn ghi lỗi cho từng em, gõ <b>STT học sinh trong lớp</b> vào ô nhỏ dưới số (VD <code>5, 9</code> → mã lớp-05, lớp-09), số lượng tự đếm theo STT; lỗi sẽ hiện ở mục <b>Học sinh → Vi phạm theo tuần</b>.</p>
       <div class="fgrid"><div><label for="anhNn">Ảnh bảng tổng hợp (mỗi khối một tờ: khối 10, 11, 12)</label><input id="anhNn" type="file" accept="image/*" multiple><div class="hint"><b>Điện thoại:</b> chụp / chọn từng tờ, tải xong tờ này thì bấm lại ô trên để thêm tờ tiếp theo (ảnh đã tải vẫn giữ). <b>Máy tính:</b> giữ Ctrl để chọn cùng lúc 3 tờ. Máy đọc lần lượt, tự nhận tờ của khối nào. Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div>
         <div><label for="ngayNn">Ngày ghi nhận (để trống nếu bảng không ghi ngày)</label><input id="ngayNn" type="date" min="${t.tu_ngay}" max="${t.den_ngay}" value=""></div>
         ${ai.bat ? `<div class="full" style="grid-column:span 2"><label class="chk"><input type="checkbox" id="aiNn"> Nhờ thêm AI đếm số học sinh (ảnh gửi qua Internet, có tên học sinh viết tay)</label></div>` : ''}</div>
@@ -271,13 +271,13 @@ export async function render(root) {
     const veKt = () => {
       if (!docKq) { khuKt.innerHTML = ''; return; }
       const ds = (docKq.dong || []).filter((d) => d.ma !== 'TRUC_NHAT').filter((d) => gt.has(`${lopId(d.idx)}|${d.ma}`) || hinh.has(`${lopId(d.idx)}|${d.ma}`));
-      khuKt.innerHTML = `<h3 style="margin:14px 0 6px">Các ô máy thấy có chữ viết — sếp đếm số học sinh và sửa số (${ds.length} ô)</h3>
+      khuKt.innerHTML = `<h3 style="margin:14px 0 6px">Các ô máy thấy có chữ viết — đếm số học sinh và sửa số (${ds.length} ô)</h3>
         ${ds.length ? `<div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Cột</th><th>Hình ô trên ảnh</th><th>Số học sinh</th><th></th></tr></thead><tbody>
         ${ds.map((d) => { const key = `${lopId(d.idx)}|${d.ma}`; return `<tr><td><b>${lopId(d.idx)}</b></td><td>${esc(tenCot(d.ma))}${d.nghiNgo ? ' <span class="pill warn">⚠ chưa chắc</span>' : ''}</td>
           <td><img src="${d.anhO}" alt="Ô ${esc(lopId(d.idx))} ${esc(tenCot(d.ma))}" style="max-width:300px;width:100%;border:1px solid #ccc"></td>
           <td><input type="number" min="0" max="500" step="1" data-kt="${key}" value="${gt.get(key) ?? 0}" style="width:70px">${d.nghiNgo && !gt.get(key) ? '<div class="hint">máy chưa chắc — có chữ thì gõ số</div>' : ''}</td>
           <td><button class="btn sm ghost" data-bo="${key}">Không phải lỗi</button></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted small">Máy không thấy ô nào có chữ viết ở khối này.</div>'}
-        ${(docKq.khac || []).length ? `<h3 style="margin:14px 0 6px">Cột "Khác" có chữ viết — sếp chọn lỗi, đếm số học sinh (hoặc số lần/lớp)</h3><div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Hình ô trên ảnh</th><th>Lỗi vi phạm</th><th>Số lượng</th><th></th></tr></thead><tbody>
+        ${(docKq.khac || []).length ? `<h3 style="margin:14px 0 6px">Cột "Khác" có chữ viết — chọn lỗi, đếm số học sinh (hoặc số lần/lớp)</h3><div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Hình ô trên ảnh</th><th>Lỗi vi phạm</th><th>Số lượng</th><th></th></tr></thead><tbody>
         ${docKq.khac.map((k) => { const l = lopId(k.idx); const key = `${l}|KHAC`; return `<tr><td><b>${l}</b></td><td><img src="${k.anhO}" alt="Ô Khác của ${esc(l)}" style="max-width:300px;width:100%;border:1px solid #ccc"></td>
           <td>${chonKhac(l)}</td><td><input type="number" min="0" max="500" step="1" data-kt="${key}" value="${gt.get(key) ?? 0}" style="width:70px"></td>
           <td><button class="btn sm ghost" data-bo="${key}">Không phải lỗi</button></td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
@@ -324,7 +324,7 @@ export async function render(root) {
         } catch (err) { tt.textContent = `${dau}${err.message || 'Không lưu được ảnh'}`; canhBao.push(`${dau}${err.message || 'không lưu được ảnh'}`); }
       }
       const thieu = [10, 11, 12].filter((k) => !anhKhoi.has(k));
-      hienCb(`Đã lưu ${tep.length - canhBao.filter((x) => /lưu/i.test(x)).length}/${tep.length} ảnh vừa chọn.${thieu.length ? ` Còn thiếu tờ khối ${thieu.join(', ')}: bấm lại ô chọn ảnh để chụp / chọn thêm (ảnh đã tải vẫn giữ).` : ' Đã đủ tờ 3 khối.'} Sếp xem ảnh, chọn khối → chọn lớp rồi tick từng học sinh và bấm Lưu.`, thieu.length ? 'warn' : 'ok');
+      hienCb(`Đã lưu ${tep.length - canhBao.filter((x) => /lưu/i.test(x)).length}/${tep.length} ảnh vừa chọn.${thieu.length ? ` Còn thiếu tờ khối ${thieu.join(', ')}: bấm lại ô chọn ảnh để chụp / chọn thêm (ảnh đã tải vẫn giữ).` : ' Đã đủ tờ 3 khối.'} Xem ảnh, chọn khối → chọn lớp rồi tick từng học sinh và bấm Lưu.`, thieu.length ? 'warn' : 'ok');
       veTtAnh();
 
       ve(); veKt(); taiDsAnh();
@@ -370,7 +370,7 @@ export async function render(root) {
         const thieuHs = await hsChuaCo(dong);
         if (thieuHs.length && !(await xacNhan(hoiThemHs(thieuHs), 'Tiếp tục'))) return;
         const chuaXn = co.filter(([k]) => nghi.has(k)).length;
-        if (chuaXn && !(await xacNhan(`Còn ${chuaXn} ô nền vàng (số học sinh máy tạm điền, chưa được sếp sửa hay xác nhận). Lưu với số đang hiện?`, 'Lưu'))) return;
+        if (chuaXn && !(await xacNhan(`Còn ${chuaXn} ô nền vàng (số học sinh máy tạm điền, chưa được sửa hay xác nhận). Lưu với số đang hiện?`, 'Lưu'))) return;
         // 1.79.2: cả 3 khối gửi MỘT lần (lưu trọn hoặc không lưu gì); mỗi dòng gắn với ảnh tờ của khối đó (để Hoàn tác theo từng ảnh);
         // thay_the: ô đã lưu trước đó từ bảng tổng hợp thì CẬP NHẬT bằng số mới (không báo trùng, không bỏ sót khối sau)
         const soKhoi = new Set(dong.map((d) => Number(String(d.lop_id).slice(0, 2)))).size;
@@ -412,7 +412,7 @@ export async function render(root) {
     const tong = (l, ds) => ds.reduce((a, r) => a + diemMuc(r, soLuong(l, r)), 0);
     const f = (x) => (Math.round(x * 100) / 100).toString().replace('.', ',');
     el.innerHTML = `<div class="card"><h2>Lỗi vi phạm & điểm tốt về học tập của các lớp (tuần ${t.so_tuan})</h2>
-      <p class="small muted">Theo tiêu chí học tập của Tiêu chí thi đua học sinh: mỗi lớp một dòng, mỗi tiêu chí một cột. Sếp gõ <b>số học sinh</b> (hoặc số lần) từ Sổ đầu bài vào ô tương ứng; cột <b>Trừ</b> và <b>Cộng</b> tự tính đúng theo bảng điểm (các tiêu chí tính theo bậc như ghi tên Sổ đầu bài, thiếu sách vở, điểm 10, điểm 8–9 được tính trên tổng số học sinh của lớp trong cả tuần). Số "đã ghi" dưới ô là số đã lưu trước đó, số mới gõ sẽ được cộng thêm. <b>Muốn biết học sinh nào vi phạm</b>, gõ <b>STT học sinh trong lớp</b> vào ô nhỏ dưới số (VD <code>5, 9</code> → mã lớp-05, lớp-09); số lượng tự đếm theo STT, và lỗi được ghi vào hồ sơ từng học sinh ở mục Học sinh.</p>
+      <p class="small muted">Theo tiêu chí học tập của Tiêu chí thi đua học sinh: mỗi lớp một dòng, mỗi tiêu chí một cột. Gõ <b>số học sinh</b> (hoặc số lần) từ Sổ đầu bài vào ô tương ứng; cột <b>Trừ</b> và <b>Cộng</b> tự tính đúng theo bảng điểm (các tiêu chí tính theo bậc như ghi tên Sổ đầu bài, thiếu sách vở, điểm 10, điểm 8–9 được tính trên tổng số học sinh của lớp trong cả tuần). Số "đã ghi" dưới ô là số đã lưu trước đó, số mới gõ sẽ được cộng thêm. <b>Muốn biết học sinh nào vi phạm</b>, gõ <b>STT học sinh trong lớp</b> vào ô nhỏ dưới số (VD <code>5, 9</code> → mã lớp-05, lớp-09); số lượng tự đếm theo STT, và lỗi được ghi vào hồ sơ từng học sinh ở mục Học sinh.</p>
       <div class="fgrid"><div><label for="ngayHt">Ngày ghi nhận (để trống nếu bảng không ghi ngày)</label><input id="ngayHt" type="date" min="${t.tu_ngay}" max="${t.den_ngay}" value=""></div></div>
       <div id="khuHt"></div></div>`;
     const khu = el.querySelector('#khuHt');

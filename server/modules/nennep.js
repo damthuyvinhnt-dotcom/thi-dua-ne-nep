@@ -22,13 +22,13 @@ function register(r) {
     const id = Number(db.run('INSERT INTO anh_nen_nep (tuan_id, mime, du_lieu, tao_boi, khoi) VALUES (?,?,?,?,?)', tuan.id, mime, buf, user.id, khoi).lastInsertRowid);
     let banNhap = null; let canhBao = '';
     if (body.dung_ai) {
-      if (!TX.trangThai().bat) canhBao = 'Chưa bật đọc ảnh tự động (cần mã khoá API). Sếp nhìn ảnh bên cạnh và nhập số vào bảng.';
+      if (!TX.trangThai().bat) canhBao = 'Chưa bật đọc ảnh tự động (cần mã khoá API). Nhìn ảnh bên cạnh và nhập số vào bảng.';
       else {
         try { banNhap = await TX.trichXuat('nen_nep', buf.toString('base64'), mime, new Set(E.dsLop().map((l) => l.id))); }
         catch (e) { canhBao = e.message; }
       }
     }
-    if (banNhap?.tuan && banNhap.tuan !== tuan.so_tuan) canhBao = `${canhBao} Ảnh ghi tuần ${banNhap.tuan} nhưng sếp đang chọn tuần ${tuan.so_tuan}, hãy kiểm tra.`.trim();
+    if (banNhap?.tuan && banNhap.tuan !== tuan.so_tuan) canhBao = `${canhBao} Ảnh ghi tuần ${banNhap.tuan} nhưng đang chọn tuần ${tuan.so_tuan}, hãy kiểm tra.`.trim();
     if (banNhap?.lop_truc && tuan.lop_truc && banNhap.lop_truc !== tuan.lop_truc) canhBao = `${canhBao} Ảnh ghi lớp trực ${banNhap.lop_truc}, tuần này đang là ${tuan.lop_truc}.`.trim();
     db.run('UPDATE anh_nen_nep SET ban_nhap = ?, canh_bao = ? WHERE id = ?', banNhap ? JSON.stringify(banNhap) : null, canhBao, id);
     ghiNhatKy(user, 'Tải ảnh nề nếp tuần', `Tuần ${tuan.so_tuan} · #${id}`, banNhap ? `AI đọc được ${banNhap.dong.length} dòng` : canhBao || 'chỉ lưu ảnh');

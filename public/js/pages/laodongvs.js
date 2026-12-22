@@ -39,7 +39,7 @@ export async function render(root) {
     taiChuaLuu();
     khungChonAnh(q('#tai'), {
       tieuDe: 'Tải ảnh biên bản kiểm tra vệ sinh, bảo vệ CSVC', loai: 've_sinh', coBang: true,
-      goiY: 'Chụp biên bản mẫu của trường (33 lớp, người kiểm tra ghi tay vào lớp vi phạm) rồi tải lên. Máy tự tìm các dòng <b>có ghi</b> trong cột "Nội dung vi phạm" và điền sẵn lớp vi phạm để trừ điểm. Chữ viết tay không cần đọc: máy cắt hình từng ô để sếp liếc qua.',
+      goiY: 'Chụp biên bản mẫu của trường (33 lớp, người kiểm tra ghi tay vào lớp vi phạm) rồi tải lên. Máy tự tìm các dòng <b>có ghi</b> trong cột "Nội dung vi phạm" và điền sẵn lớp vi phạm để trừ điểm. Chữ viết tay không cần đọc: máy cắt hình từng ô để liếc qua.',
       onXong: (dl, phu) => { duyet(dl, phu || {}); taiChuaLuu(); },
       onNhapTay: () => { duyet({ anh_id: null, ban_nhap: { ds: [], bo_qua: [] }, tu_dong: null, canh_bao: 'Nhập tay, không có ảnh: bấm "+ Thêm lớp" để chọn lớp vi phạm rồi lưu.' }, {}); q('#duyet').scrollIntoView({ behavior: 'smooth' }); },
     });
@@ -55,7 +55,7 @@ export async function render(root) {
         <td><select class="nn" style="min-width:150px">${LOI.map(([v, t]) => `<option value="${v}" ${v === doanLoi(x.noi_dung_tay) ? 'selected' : ''}>${t}${v ? ` (−${S.loi.find((l) => l.ma === v)?.diem ?? 5})` : ''}</option>`).join('')}</select></td></tr>`;
       q('#duyet').innerHTML = `<div class="card"><h2>Kiểm tra lại rồi lưu lần kiểm tra</h2>
         ${dl.canh_bao ? `<div class="note ${dl.tu_dong ? 'warn' : ''} small">${esc(dl.canh_bao)}</div>` : ''}
-        ${dl.tu_dong === false ? '<div class="note warn small">Máy không đọc được ảnh (ảnh mờ hoặc nghiêng quá). Bấm <b>Xem ảnh biên bản</b>, rồi bấm <b>+ Thêm lớp</b> để nhập tay các lớp vi phạm.</div>' : ''}<div class="note ok small" ${dl.tu_dong === false ? 'style="display:none"' : ''}>Máy tìm thấy <b>${bn.ds.length}</b> lớp có ghi vi phạm${nghi.length ? ` và <b>${nghi.length}</b> dòng có vết mờ (chưa tick, sếp xem hình rồi tick nếu đúng)` : ''}. Các lớp để trống trên biên bản coi như không vi phạm.</div>
+        ${dl.tu_dong === false ? '<div class="note warn small">Máy không đọc được ảnh (ảnh mờ hoặc nghiêng quá). Bấm <b>Xem ảnh biên bản</b>, rồi bấm <b>+ Thêm lớp</b> để nhập tay các lớp vi phạm.</div>' : ''}<div class="note ok small" ${dl.tu_dong === false ? 'style="display:none"' : ''}>Máy tìm thấy <b>${bn.ds.length}</b> lớp có ghi vi phạm${nghi.length ? ` và <b>${nghi.length}</b> dòng có vết mờ (chưa tick, xem hình rồi tick nếu đúng)` : ''}. Các lớp để trống trên biên bản coi như không vi phạm.</div>
         <div class="fgrid"><div><label for="ngay">Ngày kiểm tra</label><input id="ngay" type="date" value="${bn.ngay || homNayTrongTuan()}" required></div>
           <div><label for="buoi">Buổi</label><select id="buoi"><option value="">—</option><option>Sáng</option><option>Chiều</option></select></div>
           <div><label for="nkt">Người kiểm tra</label><input id="nkt" maxlength="80" value="${esc(bn.nguoi_kiem_tra || '')}"></div>

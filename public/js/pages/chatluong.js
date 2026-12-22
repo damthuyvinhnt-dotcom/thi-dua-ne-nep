@@ -64,7 +64,7 @@ export async function render(root) {
     nd.innerHTML = `<div class="card"><h2>${esc(LOAI[st.loai])}</h2>
       <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Dòng <b>TB môn</b> ghi đúng số trên bảng của trường (máy đọc từ ảnh, sửa được); ô tô vàng là máy đọc chưa chắc hoặc lệch nhiều so với trung bình cộng các lớp, hãy đối chiếu ảnh; ô để trống thì máy ghi trung bình cộng các lớp. Dòng TB môn chỉ để đối chiếu, không ảnh hưởng điểm TB lớp, hạng, bậc. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
       ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
-      ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; sếp kiểm tra rồi bấm Lưu)</span></summary>
+      ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; kiểm tra rồi bấm Lưu)</span></summary>
         <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
         <div id="dsAnh" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div><div id="ttDoc" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>` : ''}
       <div class="seg" id="khoi" role="group" style="margin-bottom:10px">${[10, 11, 12].map((x) => `<button data-k="${x}" class="${x === k ? 'on' : ''}">Khối ${x}</button>`).join('')}</div>
@@ -182,7 +182,7 @@ export async function render(root) {
     for (const l of S.lops) for (const [m, v] of Object.entries(grid[l.id] || {})) { const d = soDiem(v); if (d == null || d < 0 || d > 10) kiem.push(`${l.id} ${TEN_MON[m]}: "${v}"`); }
     for (const [key, v] of Object.entries(tbTr)) { const d = soDiem(v); if (d == null || d < 0 || d > 10) kiem.push(`TB môn khối ${key.split('|')[0]} ${TEN_MON[key.split('|')[1]]}: "${v}"`); }
     if (kiem.length) { toast(`Điểm không hợp lệ (phải từ 0 đến 10): ${kiem.slice(0, 4).join('; ')}`, 'bad'); return; }
-    if (nghi.size + tbNghi.size && !confirm(`Còn ${nghi.size + tbNghi.size} ô tô vàng (máy chưa chắc chắn) mà sếp chưa sửa hoặc chưa xác nhận. Vẫn lưu?`)) return;
+    if (nghi.size + tbNghi.size && !confirm(`Còn ${nghi.size + tbNghi.size} ô tô vàng (máy chưa chắc chắn) mà chưa sửa hoặc chưa xác nhận. Vẫn lưu?`)) return;
     const ds = [];
     for (const l of S.lops) for (const m of TAT_CA_MON) { const d = soDiem(grid[l.id]?.[m]); ds.push({ lop_id: l.id, mon: m, diem: d == null ? '' : d }); }
     const dsTb = []; for (const k of [10, 11, 12]) for (const m of TAT_CA_MON) { const d = soDiem(tbTr[`${k}|${m}`]); dsTb.push({ khoi: k, mon: m, diem: d == null ? '' : d }); }
@@ -245,7 +245,7 @@ export async function render(root) {
     chon = chon.filter((c) => !anh[c.khoi] || anh[c.khoi].url !== c.url);
     veBang(); // vẽ lại (đóng khung chọn ảnh)
     const t2 = nd.querySelector('#ttDoc'); const k0 = nd.querySelector('#docAnh'); if (k0) k0.open = true;
-    if (t2) { t2.style.display = ''; t2.className = canh.length ? 'note warn small' : 'note small'; t2.innerHTML = nDoc ? `✓ Đã điền điểm từ ${nDoc} ảnh vào bảng (<b>chưa lưu</b>). ${canh.length ? canh.map(esc).join('<br>') : 'Sếp đối chiếu với ảnh rồi bấm Lưu.'}` : canh.map(esc).join('<br>') || 'Không đọc được ảnh nào.'; }
+    if (t2) { t2.style.display = ''; t2.className = canh.length ? 'note warn small' : 'note small'; t2.innerHTML = nDoc ? `✓ Đã điền điểm từ ${nDoc} ảnh vào bảng (<b>chưa lưu</b>). ${canh.length ? canh.map(esc).join('<br>') : 'Đối chiếu với ảnh rồi bấm Lưu.'}` : canh.map(esc).join('<br>') || 'Không đọc được ảnh nào.'; }
   }
 
   veTabs(); await tai().catch((e) => { nd.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; });

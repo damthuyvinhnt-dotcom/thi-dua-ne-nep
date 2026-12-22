@@ -61,7 +61,7 @@ export async function render(root) {
   async function veBch() {
     nd.innerHTML = `<div class="card"><h2>Tạo tài khoản Ban chấp hành Đoàn trường / Ban giám hiệu</h2>
       <div class="fgrid"><div><label for="vt">Vai trò cho cả danh sách</label><select id="vt"><option value="bch">BCH Đoàn trường (nhập số liệu, duyệt, xử lý phản hồi)</option><option value="bgh">Ban giám hiệu (nhập hồ sơ GVCN, chất lượng thi)</option><option value="admin">Quản trị viên</option></select></div></div>
-      <p class="small muted" style="margin-top:10px">Nạp danh sách bằng <b>một trong ba cách</b>, máy đọc ra họ tên và chức vụ để sếp xem lại trước khi tạo:</p>
+      <p class="small muted" style="margin-top:10px">Nạp danh sách bằng <b>một trong ba cách</b>, máy đọc ra họ tên và chức vụ để xem lại trước khi tạo:</p>
       <div class="fgrid">
         <div><label for="fx">1. File Excel (.xlsx) hoặc .csv</label><input id="fx" type="file" accept=".xlsx,.csv,.txt,.tsv"><div class="hint">Có cột <b>Họ tên</b> (và <b>Chức vụ</b> nếu có). Không có dòng tiêu đề máy vẫn tự nhận cột họ tên.</div></div>
         <div><label for="fa">2. Ảnh chụp danh sách (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Danh sách dài chụp thành nhiều ảnh thì chọn cùng lúc tất cả (giữ Ctrl khi bấm chọn). Chụp thẳng, rõ nét. Máy đọc chữ ngay trên máy này, ảnh không gửi đi đâu.</div></div>
@@ -74,11 +74,11 @@ export async function render(root) {
     const bao = (t) => { nd.querySelector('#tienDo').textContent = t || ''; };
     const xemTruoc = (ds, nguon) => {
       const kv = nd.querySelector('#xem');
-      if (!ds.length) { kv.innerHTML = '<div class="note warn small" style="margin-top:10px">Chưa tìm thấy họ tên nào. Sếp kiểm tra lại file / ảnh, hoặc dán danh sách vào ô số 3.</div>'; return; }
+      if (!ds.length) { kv.innerHTML = '<div class="note warn small" style="margin-top:10px">Chưa tìm thấy họ tên nào. Kiểm tra lại file / ảnh, hoặc dán danh sách vào ô số 3.</div>'; return; }
       const vt = nd.querySelector('#vt').value;
       const dung = new Set(daCo.map((u) => u.ten_dang_nhap));
       const trungTen = (t) => daCo.find((u) => u.vai_tro === vt && u.ho_ten.toLowerCase().startsWith(t.toLowerCase()));
-      kv.innerHTML = `<div style="margin-top:12px"><div class="note ok small">Máy đọc được <b>${ds.length}</b> người từ ${esc(nguon)}. Sếp sửa họ tên, chức vụ, tên đăng nhập nếu sai; bỏ tick người không cần tạo, rồi bấm <b>Tạo tài khoản</b>.</div>
+      kv.innerHTML = `<div style="margin-top:12px"><div class="note ok small">Máy đọc được <b>${ds.length}</b> người từ ${esc(nguon)}. Sửa họ tên, chức vụ, tên đăng nhập nếu sai; bỏ tick người không cần tạo, rồi bấm <b>Tạo tài khoản</b>.</div>
         <div class="tw" style="margin-top:8px"><table class="table-in"><thead><tr><th>Tạo</th><th>Họ tên</th><th>Chức vụ</th><th>Tên đăng nhập</th><th></th></tr></thead><tbody>
         ${ds.map((x) => { const tr = trungTen(x.ten); return `<tr><td><input type="checkbox" class="giu" ${tr ? '' : 'checked'}></td><td><input class="ten" maxlength="60" value="${esc(x.ten)}" style="min-width:200px"></td>
           <td><input class="cv" maxlength="40" value="${esc(x.chuc_vu || '')}" list="dlCv" style="min-width:150px"></td><td><input class="tdn" maxlength="40" value="${esc(goiYTenDangNhap(x.ten, vt, dung))}" style="min-width:150px"></td>
@@ -130,8 +130,8 @@ export async function render(root) {
           } catch { loi.push(f.name); }
         }
         xemTruoc(gop, tep.length > 1 ? `${tep.length} ảnh` : 'ảnh');
-        if (loi.length) nd.querySelector('#xem').insertAdjacentHTML('afterbegin', `<div class="note bad small" style="margin-top:10px">Không đọc được họ tên nào từ: ${loi.map((n) => esc(n)).join(', ')}. Sếp chụp lại rõ hơn hoặc gõ tay những người trong ảnh đó.</div>`);
-        if (nd.querySelector('#xem tbody')) nd.querySelector('#xem').insertAdjacentHTML('afterbegin', '<div class="note warn small" style="margin-top:10px">Ảnh mờ hoặc chữ viết tay có thể bị đọc <b>sai dấu, sai chữ</b>. Sếp đối chiếu từng dòng với ảnh và sửa trước khi tạo.</div>');
+        if (loi.length) nd.querySelector('#xem').insertAdjacentHTML('afterbegin', `<div class="note bad small" style="margin-top:10px">Không đọc được họ tên nào từ: ${loi.map((n) => esc(n)).join(', ')}. Chụp lại rõ hơn hoặc gõ tay những người trong ảnh đó.</div>`);
+        if (nd.querySelector('#xem tbody')) nd.querySelector('#xem').insertAdjacentHTML('afterbegin', '<div class="note warn small" style="margin-top:10px">Ảnh mờ hoặc chữ viết tay có thể bị đọc <b>sai dấu, sai chữ</b>. Đối chiếu từng dòng với ảnh và sửa trước khi tạo.</div>');
       } catch (er) { toast(er.message || 'Không đọc được ảnh', 'bad'); }
       bao(''); e.target.value = '';
     });

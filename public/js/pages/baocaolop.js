@@ -95,7 +95,7 @@ export async function render(root) {
     root.querySelectorAll('[data-mo]').forEach((b) => b.addEventListener('click', () => moChiTiet(Number(b.dataset.mo))));
     root.querySelector('#duyetTatCa')?.addEventListener('click', async (e) => {
       const chuaKt = choDuyetDuoc.filter((b) => !b.kt_ket_qua).length; const sai = choDuyetDuoc.filter((b) => b.kt_ket_qua === 'sai').length;
-      const ok = await xacNhan(truc0 ? `Duyệt cùng lúc ${choDuyetDuoc.length} lớp đã kiểm tra khớp với ảnh (${choDuyetDuoc.map((b) => b.lop_id).join(', ')}) của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu từng lớp vào điểm thi đua như khi bấm Duyệt riêng.${conLaiKt ? ` ${conLaiKt} lớp chưa kiểm tra hoặc báo sai sót được để lại.` : ''}` : `Duyệt cùng lúc ${choDuyetDuoc.length} lớp chờ duyệt của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu của từng lớp vào điểm thi đua như khi bấm Duyệt riêng (tự bỏ phần trùng, ghi cả bảng giờ học nếu có).${sai ? ` ${sai} lớp bị lớp trực báo sai sót sẽ được BỎ QUA để sếp duyệt riêng.` : ''}${chuaKt ? ` Lưu ý: ${chuaKt} lớp chưa có kết quả kiểm tra của lớp trực.` : ''}`, 'Duyệt tất cả');
+      const ok = await xacNhan(truc0 ? `Duyệt cùng lúc ${choDuyetDuoc.length} lớp đã kiểm tra khớp với ảnh (${choDuyetDuoc.map((b) => b.lop_id).join(', ')}) của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu từng lớp vào điểm thi đua như khi bấm Duyệt riêng.${conLaiKt ? ` ${conLaiKt} lớp chưa kiểm tra hoặc báo sai sót được để lại.` : ''}` : `Duyệt cùng lúc ${choDuyetDuoc.length} lớp chờ duyệt của tuần ${tuanDs?.so_tuan}? Máy ghi số liệu của từng lớp vào điểm thi đua như khi bấm Duyệt riêng (tự bỏ phần trùng, ghi cả bảng giờ học nếu có).${sai ? ` ${sai} lớp bị lớp trực báo sai sót sẽ được BỎ QUA để duyệt riêng.` : ''}${chuaKt ? ` Lưu ý: ${chuaKt} lớp chưa có kết quả kiểm tra của lớp trực.` : ''}`, 'Duyệt tất cả');
       if (!ok) return;
       const r = await lam(e.target, () => post('/bao-cao-lop/duyet-hang-loat', { tuan_id: st.tuan }));
       if (!r) return;
@@ -266,7 +266,7 @@ export async function render(root) {
     // 1.78.0: báo cáo nhập nhầm tuần (VD 12A10 nhập số liệu tuần 10 vào tuần 14) → chuyển sang đúng tuần, chờ duyệt lại
     ct.querySelector('#chuyenTuan')?.addEventListener('click', () => hopThoai(`<h3 style="margin-top:0">Chuyển báo cáo lớp ${esc(bc.lop_id)} — đang ở tuần ${bc.tuan.so_tuan}</h3>
       <p class="small">Dùng khi lớp <b>nhập nhầm tuần</b>. Máy chuyển cả số liệu, giờ học và ảnh sổ sang tuần được chọn; ngày của từng dòng dời theo đúng thứ trong tuần mới.
-      ${bc.trang_thai === 'da_duyet' ? `<b>Báo cáo này đã duyệt</b>: điểm đã ghi ở tuần ${bc.tuan.so_tuan} sẽ được gỡ, báo cáo về <b>chờ duyệt</b> ở tuần mới — sếp duyệt lại ở tuần đó.` : 'Trạng thái báo cáo giữ nguyên.'}
+      ${bc.trang_thai === 'da_duyet' ? `<b>Báo cáo này đã duyệt</b>: điểm đã ghi ở tuần ${bc.tuan.so_tuan} sẽ được gỡ, báo cáo về <b>chờ duyệt</b> ở tuần mới — duyệt lại ở tuần đó.` : 'Trạng thái báo cáo giữ nguyên.'}
       Tuần mới mà lớp đã có báo cáo thì máy không chuyển.</p>
       <label for="tuanMoi">Chuyển sang tuần</label><select id="tuanMoi">${S.tuans.filter((t) => t.id !== bc.tuan.id).map((t) => `<option value="${t.id}">Tuần ${t.so_tuan} (${ngayVN(t.tu_ngay)} – ${ngayVN(t.den_ngay)})${t.khoa ? ' — đã khoá' : ''}</option>`).join('')}</select>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn" id="okCt">Chuyển</button></div>`, {

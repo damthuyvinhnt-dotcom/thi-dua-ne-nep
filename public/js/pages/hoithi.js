@@ -17,7 +17,7 @@ export async function render(root) {
     <div id="dk"></div>
     <div class="row between" style="margin:12px 0"><div class="seg"><button data-hk="1">Học kỳ I</button><button data-hk="2">Học kỳ II</button></div></div>
     <div class="card"><h2>Dán bảng kết quả (Lớp – Xếp thứ)</h2>
-      <p class="small muted">Cách nhanh nhất khi đã có bảng kết quả dạng chữ: mở bảng trong Word/Excel, bôi đen cột <b>Lớp</b> và <b>Xếp thứ</b> (có thể kèm cả bảng), sao chép rồi dán vào ô dưới. Xếp thứ 1, 2, 3, 4 tương ứng giải nhất, nhì, ba, khuyến khích; các thứ hạng khác không có giải. Sếp sửa lại ở bước duyệt nếu nhà trường quy định khác.</p>
+      <p class="small muted">Cách nhanh nhất khi đã có bảng kết quả dạng chữ: mở bảng trong Word/Excel, bôi đen cột <b>Lớp</b> và <b>Xếp thứ</b> (có thể kèm cả bảng), sao chép rồi dán vào ô dưới. Xếp thứ 1, 2, 3, 4 tương ứng giải nhất, nhì, ba, khuyến khích; các thứ hạng khác không có giải. Sửa lại ở bước duyệt nếu nhà trường quy định khác.</p>
       <textarea id="dan" style="min-height:120px" placeholder="12A6&#9;1&#10;12A3&#9;2&#10;12A11&#9;3"></textarea>
       <div style="margin-top:10px"><button class="btn" id="btnDan">Đọc bảng đã dán</button> <button class="btn sec" id="btnTayKhoi" type="button">Hoặc nhập tay theo khối (10A1…12A11)</button></div></div>
     <div class="card" id="tai"></div><div id="duyet"></div>
@@ -42,7 +42,7 @@ export async function render(root) {
   });
   khungChonAnh(q('#tai'), {
     tieuDe: 'Tải ảnh kết quả hội thi', loai: 'hoi_thi', coBang: true,
-    goiY: 'Tải ảnh chụp (hoặc ảnh chụp màn hình) <b>bảng thông báo kết quả</b> có cột Lớp – Xếp thứ. Máy đọc ra từng lớp để sếp đối chiếu cạnh ảnh rồi mới lưu. Nếu Ban giám khảo dùng phiếu tô ô của hệ thống thì chọn "Phiếu in từ hệ thống".',
+    goiY: 'Tải ảnh chụp (hoặc ảnh chụp màn hình) <b>bảng thông báo kết quả</b> có cột Lớp – Xếp thứ. Máy đọc ra từng lớp để đối chiếu cạnh ảnh rồi mới lưu. Nếu Ban giám khảo dùng phiếu tô ô của hệ thống thì chọn "Phiếu in từ hệ thống".',
     onXong: (dl) => veDuyet(dl),
   });
 
@@ -65,7 +65,7 @@ export async function render(root) {
         ${dl.anh_id ? `<div><img src="/api/anh/${dl.anh_id}" alt="Ảnh kết quả" style="width:100%;border:1px solid var(--line);border-radius:10px;cursor:zoom-in" id="anhXem"><div class="hint">Bấm vào ảnh để phóng to và đối chiếu. Máy đọc chữ có thể nhầm, nhất là chữ viết tay.</div></div>` : ''}
         <div><div class="fgrid"><div class="full"><label for="ndHt">Tên nội dung thi / hoạt động</label><input id="ndHt" maxlength="150" value="${esc(bn.tieu_de || '')}" placeholder="VD: Hội thi phòng chống ma tuý cấp trường"></div></div>
           <div id="khoiThi" class="row" style="gap:16px;margin-top:12px;align-items:center;flex-wrap:wrap"><b>Khối nào tham gia hội thi này?</b>${[10, 11, 12].map((k) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-k="${k}" ${khoiThi.has(k) ? 'checked' : ''}> Khối ${k}</label>`).join('')}</div>
-          <div class="note small" id="chuaChonKhoi" ${khoiThi.size ? 'hidden' : ''}>Sếp tick khối có thi ở trên để hiện danh sách lớp.</div>
+          <div class="note small" id="chuaChonKhoi" ${khoiThi.size ? 'hidden' : ''}>Tick khối có thi ở trên để hiện danh sách lớp.</div>
           <div class="hint" style="margin:6px 0">Tick đúng khối có thi (VD kéo co: khối 10, 11; bóng chuyền: khối 12) thì <b>chỉ hiện lớp của khối đó</b>; khối không tick bị ẩn và không tính điểm. Lớp thuộc khối có thi thì <b>bắt buộc có kết quả</b>: lớp không thi / chưa nhập là “Lớp không thi / không tham gia” và <b>bị trừ ${-diemLop('khong_tham_gia')} điểm</b> (GVCN −5, tiêu chí IV.4). Lớp nào thực ra có thi thì chọn lại giải. Hạng 1–5 = nhất, nhì, ba, tư, năm (+20, +15, +10, +5, +3); các hạng thấp hơn = Không có giải (+3).</div>
           <div class="tw" style="margin-top:6px;max-height:520px;overflow:auto"><table class="table-in"><thead><tr><th>Lưu</th><th>Khối</th><th>Lớp</th><th>Xếp thứ / Giải</th><th>Điểm lớp</th></tr></thead><tbody id="tb">${tatCa.map(dong).join('')}</tbody></table></div></div></div>
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="huy">Bỏ bản này</button><button class="btn" id="luu">Lưu kết quả & tính điểm</button></div></div>`;

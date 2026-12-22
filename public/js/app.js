@@ -191,7 +191,7 @@ window.addEventListener('phien-het-han', () => {
     get('/toi').then(({ nguoi_dung: u }) => { if (u && u.can_su) return; thoatTruc(); toast('Phiên nhập liệu đã hết, em đăng nhập lại ở trang cán sự nhé', 'bad'); location.hash = '#/can-su'; }).catch(() => {});
     return;
   }
-  S.user = null; veMenu(); toast('Phiên đăng nhập đã hết hạn, mời sếp đăng nhập lại', 'bad');
+  S.user = null; veMenu(); toast('Phiên đăng nhập đã hết hạn, mời đăng nhập lại', 'bad');
   if (location.hash === '#/dang-nhap') dieuHuong(); else location.hash = '#/dang-nhap';
 });
 

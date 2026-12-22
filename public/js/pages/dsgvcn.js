@@ -12,7 +12,7 @@ export async function render(root) {
   root.innerHTML = `<h1>Giáo viên chủ nhiệm</h1>
     <div class="card"><div class="row between"><h2 style="margin:0">Danh sách GVCN các lớp</h2><div class="seg" id="loc"></div></div><div id="ds" style="margin-top:10px"></div></div>
     ${sua ? `<div class="card"><h2>Nhập danh sách GVCN</h2>
-      <p class="small muted">Chọn một trong ba cách. Máy đọc ra bảng xem trước để sếp kiểm tra, sửa rồi mới lưu. Mỗi dòng cần có <b>mã lớp</b> (VD 10A1), <b>họ tên GVCN</b> và nên có thêm <b>môn dạy</b> (cột Môn).</p>
+      <p class="small muted">Chọn một trong ba cách. Máy đọc ra bảng xem trước để kiểm tra, sửa rồi mới lưu. Mỗi dòng cần có <b>mã lớp</b> (VD 10A1), <b>họ tên GVCN</b> và nên có thêm <b>môn dạy</b> (cột Môn).</p>
       <div class="fgrid">
         <div><label for="fx">1. File Excel (.xlsx) hoặc .csv</label><input id="fx" type="file" accept=".xlsx,.csv,.txt,.tsv"></div>
         <div><label for="fa">2. Ảnh chụp danh sách GVCN (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Danh sách dài chụp nhiều ảnh: giữ Ctrl để chọn cùng lúc.</div></div>
@@ -56,13 +56,13 @@ export async function render(root) {
   // ----- Nhập hàng loạt: đọc → bảng xem trước → lưu
   function xemTruoc(ds, nguon) {
     const kv = root.querySelector('#xem');
-    if (!ds.length) { kv.innerHTML = '<div class="note warn small" style="margin-top:10px">Không tìm thấy dòng nào có mã lớp (VD 10A1) kèm họ tên. Sếp kiểm tra file hoặc đoạn đã dán rồi thử lại.</div>'; return; }
+    if (!ds.length) { kv.innerHTML = '<div class="note warn small" style="margin-top:10px">Không tìm thấy dòng nào có mã lớp (VD 10A1) kèm họ tên. Kiểm tra file hoặc đoạn đã dán rồi thử lại.</div>'; return; }
     const hang = (x) => {
       const l = S.lops.find((y) => y.id === x.lop_id); const doi = l && l.gvcn && l.gvcn !== x.ten;
       return `<tr><td><input type="checkbox" class="giu" ${l && x.ten ? 'checked' : ''}></td><td><select class="lop">${optionsLop(S.lops, x.lop_id)}</select>${l ? '' : ' <span class="pill warn">⚠ không có lớp này</span>'}</td>
         <td><input class="ten" maxlength="80" value="${esc(x.ten)}" style="min-width:220px"></td><td><input class="mon" list="dlMon" maxlength="40" value="${esc(x.mon || '')}" style="min-width:130px"></td><td class="small muted">${l?.gvcn ? (doi ? `đang là: ${esc(l.gvcn)} → sẽ đổi` : 'giống tên hiện tại') : 'lớp chưa có tên'}</td></tr>`;
     };
-    kv.innerHTML = `<div style="margin-top:12px"><div class="note ok small">Máy đọc được <b>${ds.length}</b> lớp từ ${esc(nguon)}. Sếp sửa lại nếu sai rồi bấm Lưu. Bỏ tick dòng nào thì dòng đó không đổi.</div>
+    kv.innerHTML = `<div style="margin-top:12px"><div class="note ok small">Máy đọc được <b>${ds.length}</b> lớp từ ${esc(nguon)}. Sửa lại nếu sai rồi bấm Lưu. Bỏ tick dòng nào thì dòng đó không đổi.</div>
       <div class="tw" style="margin-top:8px"><table class="table-in"><thead><tr><th>Lưu</th><th>Lớp</th><th>Họ tên GVCN</th><th>Môn dạy</th><th>Hiện tại</th></tr></thead><tbody>${ds.map(hang).join('')}</tbody></table></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="luuNhap">Lưu danh sách</button><button class="btn ghost" id="boNhap" type="button">Bỏ</button></div></div>`;
     kv.querySelector('#boNhap').addEventListener('click', () => { kv.innerHTML = ''; });
@@ -88,7 +88,7 @@ export async function render(root) {
     root.querySelector('#fx').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) await docTep(f); e.target.value = ''; });
     root.querySelector('#docDan').addEventListener('click', () => {
       const chu = root.querySelector('#dan').value;
-      if (!chu.trim()) { root.querySelector('#xem').innerHTML = '<div class="note warn small" style="margin-top:10px">Ô dán đang <b>trống</b> (chữ mờ trong ô chỉ là ví dụ). Sếp bôi đen các ô Lớp – Họ tên trong Excel/Word, Ctrl+C, bấm vào ô rồi Ctrl+V. Có sẵn tệp thì dùng cách 1 (Excel) hoặc cách 2 (ảnh).</div>'; return; }
+      if (!chu.trim()) { root.querySelector('#xem').innerHTML = '<div class="note warn small" style="margin-top:10px">Ô dán đang <b>trống</b> (chữ mờ trong ô chỉ là ví dụ). Bôi đen các ô Lớp – Họ tên trong Excel/Word, Ctrl+C, bấm vào ô rồi Ctrl+V. Có sẵn tệp thì dùng cách 1 (Excel) hoặc cách 2 (ảnh).</div>'; return; }
       xemTruoc(phanTichDsGvcn(tachDong(chu)), 'phần đã dán');
     });
     // Kéo thả tệp vào ô dán: Excel/CSV đọc như cách 1, ảnh đọc như cách 2
@@ -122,8 +122,8 @@ export async function render(root) {
           } catch { loi.push(f.name); }
         }
         xemTruoc(kq, tep.length > 1 ? `${tep.length} ảnh` : 'ảnh');
-        if (loi.length) root.querySelector('#xem').insertAdjacentHTML('afterbegin', `<div class="note bad small" style="margin-top:10px">Không đọc được dòng nào từ: ${loi.map((n) => esc(n)).join(', ')}. Sếp chụp lại rõ hơn hoặc gõ tay.</div>`);
-        if (kq.length) root.querySelector('#xem').insertAdjacentHTML('afterbegin', '<div class="note warn small" style="margin-top:10px">Máy đọc ảnh bằng bộ tiếng Việt nhưng <b>chữ viết tay hoặc ảnh mờ vẫn có thể sai dấu, sai chữ</b>. Sếp đối chiếu từng dòng với ảnh và sửa trước khi lưu.</div>');
+        if (loi.length) root.querySelector('#xem').insertAdjacentHTML('afterbegin', `<div class="note bad small" style="margin-top:10px">Không đọc được dòng nào từ: ${loi.map((n) => esc(n)).join(', ')}. Chụp lại rõ hơn hoặc gõ tay.</div>`);
+        if (kq.length) root.querySelector('#xem').insertAdjacentHTML('afterbegin', '<div class="note warn small" style="margin-top:10px">Máy đọc ảnh bằng bộ tiếng Việt nhưng <b>chữ viết tay hoặc ảnh mờ vẫn có thể sai dấu, sai chữ</b>. Đối chiếu từng dòng với ảnh và sửa trước khi lưu.</div>');
         bao('');
       } catch (err) { bao(''); toast(err.message || 'Không đọc được ảnh', 'bad'); }
     };

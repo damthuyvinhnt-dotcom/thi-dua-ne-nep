@@ -55,7 +55,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       const r = new SR(); r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 1; nghe = r;
       mic.textContent = '⏹ Đang nghe… (bấm để dừng)';
       r.onresult = (e) => { o.value = [...e.results].map((x) => x[0].transcript).join(' ').replace(/[.,!?]/g, '').trim(); loc(); };
-      r.onerror = (e) => toast(e.error === 'not-allowed' ? 'Chưa cho phép dùng micro: bấm biểu tượng ổ khoá cạnh địa chỉ web → cho phép Micro' : e.error === 'no-speech' ? 'Em chưa nghe thấy tiếng, sếp nói lại nhé' : `Không nghe được: ${e.error}`, 'warn');
+      r.onerror = (e) => toast(e.error === 'not-allowed' ? 'Chưa cho phép dùng micro: bấm biểu tượng ổ khoá cạnh địa chỉ web → cho phép Micro' : e.error === 'no-speech' ? 'Chưa nghe thấy tiếng, hãy nói lại' : `Không nghe được: ${e.error}`, 'warn');
       r.onend = () => { nghe = null; mic.textContent = '🎤 Nói tên'; };
       try { r.start(); } catch { nghe = null; mic.textContent = '🎤 Nói tên'; }
     });

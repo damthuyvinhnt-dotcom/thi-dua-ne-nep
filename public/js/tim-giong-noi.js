@@ -74,7 +74,7 @@ export function ganGiongNoi(oNhap, tuyChon = {}) {
         };
         nhan.onerror = (e) => {
           const L = { 'not-allowed': 'Trình duyệt chưa cho dùng micro — bấm biểu tượng ổ khoá cạnh địa chỉ web, cho phép Micro.', 'service-not-allowed': 'Trình duyệt chưa cho dùng micro.', 'no-speech': 'Chưa nghe thấy tiếng — bấm 🎤 nói lại.', 'audio-capture': 'Không thấy micro trên máy.', network: 'Mất mạng nên chưa nhận giọng được — gõ tay hoặc thử lại.' };
-          bao(L[e.error] || 'Chưa nhận được giọng nói, sếp gõ tay giúp em.', true);
+          bao(L[e.error] || 'Chưa nhận được giọng nói, hãy gõ tay.', true);
         };
         nhan.onend = dung;
         nhan.start();

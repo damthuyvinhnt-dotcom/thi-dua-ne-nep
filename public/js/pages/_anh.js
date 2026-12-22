@@ -134,7 +134,7 @@ export async function khungChonAnh(el, { tieuDe, goiY, loai, truocKhiGui, onXong
     ${soCheDo > 1 ? `<div class="row" style="margin-bottom:8px">${coBang ? `<label class="chk"><input type="radio" name="cd" value="bang" ${cheDo === 'bang' ? 'checked' : ''}> ${loai === 've_sinh' ? 'Ảnh chụp biên bản mẫu của trường' : 'Ảnh chụp bảng kết quả (Lớp – Xếp thứ)'}</label>` : ''}${coPhieu ? `<label class="chk"><input type="radio" name="cd" value="phieu" ${cheDo === 'phieu' ? 'checked' : ''}> Phiếu in từ hệ thống (tô ô tròn)</label>` : ''}${t.bat ? '<label class="chk"><input type="radio" name="cd" value="ai"> Ảnh viết tay (đọc bằng AI)</label>' : ''}</div>` : ''}
     ${coBang ? `<div class="note small" id="ghiChuBang">${loai === 've_sinh' ? 'Chụp cả trang biên bản (thấy đủ khung bảng 33 lớp và cột Lớp), thẳng, đủ sáng. Máy tự tìm dòng có ghi tay, khoảng 20–60 giây, không cần Internet.' : 'Chụp hoặc chụp màn hình bảng thông báo kết quả có cột <b>Lớp</b> và <b>Xếp thứ</b> (bảng có kẻ ô). Máy đọc chữ ngay trên trình duyệt, không cần Internet, khoảng 10–20 giây. Chụp thẳng, rõ nét, thấy đủ bảng.'}</div>` : ''}
     ${coPhieu ? `<div class="note small" id="ghiChuPhieu" style="${cheDo === 'phieu' ? '' : 'display:none'}">Dùng phiếu in sẵn ở mục <a href="#/bieu-mau">Biểu mẫu in</a>: tô kín ô tròn bằng bút đậm, chụp thẳng góc thấy đủ 4 ô vuông đen ở góc. Máy đọc ngay trên trình duyệt, không cần Internet, không tốn phí.</div>` : ''}
-    <div class="fgrid"><div class="full"><label for="fa">Chọn ảnh (chọn được nhiều ảnh; chụp bằng điện thoại cũng được)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Nhiều tờ / nhiều đợt thì giữ Ctrl để chọn cùng lúc. Máy đọc lần lượt rồi cho sếp duyệt từng ảnh. Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div>
+    <div class="fgrid"><div class="full"><label for="fa">Chọn ảnh (chọn được nhiều ảnh; chụp bằng điện thoại cũng được)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Nhiều tờ / nhiều đợt thì giữ Ctrl để chọn cùng lúc. Máy đọc lần lượt rồi để người nhập duyệt từng ảnh. Tải lên xong thì <b>có thể xoá ảnh gốc trên điện thoại / máy tính</b>: web đã lưu bản ảnh để chấm, không cần giữ lại nguồn.</div></div>
     <div id="xemTruoc" class="row" style="gap:8px;flex-wrap:wrap"></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="doc" type="button" disabled>Tải ảnh lên & đọc</button>${onNhapTay ? '<button class="btn sec" id="nhapTay" type="button">✏️ Nhập tay (không cần ảnh)</button>' : ''}</div></div><div class="note small tt-doc" id="ttA" role="status" aria-live="polite"></div><div id="hangCho"></div>`;
   const f = el.querySelector('#fa'); const b = el.querySelector('#doc');
   const cd = () => (el.querySelector('input[name=cd]:checked')?.value || cheDo);
@@ -172,7 +172,7 @@ export async function khungChonAnh(el, { tieuDe, goiY, loai, truocKhiGui, onXong
       }
     } catch (e) { loi.push(e.message || 'lỗi không rõ'); }
     if (!kq.length) { // không tải được ảnh nào: giữ nguyên tệp đã chọn để sếp bấm thử lại, báo lỗi ngay tại chỗ
-      tt.className = 'note bad small tt-doc'; tt.textContent = `Chưa tải được ảnh: ${loi[0] || 'lỗi không rõ'}. Sếp bấm lại "Tải ảnh lên & đọc" để thử lại hoặc chọn ảnh khác.`;
+      tt.className = 'note bad small tt-doc'; tt.textContent = `Chưa tải được ảnh: ${loi[0] || 'lỗi không rõ'}. Bấm lại "Tải ảnh lên & đọc" để thử lại hoặc chọn ảnh khác.`;
       toast(loi[0] || 'Không tải được ảnh nào', 'bad'); b.disabled = false; b.textContent = nhan; veHangCho(kq, 0, loi); return;
     }
     f.value = ''; veTruoc(); b.textContent = 'Tải ảnh lên & đọc'; b.disabled = true;
@@ -180,7 +180,7 @@ export async function khungChonAnh(el, { tieuDe, goiY, loai, truocKhiGui, onXong
     veHangCho(kq, 0, loi); onXong(kq[0].dl, kq[0].phu);
     setTimeout(() => (document.getElementById('duyet') || tt).scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
   });
-  const LOI_NHAP_TAY = 'Ảnh mờ hoặc nghiêng quá nên máy không đọc được. Ảnh đã được lưu, sếp xem ảnh rồi nhập tay vào bảng bên dưới.';
+  const LOI_NHAP_TAY = 'Ảnh mờ hoặc nghiêng quá nên máy không đọc được. Ảnh đã được lưu, xem ảnh rồi nhập tay vào bảng bên dưới.';
   const gioiHan = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('quá thời gian đọc')), ms))]);
   async function docMotAnh(file, tt) {
     {
@@ -210,7 +210,7 @@ export async function khungChonAnh(el, { tieuDe, goiY, loai, truocKhiGui, onXong
       } catch (e) { // máy đọc hỏng giữa chừng (ảnh mờ, thiếu bộ đọc, quá lâu…) → KHÔNG bỏ ảnh, chuyển sang nhập tay
         console.warn('Đọc ảnh lỗi:', e); thamSo = { loai, loi_doc: LOI_NHAP_TAY }; phu = null;
       }
-      if (thamSo.loi_doc && !/nhập tay/.test(thamSo.loi_doc)) thamSo.loi_doc += ' Ảnh đã được lưu, sếp xem ảnh và nhập tay vào bảng bên dưới.';
+      if (thamSo.loi_doc && !/nhập tay/.test(thamSo.loi_doc)) thamSo.loi_doc += ' Ảnh đã được lưu, xem ảnh và nhập tay vào bảng bên dưới.';
       tt.textContent = 'Đang tải ảnh lên…' + (thamSo.dung_ai ? ' đọc bằng AI có thể mất 10–40 giây.' : '');
       const a = await thuNhoAnh(file);
       let dl; // mạng chập chờn thì thử lại tối đa 3 lần, không bỏ ảnh
