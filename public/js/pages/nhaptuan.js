@@ -2,11 +2,12 @@
 import { get, post, put, del, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie đăng nhập)
 import { S, lamMoiTuan } from '../app.js';
-import { esc, so, lam, toast, xacNhan, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
+import { esc, so, lam, toast, xacNhan, hopThoai, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
 import { bangTuanHtml, ganChiTiet } from './_tonghopchung.js';
 import { thuNhoAnh } from './_anh.js';
 import { docBangNenNep, COT_NEN_NEP } from '../doc-nen-nep.js';
 import { khungNhapDs } from '../nhap-ds-hs.js';
+import { lechGio } from '../bao-cao-dong.js';
 
 const chonTuanMacDinh = (ds) => {
   const h = homNay();
@@ -465,26 +466,41 @@ export async function render(root) {
     const ve = () => {
       card.innerHTML = `<div class="row between"><h2 style="margin:0">Giờ học & Sổ tự quản (theo Sổ đầu bài)</h2>
         <div class="seg" role="group">${[10, 11, 12].map((k) => `<button data-k="${k}" class="${k === khoi ? 'on' : ''}">Khối ${k}</button>`).join('')}</div></div>
-        <p class="small muted">Nhập số giờ học xếp loại Tốt / Khá / Đ (Đạt) / CĐ (Chưa đạt) của lớp trong tuần. <b>Tổng số giờ thực học</b> là mẫu số của công thức điểm học tập.</p>
+        <p class="small muted">Nhập số giờ học xếp loại Tốt / Khá / Đ (Đạt) / CĐ (Chưa đạt) của lớp trong tuần. <b>Tổng số giờ thực học</b> là mẫu số của công thức điểm học tập và phải bằng Tốt + Khá + Đ + CĐ.</p>
         <div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Tổng giờ</th><th>Tốt</th><th>Khá</th><th title="Đạt">Đ</th><th title="Chưa đạt">CĐ</th><th>Nộp sổ đúng hạn</th><th>Nộp sổ không đúng hạn</th><th>Kê khai sai</th><th></th></tr></thead><tbody>
         ${S.lops.filter((l) => l.khoi === khoi).map((l) => { const c = m.get(l.id); const n = (k) => (c ? c[k] : 0);
     return `<tr data-lop="${l.id}"><td><b>${l.ten}</b>${c ? '' : ' <span class="pill warn">chưa nhập</span>'}</td>
           ${['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => `<td><input name="${k}" type="number" min="0" max="80" step="0.5" value="${c ? n(k) : ''}" style="width:78px"></td>`).join('')}
           <td><input name="nop" type="checkbox" aria-label="${l.ten} nộp sổ đúng hạn" ${!c || c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="tre" type="checkbox" aria-label="${l.ten} nộp sổ không đúng hạn" ${c && !c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="sai" type="checkbox" aria-label="${l.ten} kê khai sai" ${c && c.ke_khai_sai ? 'checked' : ''}></td>
-          <td><button class="btn sm">Lưu</button></td></tr>`; }).join('')}</tbody></table></div>
+          <td><button class="btn sm">Lưu</button></td></tr>
+          <tr data-lech-lop="${l.id}" hidden><td colspan="10"><div class="note bad small" role="status" style="margin:0"></div></td></tr>`; }).join('')}</tbody></table></div>
         <div class="hint">Lớp <b>nộp sổ không đúng hạn</b> (không nộp sổ tự quản trước 11h00 thứ Sáu) hoặc <b>kê khai sai</b> thì <b>không được tính điểm học tập</b> tuần đó (điểm = 0): tick "Nộp sổ không đúng hạn" hoặc "Kê khai sai" rồi bấm Lưu. Hai ô "đúng hạn" và "không đúng hạn" chỉ chọn được một.</div>`;
+      // 1.95.0: Tổng giờ phải = Tốt + Khá + Đạt + Chưa đạt (cùng cách xét với trang cán sự) → dòng đỏ dưới lớp đang lệch
+      const lechCua = (tr) => lechGio(Object.fromEntries(['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])));
+      const baoLech = (tr) => {
+        const l = lechCua(tr); const d = tr.nextElementSibling; d.hidden = !l;
+        d.querySelector('.note').textContent = !l ? '' : `⚠ Lớp ${tr.dataset.lop} chưa khớp: ${l.tong === null ? 'đã nhập giờ xếp loại nhưng chưa nhập Tổng giờ.' : l.chu}`;
+      };
       const dongBo = (tr) => { const mau = tr.querySelector('[name=tre]').checked || tr.querySelector('[name=sai]').checked; tr.style.background = mau ? '#fdecea' : ''; };
-      card.querySelectorAll('tbody tr').forEach((tr) => {
+      card.querySelectorAll('tbody tr[data-lop]').forEach((tr) => {
         const nop = tr.querySelector('[name=nop]'); const tre = tr.querySelector('[name=tre]');
         nop.addEventListener('change', () => { tre.checked = !nop.checked; dongBo(tr); });
         tre.addEventListener('change', () => { nop.checked = !tre.checked; dongBo(tr); });
         tr.querySelector('[name=sai]').addEventListener('change', () => dongBo(tr)); dongBo(tr);
+        tr.addEventListener('input', () => baoLech(tr)); baoLech(tr);
       });
       card.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { khoi = Number(b.dataset.k); ve(); }));
-      card.querySelectorAll('tbody tr').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
+      card.querySelectorAll('tbody tr[data-lop]').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
         const g = (n) => tr.querySelector(`[name=${n}]`);
         const body = { tuan_id: st.tuan, lop_id: tr.dataset.lop, tong_gio: g('tong_gio').value, gio_tot: g('gio_tot').value || 0, gio_kha: g('gio_kha').value || 0, gio_tb: g('gio_tb').value || 0, gio_yeu: g('gio_yeu').value || 0, nop_so_dung_han: g('nop').checked && !g('tre').checked ? 1 : 0, ke_khai_sai: g('sai').checked ? 1 : 0 };
         if (body.tong_gio === '' || (!(Number(body.tong_gio) > 0) && body.nop_so_dung_han && !body.ke_khai_sai)) return toast('Cần nhập tổng số giờ thực học (lớn hơn 0)', 'bad');
+        const l = lechCua(tr);
+        if (l) {
+          const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ Lớp ${esc(tr.dataset.lop)}: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
+            <p class="small muted">Tổng giờ phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
+            <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : '<button type="button" class="btn ghost" data-dong="ok">Vẫn lưu</button>'}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
+          if (!tiep || l.chan) { g('tong_gio').focus(); return; }
+        }
         const r = await lam(e.target, () => put('/hoc-tap-tuan', body), `Đã lưu lớp ${tr.dataset.lop}`);
         if (r) { m.set(tr.dataset.lop, { ...body }); tr.querySelector('.pill')?.remove(); }
       }));
