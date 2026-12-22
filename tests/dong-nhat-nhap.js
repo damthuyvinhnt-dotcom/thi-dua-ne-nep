@@ -82,5 +82,14 @@ const cong = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.ge
   const loDt = { tuan_id: t.id, ngay: N, nhom: 'hoctap', cho_phep_trung: true, dong: [{ lop_id: L5, ma_loi: 'DIEN_THOAI', stt: [1] }] };
   chk('bảng học tập: hỏi rồi ghi', hoi(await g('POST', '/ghi-nhan/lo', loDt, ad)) && (await g('POST', '/ghi-nhan/lo', { ...loDt, ...k1 }, ad)).s === 200);
   chk('khác ngày / em khác: không hỏi', (await g('POST', '/ghi-nhan', { ...nn1, ngay: N2 }, ad)).s === 200 && (await g('POST', '/ghi-nhan', { ...nn1, hs_ma: `${L5}-02` }, ad)).s === 200);
+  // 1.98.0 xoá giờ học nhập nhầm
+  const xg = (l, h = ad) => g('DELETE', `/hoc-tap-tuan?tuan_id=${t.id}&lop_id=${l}`, null, h); const gh = async (l) => (await g('GET', `/hoc-tap-tuan?tuan_id=${t.id}`, null, ad)).d.find((x) => x.lop_id === l);
+  const dm = async (l) => JSON.stringify((await g('GET', `/tong-hop/tuan/${t.id}`, null, ad)).d.ds.find((x) => x.lop_id === l)); const L6 = '10A6';
+  const tr0 = await dm(L6); await g('PUT', '/hoc-tap-tuan', { tuan_id: t.id, lop_id: L6, ...GIO }, ad); const tr1 = await dm(L6); const x1 = await xg(L6);
+  chk('xoá giờ: về chưa nhập, điểm như trước khi nhập', x1.s === 200 && !(await gh(L6)) && tr1 !== tr0 && (await dm(L6)) === tr0, x1.d); chk('xoá lần hai: báo chưa có', (await xg(L6)).s === 404);
+  chk('xoá giờ: chưa đăng nhập bị chặn', (await xg(L5, {})).s === 401);
+  chk('giờ đúng theo báo cáo đã duyệt: không xoá', (await xg(L5)).s === 409 && (await gh(L5)).tong_gio === 28);
+  await g('PUT', '/hoc-tap-tuan', { tuan_id: t.id, lop_id: L5, ...GIO, tong_gio: 30, nop_so_dung_han: 0 }, ad); const x2 = await xg(L5); const s2 = await gh(L5);
+  chk('BCH sửa tay rồi xoá: về báo cáo đã duyệt', x2.s === 200 && x2.d.con_lai?.tong_gio === 28 && s2.tong_gio === 28 && s2.nop_so_dung_han === 1, x2.d);
   console.log(`\nĐồng nhất nhập: ${ok} đạt, ${loi} lỗi (tuần ${t.so_tuan})`); process.exit(loi ? 1 : 0);
 })();

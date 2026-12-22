@@ -476,7 +476,7 @@ export async function render(root) {
     return `<tr data-lop="${l.id}"><td><b>${l.ten}</b>${c ? '' : ' <span class="pill warn">chưa nhập</span>'}</td>
           ${['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => `<td><input name="${k}" type="number" min="0" max="80" step="0.5" value="${c ? n(k) : ''}" style="width:78px"></td>`).join('')}
           <td><input name="nop" type="checkbox" aria-label="${l.ten} nộp sổ đúng hạn" ${!c || c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="tre" type="checkbox" aria-label="${l.ten} nộp sổ không đúng hạn" ${c && !c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="sai" type="checkbox" aria-label="${l.ten} kê khai sai" ${c && c.ke_khai_sai ? 'checked' : ''}></td>
-          <td><button class="btn sm">Lưu</button></td></tr>
+          <td style="white-space:nowrap"><button class="btn sm" data-luu-gio>Lưu</button> <button class="btn sm ghost" type="button" data-xoa-gio title="Xoá số liệu giờ học của lớp ${l.ten} trong tuần này">Xoá</button></td></tr>
           <tr data-lech-lop="${l.id}" hidden><td colspan="10"><div class="note bad small" role="status" style="margin:0"></div></td></tr>`; }).join('')}</tbody></table></div>
         <div class="hint">Lớp <b>nộp sổ không đúng hạn</b> (không nộp sổ tự quản trước 11h00 thứ Sáu) hoặc <b>kê khai sai</b> thì <b>không được tính điểm học tập</b> tuần đó (điểm = 0): tick "Nộp sổ không đúng hạn" hoặc "Kê khai sai" rồi bấm Lưu. Hai ô "đúng hạn" và "không đúng hạn" chỉ chọn được một.</div>`;
       // 1.95.0: Tổng giờ phải = Tốt + Khá + Đạt + Chưa đạt (cùng cách xét với trang cán sự) → dòng đỏ dưới lớp đang lệch
@@ -494,13 +494,30 @@ export async function render(root) {
         tr.addEventListener('input', () => baoLech(tr)); baoLech(tr);
       });
       card.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { khoi = Number(b.dataset.k); ve(); }));
-      card.querySelectorAll('tbody tr[data-lop]').forEach((tr) => tr.querySelector('button').addEventListener('click', async (e) => {
+      card.querySelectorAll('tbody tr[data-lop]').forEach((tr) => tr.querySelector('[data-luu-gio]').addEventListener('click', async (e) => {
         const g = (n) => tr.querySelector(`[name=${n}]`);
         const body = { tuan_id: st.tuan, lop_id: tr.dataset.lop, tong_gio: g('tong_gio').value, gio_tot: g('gio_tot').value || 0, gio_kha: g('gio_kha').value || 0, gio_tb: g('gio_tb').value || 0, gio_yeu: g('gio_yeu').value || 0, nop_so_dung_han: g('nop').checked && !g('tre').checked ? 1 : 0, ke_khai_sai: g('sai').checked ? 1 : 0 };
-        if (body.tong_gio === '' || (!(Number(body.tong_gio) > 0) && body.nop_so_dung_han && !body.ke_khai_sai)) return toast('Cần nhập tổng số giờ thực học (lớn hơn 0)', 'bad');
+        if (body.tong_gio === '' || (!(Number(body.tong_gio) > 0) && body.nop_so_dung_han && !body.ke_khai_sai)) return toast(`Cần nhập tổng số giờ thực học (lớn hơn 0)${m.has(tr.dataset.lop) ? '. Muốn bỏ số liệu đã lưu thì bấm Xoá' : ''}`, 'bad');
         if (!(await hoiLechGio(lechCua(tr), `Lớp ${tr.dataset.lop}`))) { g('tong_gio').focus(); return; }
         const r = await lam(e.target, () => put('/hoc-tap-tuan', body), `Đã lưu lớp ${tr.dataset.lop}`);
         if (r) { m.set(tr.dataset.lop, { ...body }); tr.querySelector('.pill')?.remove(); }
+      }));
+      // 1.98.0: xoá giờ học nhập nhầm; chỉ vẽ lại dòng này để không mất số đang gõ ở lớp khác
+      card.querySelectorAll('[data-xoa-gio]').forEach((b) => b.addEventListener('click', async () => {
+        const tr = b.closest('tr'); const id = tr.dataset.lop; const O = ['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'];
+        const dien = (c) => {
+          O.forEach((k) => { tr.querySelector(`[name=${k}]`).value = c ? c[k] : ''; });
+          tr.querySelector('[name=nop]').checked = !c || !!c.nop_so_dung_han; tr.querySelector('[name=tre]').checked = !!c && !c.nop_so_dung_han; tr.querySelector('[name=sai]').checked = !!c && !!c.ke_khai_sai;
+          tr.querySelector('.pill')?.remove(); if (!c) tr.cells[0].insertAdjacentHTML('beforeend', ' <span class="pill warn">chưa nhập</span>');
+          dongBo(tr); baoLech(tr);
+        };
+        const c = m.get(id);
+        if (!c) { const coGo = O.some((k) => tr.querySelector(`[name=${k}]`).value !== ''); dien(null); toast(coGo ? `Đã xoá các ô đang gõ của lớp ${id} (chưa lưu)` : `Lớp ${id} chưa có số liệu để xoá`, coGo ? 'ok' : 'warn'); return; }
+        if (!(await xacNhan(`Xoá giờ học tuần ${tuan().so_tuan} của lớp ${id}? Đã lưu: tổng ${c.tong_gio} giờ (Tốt ${c.gio_tot}, Khá ${c.gio_kha}, Đạt ${c.gio_tb}, Chưa đạt ${c.gio_yeu}). Xoá xong lớp trở về "chưa nhập", điểm học tập tính lại ngay. Các lỗi và điểm tốt đã ghi không bị xoá.`, 'Xoá'))) return;
+        const r = await lam(b, () => del(`/hoc-tap-tuan?tuan_id=${st.tuan}&lop_id=${encodeURIComponent(id)}`));
+        if (!r) return;
+        if (r.con_lai) m.set(id, r.con_lai); else m.delete(id);
+        dien(r.con_lai); toast(r.con_lai ? `Đã xoá phần sửa tay; lớp ${id} trở về giờ học trong báo cáo đã duyệt` : `Đã xoá giờ học của lớp ${id}`, 'ok');
       }));
     };
     ve();

@@ -230,6 +230,24 @@ function register(r) {
     return { ok: true };
   });
 
+  // 1.98.0 (sếp yêu cầu 22/12/2026): xoá giờ học nhập nhầm của một lớp → lớp về "chưa nhập". Số cũ lưu trong nhật ký.
+  // Lớp có báo cáo ĐÃ DUYỆT kèm giờ học: xoá phần BCH sửa tay, trả về đúng giờ trong báo cáo đã duyệt (muốn bỏ hẳn thì huỷ duyệt báo cáo).
+  r.del('/api/hoc-tap-tuan', ({ user, query }) => {
+    const tuan = bat(layTuan(query.tuan_id), query.tuan_id);
+    kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap');
+    const lop = batLop(query.lop_id);
+    const cu = db.get('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id);
+    if (!cu) throw new HttpError(404, `Lớp ${lop.id} chưa có số liệu giờ học ở tuần ${tuan.so_tuan}`);
+    const bc = db.get("SELECT gio FROM bao_cao_lop WHERE tuan_id = ? AND lop_id = ? AND trang_thai = 'da_duyet' AND gio IS NOT NULL AND gio_cu IS NOT NULL", tuan.id, lop.id);
+    let g = bc ? JSON.parse(bc.gio) : null; if (g && !(Number(g.tong_gio) > 0)) g = null;
+    const COT = ['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'];
+    if (g && cu.nop_so_dung_han && !cu.ke_khai_sai && COT.every((k) => Number(cu[k]) === Number(g[k] || 0))) throw new HttpError(409, `Giờ học của lớp ${lop.id} lấy từ báo cáo lớp đã duyệt, không xoá ở đây. Nếu sai thì sửa ngay ở bảng này, hoặc mở báo cáo ở trang duyệt để sửa / huỷ duyệt.`);
+    if (g) db.run("UPDATE hoc_tap_tuan SET tong_gio=?, gio_tot=?, gio_kha=?, gio_tb=?, gio_yeu=?, nop_so_dung_han=1, ke_khai_sai=0, ghi_chu='' WHERE tuan_id=? AND lop_id=?", ...COT.map((k) => Number(g[k] || 0)), tuan.id, lop.id);
+    else db.run('DELETE FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id);
+    ghiNhatKy(user, g ? 'Xoá giờ học sửa tay (trả về báo cáo đã duyệt)' : 'Xoá giờ học', `Tuần ${tuan.so_tuan} · ${lop.id}`, cu);
+    return { ok: true, con_lai: g ? db.get('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id) : null };
+  });
+
   // ---- Ghi đè điểm tuần (dùng khi nhà trường đã chấm bằng bảng Excel riêng). Chỉ admin, bắt buộc có lý do.
   r.put('/api/ghi-de-tuan', { roles: [] }, ({ user, body }) => {
     const tuan = bat(layTuan(body.tuan_id), body.tuan_id);

@@ -549,6 +549,11 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.98.0 (22/12/2026)
+- **Nút Xoá ở bảng «Giờ học & Sổ tự quản»** (BCH ghi trực tiếp): gỡ giờ học nhập thử, nhập nhầm của một lớp. Hỏi lại trước khi xoá, lớp trở về "chưa nhập"; số cũ lưu trong nhật ký. Lỗi, điểm tốt đã ghi giữ nguyên.
+- Lớp có báo cáo đã duyệt: Xoá chỉ bỏ phần sửa tay, trả về giờ trong báo cáo. Số đang đúng theo báo cáo thì không xoá ở đây (sửa hoặc huỷ duyệt ở trang duyệt).
+- API: `DELETE /api/hoc-tap-tuan?tuan_id=&lop_id=`, quyền và hạn nhập như khi lưu. Không đổi công thức, số liệu đã có.
+
 ## 1.97.0 (22/12/2026)
 - **Lỗi điện thoại: hỏi lại thay vì chặn hẳn.** Cùng học sinh, cùng ngày đã ghi ở mục Học tập mà ghi tiếp ở Nề nếp (hoặc ngược lại) thì trang hỏi có phải lần khác không. Bấm *Lần khác, vẫn ghi* thì ghi và trừ điểm riêng từng lần; bấm Huỷ thì không ghi. Áp dụng cho ghi riêng, theo tên, bảng học tập, duyệt và sửa sau duyệt. Xác nhận được ghi vào nhật ký.
 - *Duyệt cùng lúc*: lớp có trường hợp này được để lại, nêu lý do, để duyệt riêng (trước đây máy tự bỏ dòng đó).
