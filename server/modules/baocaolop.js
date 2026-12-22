@@ -121,12 +121,14 @@ function chuanDong(tuan, lop, dong, tatCa = false) {
     return { ma_loi: rule.ma, ngay, stt, so_lan: soLan, so_luong: soLuong, ghi_chu: chuoi(d.ghi_chu, 200) };
   });
 }
+// 1.99.0 (sếp chốt 22/12/2026): số giờ học là SỐ NGUYÊN, cùng quy tắc ở mọi lối nhập
+const batGio = (v, ten) => { const n = batSo(v, ten, { min: 0, max: 80 }); if (!Number.isInteger(n)) throw new HttpError(400, `${ten} đang ghi ${String(n).replace('.', ',')}: số giờ phải là số nguyên`); return n; };
 function chuanGio(g) {
   if (!g || g.tong_gio === '' || g.tong_gio == null) return null;
-  const o = { tong_gio: batSo(g.tong_gio, 'Tổng số giờ thực học', { min: 0, max: 80 }) };
+  const o = { tong_gio: batGio(g.tong_gio, 'Tổng số giờ thực học') };
   // 1.80.6: tổng giờ = 0 → coi như CHƯA có bảng giờ học (không ghi bảng rỗng vào số liệu tuần)
   if (!(o.tong_gio > 0)) { if (['gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].some((k) => Number(g[k]) > 0)) throw new HttpError(400, 'Cần nhập tổng số giờ thực học (lớn hơn 0)'); return null; }
-  for (const [k, t] of [['gio_tot', 'Giờ Tốt'], ['gio_kha', 'Giờ Khá'], ['gio_tb', 'Giờ Đạt (Đ)'], ['gio_yeu', 'Giờ Chưa đạt (CĐ)']]) o[k] = batSo(g[k] || 0, t, { min: 0, max: 80 });
+  for (const [k, t] of [['gio_tot', 'Giờ Tốt'], ['gio_kha', 'Giờ Khá'], ['gio_tb', 'Giờ Đạt (Đ)'], ['gio_yeu', 'Giờ Chưa đạt (CĐ)']]) o[k] = batGio(g[k] || 0, t);
   if (o.gio_tot + o.gio_kha + o.gio_tb + o.gio_yeu > o.tong_gio) throw new HttpError(400, 'Tổng giờ Tốt + Khá + Đ + CĐ đang lớn hơn tổng số giờ thực học');
   return o;
 }

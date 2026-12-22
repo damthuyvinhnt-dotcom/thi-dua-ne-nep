@@ -11,6 +11,8 @@ const NHOM = { nenep: ['nenep_tru', 'nenep_cong'], hoctap: ['hoctap_tru', 'hocta
 const chanHocTapLopTruc = (user, nhom) => {
   if (user.vai_tro === 'gvcn' && String(nhom || '').startsWith('hoctap')) throw new HttpError(403, 'Từ bản 1.23.0, học tập do cán sự từng lớp tự nhập kèm ảnh sổ đầu bài. Lớp trực tuần chỉ nhập nề nếp và bấm "Kiểm tra" ở mục Kiểm tra học tập các lớp.');
 };
+// 1.99.0 (sếp chốt 22/12/2026): số giờ học là SỐ NGUYÊN, cùng quy tắc ở mọi lối nhập
+const batGio = (v, ten) => { const n = batSo(v, ten, { min: 0, max: 80 }); if (!Number.isInteger(n)) throw new HttpError(400, `${ten} đang ghi ${String(n).replace('.', ',')}: số giờ phải là số nguyên`); return n; };
 // 1.96.0: cùng một quy tắc cho mọi lối nhập (cán sự, lớp trực, BCH): số lượt là số nguyên từ 1; ngày chưa đến thì chưa nhập
 const batLuot = (v, ten, max = 500) => { const n = batSo(v, ten, { min: 1, max }); if (!Number.isInteger(n)) throw new HttpError(400, `${ten} phải là số nguyên`); return n; };
 const batLoiLopTruc = (rule, tuan, lop) => { if (rule.ma === 'KHONG_HT_TRUC' && tuan.lop_truc && tuan.lop_truc !== lop.id) throw new HttpError(400, `Lỗi này chỉ áp dụng cho lớp trực tuần (${tuan.lop_truc})`); };
@@ -215,9 +217,9 @@ function register(r) {
     kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap');
     const lop = batLop(body.lop_id);
     const g = {
-      tong: batSo(body.tong_gio, 'Tổng số giờ thực học', { min: 0, max: 80 }),
-      tot: batSo(body.gio_tot ?? 0, 'Giờ Tốt', { min: 0, max: 80 }), kha: batSo(body.gio_kha ?? 0, 'Giờ Khá', { min: 0, max: 80 }),
-      tb: batSo(body.gio_tb ?? 0, 'Giờ Đạt (Đ)', { min: 0, max: 80 }), yeu: batSo(body.gio_yeu ?? 0, 'Giờ Chưa đạt (CĐ)', { min: 0, max: 80 }),
+      tong: batGio(body.tong_gio, 'Tổng số giờ thực học'),
+      tot: batGio(body.gio_tot ?? 0, 'Giờ Tốt'), kha: batGio(body.gio_kha ?? 0, 'Giờ Khá'),
+      tb: batGio(body.gio_tb ?? 0, 'Giờ Đạt (Đ)'), yeu: batGio(body.gio_yeu ?? 0, 'Giờ Chưa đạt (CĐ)'),
     };
     // 1.80.6 (12A6 tuần 14 bị lưu tổng giờ = 0): tổng giờ 0 chỉ hợp lệ khi lớp bị đánh dấu nộp sổ muộn / kê khai sai (học tập = 0 theo quy chế)
     if (!(g.tong > 0) && !(body.nop_so_dung_han === 0 || body.nop_so_dung_han === false || body.ke_khai_sai)) throw new HttpError(400, `Lớp ${lop.id}: tổng số giờ thực học phải lớn hơn 0 (xem trang Tổng hợp chung của sổ đầu bài)`);

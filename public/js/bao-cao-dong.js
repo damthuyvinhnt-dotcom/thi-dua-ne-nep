@@ -67,6 +67,9 @@ export function bangDong(el, { loi, tuan, lopId, dong = [], coTick = false }) {
 export function lechGio(g) {
   if (!g || ['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].every((k) => g[k] === '' || g[k] == null)) return null;
   const n = (k) => Number(g[k]) || 0; const vn = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  // 1.99.0: số giờ phải là số nguyên → báo và không cho lưu
+  const le = [['tong_gio', 'Tổng số giờ'], ['gio_tot', 'Tốt'], ['gio_kha', 'Khá'], ['gio_tb', 'Đạt'], ['gio_yeu', 'Chưa đạt']].filter(([k]) => !Number.isInteger(n(k)));
+  if (le.length) return { cong: 0, tong: 0, chan: true, le: true, chu: `Số giờ phải là số nguyên. Đang ghi lẻ: ${le.map(([k, t]) => `${t} ${vn(n(k))}`).join(', ')}.` };
   const cong = n('gio_tot') + n('gio_kha') + n('gio_tb') + n('gio_yeu'); const tong = n('tong_gio');
   if (Math.abs(cong - tong) < 0.001) return null;
   const phep = `Tốt ${vn(n('gio_tot'))} + Khá ${vn(n('gio_kha'))} + Đạt ${vn(n('gio_tb'))} + Chưa đạt ${vn(n('gio_yeu'))} = ${vn(cong)} giờ`;
@@ -77,7 +80,7 @@ export function lechGio(g) {
 /** 1.96.0: hộp báo lệch giờ DÙNG CHUNG cho cán sự, lớp trực, BCH. Trả true nếu được lưu / duyệt tiếp. l = kết quả lechGio; nhan = chữ nút đi tiếp. */
 export async function hoiLechGio(l, tieuDe, nhan = 'Vẫn lưu') {
   if (!l) return true;
-  const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ ${esc(tieuDe)}: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
+  const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ ${esc(tieuDe)}: ${l.le ? 'số giờ chưa đúng' : 'giờ học chưa khớp'}</h3><p>${esc(l.chu)}</p>
     <p class="small muted">Tổng số giờ thực học phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
     <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : `<button type="button" class="btn ghost" data-dong="ok">${esc(nhan)}</button>`}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
   return !!tiep && !l.chan;
@@ -85,14 +88,14 @@ export async function hoiLechGio(l, tieuDe, nhan = 'Vẫn lưu') {
 
 /** Ô nhập bảng giờ học (sổ đầu bài). */
 export function oGio(el, g = {}, { khoa = false } = {}) {
-  const o = (k, t) => `<div><label>${t}</label><input type="number" min="0" max="80" step="0.5" data-g="${k}" value="${g && g[k] != null ? esc(g[k]) : ''}" ${khoa ? 'disabled' : ''}></div>`;
+  const o = (k, t) => `<div><label>${t}</label><input type="number" min="0" max="80" step="1" inputmode="numeric" data-g="${k}" value="${g && g[k] != null ? esc(g[k]) : ''}" ${khoa ? 'disabled' : ''}></div>`;
   el.innerHTML = `<div class="fgrid">${o('tong_gio', 'Tổng số giờ thực học')}${o('gio_tot', 'Giờ Tốt (T)')}${o('gio_kha', 'Giờ Khá (K)')}${o('gio_tb', 'Giờ Đạt (Đ)')}${o('gio_yeu', 'Giờ Chưa đạt (CĐ)')}</div><div class="note bad small" data-lech role="status" style="margin-top:8px" hidden></div>`;
   const lech = () => {
     if (khoa) return null;
     const g = Object.fromEntries([...el.querySelectorAll('[data-g]')].map((i) => [i.dataset.g, i.value]));
     return lechGio(g) || (g.tong_gio !== '' && !(Number(g.tong_gio) > 0) ? { cong: 0, tong: 0, chan: false, chu: 'Tổng số giờ thực học đang ghi 0. Phải lớn hơn 0; để 0 thì giờ học mục 3 không được lưu.' } : null); // 1.96.0
   };
-  const baoLech = () => { const l = lech(); const n = el.querySelector('[data-lech]'); n.hidden = !l; n.textContent = l ? `⚠ Giờ học chưa khớp: ${l.chu}` : ''; };
+  const baoLech = () => { const l = lech(); const n = el.querySelector('[data-lech]'); n.hidden = !l; n.textContent = l ? `⚠ ${l.le ? '' : 'Giờ học chưa khớp: '}${l.chu}` : ''; };
   el.addEventListener('input', baoLech); baoLech();
   return {
     /** Tổng giờ không bằng Tốt + Khá + Đạt + Chưa đạt → { chan, chu }; khớp → null. */

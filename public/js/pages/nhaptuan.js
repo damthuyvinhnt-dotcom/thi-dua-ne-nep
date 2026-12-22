@@ -470,11 +470,11 @@ export async function render(root) {
     const ve = () => {
       card.innerHTML = `<div class="row between"><h2 style="margin:0">Giờ học & Sổ tự quản (theo Sổ đầu bài)</h2>
         <div class="seg" role="group">${[10, 11, 12].map((k) => `<button data-k="${k}" class="${k === khoi ? 'on' : ''}">Khối ${k}</button>`).join('')}</div></div>
-        <p class="small muted">Nhập số giờ học xếp loại Tốt / Khá / Đ (Đạt) / CĐ (Chưa đạt) của lớp trong tuần. <b>Tổng số giờ thực học</b> là mẫu số của công thức điểm học tập và phải bằng Tốt + Khá + Đ + CĐ.</p>
-        <div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Tổng giờ</th><th>Tốt</th><th>Khá</th><th title="Đạt">Đ</th><th title="Chưa đạt">CĐ</th><th>Nộp sổ đúng hạn</th><th>Nộp sổ không đúng hạn</th><th>Kê khai sai</th><th></th></tr></thead><tbody>
+        <p class="small muted">Nhập số giờ học xếp loại Tốt / Khá / Đ (Đạt) / CĐ (Chưa đạt) của lớp trong tuần. <b>Tổng số giờ thực học</b> là mẫu số của công thức điểm học tập và phải bằng Tốt + Khá + Đ + CĐ. Các số giờ là số nguyên.</p>
+        <div class="tw"><table class="table-in"><thead><tr><th>Lớp</th><th>Tổng giờ</th><th>Tốt</th><th>Khá</th><th title="Đạt">Đ</th><th title="Chưa đạt">CĐ</th><th>Nộp sổ<br>đúng hạn</th><th>Nộp sổ<br>không đúng hạn</th><th>Kê khai<br>sai</th><th></th></tr></thead><tbody>
         ${S.lops.filter((l) => l.khoi === khoi).map((l) => { const c = m.get(l.id); const n = (k) => (c ? c[k] : 0);
     return `<tr data-lop="${l.id}"><td><b>${l.ten}</b>${c ? '' : ' <span class="pill warn">chưa nhập</span>'}</td>
-          ${['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => `<td><input name="${k}" type="number" min="0" max="80" step="0.5" value="${c ? n(k) : ''}" style="width:78px"></td>`).join('')}
+          ${['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => `<td><input name="${k}" type="number" min="0" max="80" step="1" inputmode="numeric" value="${c ? n(k) : ''}" style="width:64px"></td>`).join('')}
           <td><input name="nop" type="checkbox" aria-label="${l.ten} nộp sổ đúng hạn" ${!c || c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="tre" type="checkbox" aria-label="${l.ten} nộp sổ không đúng hạn" ${c && !c.nop_so_dung_han ? 'checked' : ''}></td><td><input name="sai" type="checkbox" aria-label="${l.ten} kê khai sai" ${c && c.ke_khai_sai ? 'checked' : ''}></td>
           <td style="white-space:nowrap"><button class="btn sm" data-luu-gio>Lưu</button> <button class="btn sm ghost" type="button" data-xoa-gio title="Xoá số liệu giờ học của lớp ${l.ten} trong tuần này">Xoá</button></td></tr>
           <tr data-lech-lop="${l.id}" hidden><td colspan="10"><div class="note bad small" role="status" style="margin:0"></div></td></tr>`; }).join('')}</tbody></table></div>
@@ -483,7 +483,7 @@ export async function render(root) {
       const lechCua = (tr) => lechGio(Object.fromEntries(['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].map((k) => [k, tr.querySelector(`[name=${k}]`).value])));
       const baoLech = (tr) => {
         const l = lechCua(tr); const d = tr.nextElementSibling; d.hidden = !l;
-        d.querySelector('.note').textContent = !l ? '' : `⚠ Lớp ${tr.dataset.lop} chưa khớp: ${l.tong === null ? 'đã nhập giờ xếp loại nhưng chưa nhập Tổng giờ.' : l.chu}`;
+        d.querySelector('.note').textContent = !l ? '' : `⚠ Lớp ${tr.dataset.lop}${l.le ? '' : ' chưa khớp'}: ${l.tong === null ? 'đã nhập giờ xếp loại nhưng chưa nhập Tổng giờ.' : l.chu}`;
       };
       const dongBo = (tr) => { const mau = tr.querySelector('[name=tre]').checked || tr.querySelector('[name=sai]').checked; tr.style.background = mau ? '#fdecea' : ''; };
       card.querySelectorAll('tbody tr[data-lop]').forEach((tr) => {
@@ -511,7 +511,7 @@ export async function render(root) {
           tr.querySelector('.pill')?.remove(); if (!c) tr.cells[0].insertAdjacentHTML('beforeend', ' <span class="pill warn">chưa nhập</span>');
           dongBo(tr); baoLech(tr);
         };
-        const c = m.get(id);
+        const c = m.get(id); // số đã lưu
         if (!c) { const coGo = O.some((k) => tr.querySelector(`[name=${k}]`).value !== ''); dien(null); toast(coGo ? `Đã xoá các ô đang gõ của lớp ${id} (chưa lưu)` : `Lớp ${id} chưa có số liệu để xoá`, coGo ? 'ok' : 'warn'); return; }
         if (!(await xacNhan(`Xoá giờ học tuần ${tuan().so_tuan} của lớp ${id}? Đã lưu: tổng ${c.tong_gio} giờ (Tốt ${c.gio_tot}, Khá ${c.gio_kha}, Đạt ${c.gio_tb}, Chưa đạt ${c.gio_yeu}). Xoá xong lớp trở về "chưa nhập", điểm học tập tính lại ngay. Các lỗi và điểm tốt đã ghi không bị xoá.`, 'Xoá'))) return;
         const r = await lam(b, () => del(`/hoc-tap-tuan?tuan_id=${st.tuan}&lop_id=${encodeURIComponent(id)}`));

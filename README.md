@@ -549,6 +549,10 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.99.0 (22/12/2026)
+- **Giờ học là số nguyên**: Tổng giờ, Tốt, Khá, Đạt, Chưa đạt. Áp dụng như nhau cho cán sự, trang duyệt, sửa sau duyệt và bảng BCH ghi trực tiếp: gõ lẻ thì hiện dòng đỏ, không cho lưu; máy chủ cũng chặn. Số liệu đã có không có số lẻ nên không đổi.
+- Bảng «Giờ học & Sổ tự quản»: thu gọn cột để nút **Xoá** hiện đủ trên màn hình máy tính.
+
 ## 1.98.0 (22/12/2026)
 - **Nút Xoá ở bảng «Giờ học & Sổ tự quản»** (BCH ghi trực tiếp): gỡ giờ học nhập thử, nhập nhầm của một lớp. Hỏi lại trước khi xoá, lớp trở về "chưa nhập"; số cũ lưu trong nhật ký. Lỗi, điểm tốt đã ghi giữ nguyên.
 - Lớp có báo cáo đã duyệt: Xoá chỉ bỏ phần sửa tay, trả về giờ trong báo cáo. Số đang đúng theo báo cáo thì không xoá ở đây (sửa hoặc huỷ duyệt ở trang duyệt).
