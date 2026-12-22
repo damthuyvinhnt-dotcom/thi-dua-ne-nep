@@ -158,4 +158,5 @@ details.dd summary{padding:8px 11px}
 .mc-nut.trong{opacity:.45;border-style:dashed}.mc-nut:hover,.mc-nut:focus-visible{opacity:1;border-color:var(--pri)}
 .mc-ds{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.mc-ds figure{margin:0;width:calc(50% - 6px);max-width:150px}.mc-ds figure img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:8px}.mc-ds img[data-xem]{cursor:zoom-in}
 .mc-ds figcaption{font-size:.85rem;overflow-wrap:anywhere}.mc-them{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.mc-ly{margin-top:8px;min-width:130px;font-size:.78rem;line-height:1.35;color:var(--muted);white-space:normal}.mc-ct{margin:0 0 8px;padding-left:20px}
 @media print{.mc-nut{display:none!important}}

@@ -5,12 +5,18 @@ import { thuNhoAnh } from './_anh.js';
 import { esc, lam, toast, hopThoai, xemAnhTo } from '../ui.js';
 
 const GOC = { rieng: '/api/danh-hieu/minh-chung/', so: '/api/bao-cao-lop/anh/', ky_thi: '/api/vi-pham-thi/anh/' };
-const url = (a) => GOC[a.nguon] + a.id;
-const nhan = (a) => (a.nguon === 'so' ? `Ảnh sổ của lớp · tuần ${a.so_tuan}` : a.nguon === 'ky_thi' ? `Biên bản ${a.ky_thi}` : a.ghi_chu || 'Ảnh minh chứng');
-const phu = (a) => (a.nguon === 'so' ? a.loi.join('; ') : a.nguon === 'ky_thi' ? 'Ảnh chung của kỳ thi, có thể gồm nhiều lớp' : `${a.nguoi_tai ? a.nguoi_tai + ' · ' : ''}${String(a.luc || '').slice(0, 10).split('-').reverse().join('/')}`);
+const url = (a) => (a.nguon === 'ne_nep' ? `/api/nen-nep/anh/${a.id}/tep` : GOC[a.nguon] + a.id);
+const nhan = (a) => (a.nguon === 'ne_nep' ? `Bảng tổng hợp nề nếp · tuần ${a.so_tuan}` : a.nguon === 'so' ? `Ảnh sổ của lớp · tuần ${a.so_tuan}` : a.nguon === 'ky_thi' ? `Biên bản ${a.ky_thi}` : a.ghi_chu || 'Ảnh minh chứng');
+const phu = (a) => (a.nguon === 'ne_nep' ? 'Ảnh chung của khối, gồm nhiều lớp' : a.nguon === 'so' ? a.loi.join('; ') : a.nguon === 'ky_thi' ? 'Ảnh chung của kỳ thi, có thể gồm nhiều lớp' : `${a.nguoi_tai ? a.nguoi_tai + ' · ' : ''}${String(a.luc || '').slice(0, 10).split('-').reverse().join('/')}`);
 
 /** Danh sách ảnh của học kỳ; lỗi thì trả null (bảng vẫn hiện như thường, chỉ không có ảnh). */
 export const taiMinhChung = (hk) => get(`/danh-hieu/minh-chung?hoc_ky=${hk}`).catch(() => null);
+
+/** Lý do ngắn dưới dấu ✘ (VD «Điện thoại: tuần 7, tuần 15»); không có tên học sinh. */
+export function lyDoNgan(mc, lopId) {
+  const m = new Map(); for (const x of mc?.ly_do?.[lopId] || []) { const c = m.get(x.ngan) || new Map(); const k = c.get(x.khi) || { so: 0, dv: x.dv }; k.so += x.so; c.set(x.khi, k); m.set(x.ngan, c); }
+  return m.size ? `<div class="mc-ly">${[...m].map(([t, c]) => `<div><b>${esc(t)}:</b> ${[...c].map(([k, v]) => `${esc(k)}${v.so > 1 ? ` (${v.so} ${v.dv})` : ''}`).join(', ')}</div>`).join('')}</div>` : '';
+}
 
 /** Phần HTML đặt cạnh dấu ✔/✘ của cột 2. */
 export function nutMinhChung(mc, lopId, ten) {
@@ -27,6 +33,7 @@ export function moMinhChung({ mc, hk, lop, tieuChuan, onDoi }) {
     const ds = mc.lop[lop.lop_id] || []; const con = mc.toi_da - ds.filter((a) => a.nguon === 'rieng').length;
     return `<h3 style="margin-top:0">Minh chứng tiêu chuẩn 2 · lớp ${esc(lop.ten)} · học kỳ ${hk}</h3>
       <p class="small">${tieuChuan.dat ? '<span class="pos">✔ Đạt</span>' : '<span class="neg">✘ Chưa đạt</span>'} — ${esc(tieuChuan.chi_tiet)}</p>
+      ${(mc.ly_do?.[lop.lop_id] || []).length ? `<ul class="small mc-ct">${mc.ly_do[lop.lop_id].map((x) => `<li><b>${esc(x.loi)}</b> — ${esc(x.khi)}${x.ngay ? `, ngày ${x.ngay.split('-').reverse().join('/')}` : ''} · ${x.so} ${x.dv} · nguồn: ${esc(x.nguon)}</li>`).join('')}</ul>` : ''}
       <div class="mc-ds">${ds.map((a, i) => `<figure><img src="${url(a)}" data-xem="${i}" alt="${esc(nhan(a))}" title="Bấm để xem to" tabindex="0" role="button" loading="lazy"><figcaption><b>${esc(nhan(a))}</b><div class="small muted">${esc(phu(a))}</div>${mc.them_duoc && a.nguon === 'rieng' ? `<button type="button" class="btn sm ghost" data-xoa="${a.id}">Xoá ảnh</button>` : ''}</figcaption></figure>`).join('') || '<span class="muted small">Chưa có ảnh minh chứng.</span>'}</div>
       ${mc.them_duoc ? `<div class="mc-them"><b>Thêm ảnh</b> <span class="small muted">${con > 0 ? `(còn thêm được ${con} ảnh)` : `(đã đủ ${mc.toi_da} ảnh, xoá bớt để thêm)`}</span>
         ${con > 0 ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><label class="btn sm sec">🖼️ Chọn ảnh<input type="file" accept="image/*" multiple hidden data-tep></label><label class="btn sm sec">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden data-tep></label></div>

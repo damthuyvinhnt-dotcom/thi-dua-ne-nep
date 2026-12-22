@@ -1,7 +1,7 @@
 // LỚP TIÊN TIẾN: xét đủ 6 tiêu chuẩn theo học kỳ; HK II đồng thời là danh hiệu cả năm; xuất sắc khi cả hai học kỳ đều tiên tiến.
 import { get, put } from '../api.js';
 import { S } from '../app.js';
-import { taiMinhChung, nutMinhChung, moMinhChung } from './_minhchung.js';
+import { taiMinhChung, nutMinhChung, lyDoNgan, moMinhChung } from './_minhchung.js';
 import { esc, so, lam, hopThoai, tabs, hangHtml, pill, bang, giaTri } from '../ui.js';
 
 export async function render(root) {
@@ -28,10 +28,10 @@ export async function render(root) {
     let mc = await taiMinhChung(st.tab); // ảnh minh chứng cột 2 (1.93.0); không tải được thì bảng vẫn như cũ
     const sua = ['admin', 'bgh', 'bch'].includes(vt);
     nd.innerHTML = `<div class="note small">6 tiêu chuẩn: (1) điểm thi đua xếp hạng 1–${S.cfg.top_tien_tien} trong khối · (2) không HS kỷ luật từ cảnh cáo (tính cả sổ Vi phạm quy chế thi), dùng điện thoại, vi phạm giao thông/pháp luật · (3) công tác Đoàn loại A · (4) HK Tốt ≥ ${S.cfg.hk_tot_min}% và không có Chưa đạt · (5) HL Giỏi+Khá ≥ ${S.cfg.hl_a_min}% (nhóm A) / ${S.cfg.hl_b_min}% (nhóm B) · (6) chất lượng thi giữ hoặc tăng bậc.
-      Mục (2) tự lấy từ lỗi đã ghi trong học kỳ; ảnh nhỏ cạnh dấu ✔/✘ là ảnh minh chứng, bấm để xem.${sua ? ' Nút 📷: thêm ảnh.' : ''} Mục (3), (4), (5) nhập ở nút <b>Nhập</b>. Mục (6) lấy từ module Chất lượng thi.</div>` +
+      Mục (2) tự lấy từ lỗi đã ghi trong học kỳ; lớp chưa đạt có lý do và ảnh minh chứng cạnh dấu ✘, bấm ảnh để xem chi tiết.${sua ? ' Nút 📷: thêm ảnh.' : ''} Mục (3), (4), (5) nhập ở nút <b>Nhập</b>. Mục (6) lấy từ module Chất lượng thi.</div>` +
       [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${bang([
         { t: 'Hạng', k: (x) => hangHtml(x.hang), num: true }, { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b> <span class="pill gray">${x.nhom ? 'nhóm ' + x.nhom : 'chưa rõ nhóm'}</span>` },
-        ...[1, 2, 3, 4, 5, 6].map((i) => ({ t: String(i), k: (x) => `<span title="${esc(x.tieu_chuan[i - 1].chi_tiet)}">${o(x.tieu_chuan[i - 1].dat)}</span>${i === 2 ? `<span data-o2="${x.lop_id}">${nutMinhChung(mc, x.lop_id, x.ten)}</span>` : ''}`, num: true })),
+        ...[1, 2, 3, 4, 5, 6].map((i) => ({ t: String(i), k: (x) => `<span title="${esc(x.tieu_chuan[i - 1].chi_tiet)}">${o(x.tieu_chuan[i - 1].dat)}</span>${i === 2 && !x.tieu_chuan[1].dat ? `<span data-o2="${x.lop_id}">${nutMinhChung(mc, x.lop_id, x.ten)}</span>${lyDoNgan(mc, x.lop_id)}` : ''}`, num: true })),
         { t: 'Kết luận', k: (x) => (x.dat ? pill('Tiên tiến', 'ok') : x.thieu_so_lieu ? pill('Thiếu số liệu', 'warn') : pill('Chưa đạt', 'gray')) },
         { t: '', k: (x) => `<button class="btn sm ghost" data-ct="${x.lop_id}">Chi tiết</button>${sua ? ` <button class="btn sm sec" data-nhap="${x.lop_id}">Nhập</button>` : ''}` },
       ], d.ds.filter((x) => x.khoi === k).sort((a, b) => (a.hang ?? 99) - (b.hang ?? 99)))}`).join('');

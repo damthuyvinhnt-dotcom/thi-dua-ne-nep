@@ -549,6 +549,10 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.93.1 (22/12/2026)
+- **Ảnh minh chứng cột 2 chỉ dành cho lớp chưa đạt tiêu chuẩn 2** (nhà trường chốt 22/12/2026). Lớp ✔ giữ nguyên như trước 1.93.0, không có ảnh hay nút. Máy chủ chỉ trả danh sách ảnh của lớp ✘ và từ chối thêm ảnh cho lớp đang đạt; lớp chuyển sang đạt thì ảnh đã lưu vẫn giữ, chỉ không hiện. Cách xét, điểm, hạng không đổi.
+- **Lý do chưa đạt** hiện dưới dấu ✘ (VD «Điện thoại: tuần 7, tuần 15»); trong hộp ảnh có thêm ngày, số lượt, nguồn ghi. API trả `ly_do`, cùng điều kiện đếm với `engine.tinhDanhHieu`, không trả tên hay mã học sinh; GVCN chỉ nhận lý do của lớp mình. Lỗi không đi từ báo cáo lớp thì kèm ảnh bảng tổng hợp nề nếp của tuần (GVCN không xem).
+
 ## 1.93.0 (22/12/2026)
 - **Ảnh minh chứng cạnh cột 2 trang Lớp tiên tiến** (nhà trường yêu cầu 22/12/2026). Cạnh dấu ✔/✘ có ảnh nhỏ + số ảnh; bấm mở hộp xem, phóng to, xoay.
   - Ba nguồn ảnh: tải thẳng tại trang (bảng mới `anh_minh_chung_dh`: hoc_ky, lop_id, ảnh, ghi_chu, người tải, da_xoa); ảnh sổ của lớp (`anh_bao_cao`) ở tuần có lỗi kỷ luật / điện thoại / pháp luật; ảnh biên bản kỳ thi (`anh_vi_pham_thi`) của lớp có học sinh ở sổ Vi phạm quy chế thi. Hai nguồn sau chỉ dẫn tới ảnh đã có, không chép thêm.
