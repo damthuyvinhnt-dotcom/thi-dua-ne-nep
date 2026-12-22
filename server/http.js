@@ -113,7 +113,7 @@ function taoMayChu({ router, publicDir, xacThuc, tls }) {
       const status = e.status || 500;
       if (status === 500) console.error(e);
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ loi: status === 500 ? 'Lỗi hệ thống, vui lòng thử lại hoặc báo quản trị viên' : e.message }));
+      res.end(JSON.stringify({ loi: status === 500 ? 'Lỗi hệ thống, vui lòng thử lại hoặc báo quản trị viên' : e.message, ...(e.hoi ? { hoi: e.hoi, ds: e.ds } : {}) })); // hoi: máy chủ cần người nhập xác nhận (1.97.0)
     }
   };
   return tls ? https.createServer(tls, xuLy) : http.createServer(xuLy);

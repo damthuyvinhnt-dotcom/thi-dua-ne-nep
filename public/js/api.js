@@ -13,7 +13,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   const ct = res.headers.get('content-type') || '';
   const data = ct.includes('json') ? await res.json().catch(() => ({})) : await res.blob();
   if (res.status === 401 && path !== '/dang-nhap' && !path.startsWith('/cong-khai/') && !path.startsWith('/can-su/dang-nhap')) window.dispatchEvent(new CustomEvent('phien-het-han')); // hết phiên đăng nhập: app tự đưa về màn hình đăng nhập
-  if (!res.ok) { const e = new Error(data.loi || 'Có lỗi xảy ra, vui lòng thử lại'); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(data.loi || 'Có lỗi xảy ra, vui lòng thử lại'); e.status = res.status; e.hoi = data.hoi; e.ds = data.ds; throw e; }
   return data;
 }
 export const get = (p) => api(p);

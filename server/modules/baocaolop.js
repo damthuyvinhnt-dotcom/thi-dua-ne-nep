@@ -275,7 +275,7 @@ function tuCanSuTruc(req) {
 }
 A.xacThuc.tuCanSuTruc = tuCanSuTruc;
 
-const { CAP, xetTrungDienThoai, nhacDienThoaiLop } = require('../trungdienthoai');
+const { CAP, xetTrungDienThoai, hoiDienThoai, nhacDienThoaiLop } = require('../trungdienthoai');
 
 /** 1.96.0: tổng giờ phải bằng Tốt + Khá + Đạt + Chưa đạt (cùng quy tắc với trang nhập). */
 const gioLech = (g) => !!g && Math.abs(g.gio_tot + g.gio_kha + g.gio_tb + g.gio_yeu - g.tong_gio) > 0.001;
@@ -288,10 +288,10 @@ function nhacTrungKhongRo(tuan, lop, dong, bc) {
 }
 
 /** Ghi các dòng báo cáo vào số liệu chính thức (dùng khi duyệt và khi BCH/admin sửa sau duyệt). Gọi trong db.tx. Trả danh sách mã HS mới tạo. */
-function ghiDongBaoCao(tuan, lop, dong, user, bc, nhac = []) {
+function ghiDongBaoCao(tuan, lop, dong, user, bc, nhac = [], lanKhac = false) {
   const nhan = `Lớp tự báo cáo tuần ${tuan.so_tuan}`;
   const sql = 'INSERT INTO ghi_nhan (tuan_id,lop_id,ma_loi,so_luong,hs_ma,ngay,ghi_chu,nguoi_ghi,bao_cao_id) VALUES (?,?,?,?,?,?,?,?,?)';
-  const moi = [];
+  const moi = []; const hoiDt = [];
   nhac.push(...nhacTrungKhongRo(tuan, lop, dong, bc));
   for (const ma of new Set(dong.map((d) => d.ma_loi))) { const nl = nhacDienThoaiLop(tuan.id, lop.id, dong.some((d) => d.ma_loi === ma && !d.stt.length) ? null : 'co', ma); if (nl) nhac.push(nl); }
   for (const d of dong) {
@@ -301,12 +301,14 @@ function ghiDongBaoCao(tuan, lop, dong, user, bc, nhac = []) {
       const m = `${lop.id}-${String(n).padStart(2, '0')}`;
       if (!db.get('SELECT 1 FROM hs WHERE ma = ?', m)) { db.run("INSERT INTO hs (ma, lop_id, ho_ten, pin) VALUES (?,?,'',NULL)", m, lop.id); moi.push(m); }
       const dt = xetTrungDienThoai(tuan.id, m, d.ma_loi, d.ngay, 0);
-      if (dt.chan) throw new HttpError(409, `${dt.chan} Hãy bỏ dòng đó rồi duyệt lại.`);
+      if (dt.hoi) hoiDt.push(dt.hoi);
       if (dt.nhac) nhac.push(dt.nhac);
       // mỗi lượt một bản ghi (so_luong 1) để lịch sử vi phạm, cảnh báo xử lý… đếm đúng số lần
       for (let l = 0; l < (d.so_lan || 1); l++) db.run(sql, tuan.id, lop.id, d.ma_loi, 1, m, d.ngay, gc, user.id, bc.id);
     }
   }
+  if (!lanKhac) hoiDienThoai(hoiDt); // 1.97.0: ném lỗi trong db.tx → chưa ghi gì, chờ người duyệt xác nhận
+  else if (hoiDt.length) ghiNhatKy(user, 'Điện thoại: xác nhận lần khác', `Tuần ${tuan.so_tuan} · ${lop.id}`, hoiDt.join('; '));
   if (moi.length) db.run('UPDATE lop SET si_so = (SELECT COUNT(*) FROM hs WHERE lop_id = ? AND hoat_dong = 1) WHERE id = ?', lop.id, lop.id);
   return moi;
 }
@@ -666,7 +668,7 @@ function register(r) {
     const gio = body.ghi_gio ? chuanGio(body.gio ?? (bc.gio && JSON.parse(bc.gio))) : null;
     const moi = []; const nhac = [];
     db.tx(() => {
-      moi.push(...ghiDongBaoCao(tuan, lop, dong, user, bc, nhac));
+      moi.push(...ghiDongBaoCao(tuan, lop, dong, user, bc, nhac, !!body.dien_thoai_lan_khac));
       let gioCu = null;
       if (gio) {
         gioCu = db.get('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id) || { khong_co: true };
@@ -704,20 +706,21 @@ function register(r) {
         for (const g of db.all('SELECT ngay, ma_loi, hs_ma FROM ghi_nhan WHERE tuan_id = ? AND lop_id = ? AND da_xoa = 0 AND hs_ma IS NOT NULL AND (bao_cao_id IS NULL OR bao_cao_id <> ?)', tuan.id, lop.id, bc.id)) {
           const stt = Number(String(g.hs_ma).split('-').pop()); const k = `${g.ngay}|${g.ma_loi}|${stt}`; co.set(k, (co.get(k) || 0) + 1);
         }
-        const tho = chuanDong(tuan, lop, JSON.parse(bc.dong), true); const dong = []; const nhacLop = [];
+        const tho = chuanDong(tuan, lop, JSON.parse(bc.dong), true); const dong = []; const nhacLop = []; const hoiDt = [];
         const gop = new Map(); // `${ngay}|${ma_loi}|${so_lan}` → dòng gộp các học sinh còn lại
         for (const d of tho) {
           if (!d.stt.length) { dong.push(d); continue; }
           for (const n of d.stt) {
             const dt = CAP[d.ma_loi] ? xetTrungDienThoai(tuan.id, `${lop.id}-${String(n).padStart(2, '0')}`, d.ma_loi, d.ngay, 0) : {};
-            if (dt.chan) { nhacLop.push(dt.chan); continue; }
             const v = Math.max(0, (d.so_lan || 1) - (co.get(`${d.ngay}|${d.ma_loi}|${n}`) || 0));
             if (!v) continue;
+            if (dt.hoi) hoiDt.push(dt.hoi);
             const k = `${d.ngay}|${d.ma_loi}|${v}`; const g = gop.get(k) || gop.set(k, { ma_loi: d.ma_loi, ngay: d.ngay, stt: [], so_lan: v, so_luong: 0, ghi_chu: d.ghi_chu }).get(k);
             g.stt.push(n); g.so_luong = g.stt.length * v;
           }
         }
         dong.push(...gop.values());
+        if (hoiDt.length) { boQua.push({ lop_id: bc.lop_id, ly_do: `lỗi điện thoại đã ghi ở mục khác: ${hoiDt.join('; ')} — mở lớp, xem có phải lần khác không rồi duyệt riêng` }); continue; } // 1.97.0
         const gio = bc.gio ? chuanGio(JSON.parse(bc.gio)) : null;
         const moi = [];
         db.tx(() => {
@@ -765,7 +768,7 @@ function register(r) {
     let moi = []; const nhac = [];
     db.tx(() => {
       db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE bao_cao_id = ?', bc.id);
-      moi = ghiDongBaoCao(tuan, lop, dong, user, bc, nhac);
+      moi = ghiDongBaoCao(tuan, lop, dong, user, bc, nhac, !!body.dien_thoai_lan_khac);
       let gioCu = bc.gio_cu;
       if (gio) {
         if (!gioCu) gioCu = JSON.stringify(db.get('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id) || { khong_co: true });

@@ -213,14 +213,18 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       if (await xacNhan(`Lớp ${lop} đã có ${tong} lượt nhập THEO SỐ LƯỢNG (không có tên) ở lỗi: ${ten.join('; ')}. Nếu danh sách tên này là cùng các lượt đó thì THAY dòng số lượng bằng danh sách tên (không cộng hai lần). Bấm "Thay" để thay; bấm Huỷ để giữ cả hai (cộng thêm).`, 'Thay')) boSl = thaySl;
     }
     if (!bo.length && !them.length && !boSl.length) { toast('Không có thay đổi nào để lưu', 'warn'); return; }
-    const baoLai = new Set(); let biChan = 0;
+    const baoLai = new Set(); let biChan = 0; const hoiDt = []; const cauDt = new Set(); // 1.97.0: điện thoại đã ghi ở mục Học tập → gom lại, hỏi một lần
+    const guiMot = async (k, them = {}) => { const [hs, ma] = k.split('|'); const r = await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, hs_ma: hs, so_luong: 1, ngay, ghi_chu: GHI_CHU, cho_phep_trung: true, ...nb(), ...them }); if (r.nhac) baoLai.add(r.nhac); };
     const ok = await lam(btn, async () => {
       for (const g of boSl) await del(`/ghi-nhan/${g.id}${qb()}`);
       for (const g of bo) await del(`/ghi-nhan/${g.id}${qb()}`);
       for (const k of them) {
-        const [hs, ma] = k.split('|');
-        try { const r = await post('/ghi-nhan', { tuan_id: t.id, lop_id: lop, ma_loi: ma, hs_ma: hs, so_luong: 1, ngay, ghi_chu: GHI_CHU, cho_phep_trung: true, ...nb() }); if (r.nhac) baoLai.add(r.nhac); }
-        catch (e) { if (e.status !== 409) throw e; biChan++; baoLai.add(e.message); } // trùng điện thoại: bỏ dòng này, lưu tiếp các dòng khác
+        try { await guiMot(k); }
+        catch (e) { if (e.status !== 409) throw e; if (e.hoi === 'dien_thoai') { hoiDt.push(k); for (const x of e.ds || []) cauDt.add(x); } else { biChan++; baoLai.add(e.message); } }
+      }
+      if (hoiDt.length) {
+        if (await xacNhan(`Lỗi điện thoại đã được ghi ở mục Học tập: ${[...cauDt].join('; ')}. ${hoiDt.length} lượt đang nhập ở Nề nếp có phải LẦN KHÁC không? Nếu là cùng một lần thì bấm Huỷ để lớp khỏi bị trừ hai lần (các lỗi khác đã được lưu).`, 'Lần khác, vẫn ghi')) for (const k of hoiDt) await guiMot(k, { dien_thoai_lan_khac: true });
+        else biChan += hoiDt.length;
       }
       return true;
     });

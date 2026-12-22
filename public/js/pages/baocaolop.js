@@ -3,7 +3,7 @@
 import { get, post, put, del, luuChuoi, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie)
 import { S, lamMoiTuan } from '../app.js';
-import { esc, lam, toast, xacNhan, hopThoai, hienKetQuaBiMat, ngayVN, homNay, optionsLop, optionsTuan, pill, bang, hanNhapCfg, hanDuyetCfg } from '../ui.js';
+import { esc, lam, toast, xacNhan, guiHoiDienThoai, hopThoai, hienKetQuaBiMat, ngayVN, homNay, optionsLop, optionsTuan, pill, bang, hanNhapCfg, hanDuyetCfg } from '../ui.js';
 import { bangDong, oGio, moTaDong, hoiLechGio } from '../bao-cao-dong.js';
 import { vePhieu, inPhieu } from '../phieu-hoc-tap.js';
 import { bangTich, chiaDong, COT_TICH, cotNeNepTru, cotViecTot } from '../bang-tich.js';
@@ -243,22 +243,24 @@ export async function render(root) {
         const nhacKt = !bc.kt_ket_qua ? ' Lưu ý: chưa ghi kết quả kiểm tra (khớp / sai sót) cho báo cáo này.' : bc.kt_ket_qua === 'sai' ? ` Lưu ý: lớp trực tuần báo SAI SÓT: "${bc.kt_ghi_chu}".` : '';
         if (!(await xacNhan(`Duyệt và ghi ${dong.length} dòng${ghiGio ? ' + bảng giờ học' : ''} vào điểm thi đua của lớp ${bc.lop_id}?${nhacKt}`, 'Duyệt'))) return;
       }
-      const r = await lam(e.target, () => post(`/bao-cao-lop/${bc.id}/duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc(), khong_cho_ly_do: khongCho }), 'Đã duyệt và ghi điểm');
+      const r = await lam(e.target, () => guiHoiDienThoai((x) => post(`/bao-cao-lop/${bc.id}/duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc(), khong_cho_ly_do: khongCho, ...x })), 'Đã duyệt và ghi điểm');
       for (const n of r?.nhac || []) toast(n, 'bad');
       if (r) { if (r.hs_moi.length) toast(`Đã thêm mã học sinh mới: ${r.hs_moi.join(', ')}`, 'ok'); moChiTiet(bc.id); taiDs(); }
     });
     ct.querySelector('#suaSD')?.addEventListener('click', () => moChiTiet(bc.id, true));
     ct.querySelector('#huySD')?.addEventListener('click', () => moChiTiet(bc.id));
+    let lyCu = ''; // giữ lý do đã gõ khi quay lại sửa (câu hỏi điện thoại thay hộp lý do)
     ct.querySelector('#luuSD')?.addEventListener('click', async () => {
       const dong = docDong(); const ghiGio = ct.querySelector('#ghiGio').checked;
       if (ghiGio && !(await xetGio('Vẫn lưu'))) return;
       hopThoai(`<h3 style="margin-top:0">Lưu chỉnh sửa báo cáo đã duyệt · lớp ${esc(bc.lop_id)}</h3><p class="small">Thay các dòng đã ghi bằng <b>${dong.length} dòng</b> đang xem${ghiGio ? ' và cập nhật bảng giờ học' : ''}. Điểm thi đua của lớp đổi ngay.</p>
-        <label for="ldSD">Lý do sửa (bắt buộc, lưu vào nhật ký)</label><textarea id="ldSD" maxlength="300" placeholder="VD: Duyệt nhầm ngày 05/11, ảnh sổ ghi 2 bạn đi muộn chứ không phải 3."></textarea>
+        <label for="ldSD">Lý do sửa (bắt buộc, lưu vào nhật ký)</label><textarea id="ldSD" maxlength="300" placeholder="VD: Duyệt nhầm ngày 05/11, ảnh sổ ghi 2 bạn đi muộn chứ không phải 3.">${esc(lyCu)}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn ok" id="okSD">Lưu chỉnh sửa</button></div>`, {
         onMo: (m, dongHop) => m.querySelector('#okSD').addEventListener('click', async (ev) => {
           const ly = m.querySelector('#ldSD').value;
           if (!ly.trim()) { toast('Cần ghi lý do sửa', 'bad'); m.querySelector('#ldSD').focus(); return; }
-          const r = await lam(ev.target, () => post(`/bao-cao-lop/${bc.id}/sua-sau-duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc(), ly_do: ly }), 'Đã lưu chỉnh sửa và cập nhật điểm');
+          lyCu = ly;
+          const r = await lam(ev.target, () => guiHoiDienThoai((x) => post(`/bao-cao-lop/${bc.id}/sua-sau-duyet`, { dong, ghi_gio: ghiGio, gio: gio.doc(), ly_do: ly, ...x })), 'Đã lưu chỉnh sửa và cập nhật điểm');
           for (const n of r?.nhac || []) toast(n, 'bad');
           if (r) { dongHop(null); if (r.hs_moi.length) toast(`Đã thêm mã học sinh mới: ${r.hs_moi.join(', ')}`, 'ok'); moChiTiet(bc.id); taiDs(); }
         }),

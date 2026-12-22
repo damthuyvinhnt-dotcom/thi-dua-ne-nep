@@ -290,7 +290,7 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 - Trang công khai mới **Tiêu chí thi đua** (#/tieu-chi): học sinh, giáo viên xem cách tính điểm, mức điểm trừ/cộng, điểm hội thi, tiêu chuẩn lớp tiên tiến; chỉ xem, in được. Số điểm lấy trực tiếp từ Cấu hình & danh mục. API: GET /api/cong-khai/tieu-chi-lop.
 
 ## 1.73.0 (07/12/2026)
-- **Chặn ghi trùng điện thoại** giữa mục Học tập (DIEN_THOAI) và Nề nếp (DT_TRONG_GIO): cùng học sinh, cùng ngày chỉ ghi một mục (nhập từng dòng, theo lô, duyệt báo cáo lớp, sửa sau duyệt). Duyệt hàng loạt tự bỏ dòng trùng và báo lại. Một bên không rõ ngày: chỉ nhắc. Dòng không gắn mã học sinh không đối chiếu được. Không đổi số liệu đã ghi. Tệp: server/trungdienthoai.js.
+- **Chặn ghi trùng điện thoại** (từ 1.97.0 đổi thành hỏi lại) giữa mục Học tập (DIEN_THOAI) và Nề nếp (DT_TRONG_GIO): cùng học sinh, cùng ngày chỉ ghi một mục (nhập từng dòng, theo lô, duyệt báo cáo lớp, sửa sau duyệt). Duyệt hàng loạt tự bỏ dòng trùng và báo lại. Một bên không rõ ngày: chỉ nhắc. Dòng không gắn mã học sinh không đối chiếu được. Không đổi số liệu đã ghi. Tệp: server/trungdienthoai.js.
 
 ## 1.74.0 (07/12/2026)
 - **Năm học mới:** bấm đúp `tao-nam-hoc-moi.bat` (tools/tao-nam-hoc-moi.js) tạo thư mục `du-lieu-<năm>` trống và `chay-web-<năm>.bat`. Giữ cấu hình, điểm lỗi, tiêu chí GVCN, tên lớp, tài khoản quản trị, chứng chỉ HTTPS; không sửa dữ liệu năm cũ. Chuyển máy phải chép cả các thư mục `du-lieu-<năm>`.
@@ -461,6 +461,11 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Windows Task Scheduler: việc **ThiDua-DongBo** chạy `tu-dong-bo.bat --neu-can` lúc 22:00 hằng ngày; `--neu-can` chỉ đồng bộ khi hôm nay là Chủ nhật mà chưa chạy, hoặc đã quá 7 ngày (máy tắt tối Chủ nhật thì hôm sau làm bù). Bấm đúp **tu-dong-bo.bat** để đồng bộ ngay.
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
+
+## 1.97.0 (22/12/2026)
+- **Lỗi điện thoại: hỏi lại thay vì chặn hẳn.** Cùng học sinh, cùng ngày đã ghi ở mục Học tập mà ghi tiếp ở Nề nếp (hoặc ngược lại) thì trang hỏi có phải lần khác không. Bấm *Lần khác, vẫn ghi* thì ghi và trừ điểm riêng từng lần; bấm Huỷ thì không ghi. Áp dụng cho ghi riêng, theo tên, bảng học tập, duyệt và sửa sau duyệt. Xác nhận được ghi vào nhật ký.
+- *Duyệt cùng lúc*: lớp có trường hợp này được để lại, nêu lý do, để duyệt riêng (trước đây máy tự bỏ dòng đó).
+- API: lỗi 409 kèm `hoi: 'dien_thoai'`, gửi lại với `dien_thoai_lan_khac: true`. Công thức điểm và số liệu đã có không đổi.
 
 ## 1.96.0 (22/12/2026)
 - **Đồng nhất các lối nhập cùng một loại số liệu** (cán sự lớp, lớp trực tuần, BCH Đoàn). Công thức điểm vốn dùng chung một nơi (`server/scoring.js`), không đổi.

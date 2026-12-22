@@ -66,5 +66,21 @@ const cong = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.ge
   const vp = { ky_thi: 'hk1', lop_id: lop, hs_ma: `${lop}-02`, ho_ten: 'Thử', loai: 'quy_che' };
   const v1 = await g('POST', '/vi-pham-thi', vp, ad); const v2 = await g('POST', '/vi-pham-thi', vp, ad); chk('vi phạm thi: lần đầu không nhắc, lần hai nhắc', v1.d.nhac?.length === 0 && v2.d.nhac?.length === 1, [v1.d, v2.d]);
   const ld = { ngay: N, hoc_ky: 1, lop_id: lop, noi_dung: 'Quét sân' }; const l1 = await g('POST', '/lao-dong', ld, ad); const l2 = await g('POST', '/lao-dong', ld, ad); chk('lao động giống hệt bị chặn', l1.s === 200 && l2.s === 409, [l1.d, l2.d]);
+  // 1.97.0 điện thoại: cùng em, cùng ngày ở mục kia → hỏi; xác nhận lần khác → ghi
+  const L5 = '10A2'; const k1 = { dien_thoai_lan_khac: true }; const hoi = (x) => x.s === 409 && x.d.hoi === 'dien_thoai' && x.d.ds?.length === 1;
+  const diemL = async () => { const x = (await g('GET', `/tong-hop/tuan/${t.id}`, null, ad)).d.ds.find((y) => y.lop_id === L5); return [x.nenep, x.hoctap_ct.tru]; };
+  const nn1 = { tuan_id: t.id, lop_id: L5, ma_loi: 'DT_TRONG_GIO', hs_ma: `${L5}-01`, ngay: N };
+  const dtB = await luu(L5, { dong: [{ ma_loi: 'DIEN_THOAI', ngay: N, stt: [1], so_lan: 2 }], gio: GIO, gui: true });
+  await g('POST', '/ghi-nhan', { ...nn1, so_luong: 2 }, ad);
+  const hl = await g('POST', '/bao-cao-lop/duyet-hang-loat', { tuan_id: t.id }, ad); chk('điện thoại: duyệt cùng lúc để lại lớp', hl.d.bo_qua?.some((x) => x.lop_id === L5 && /điện thoại/.test(x.ly_do)), hl.d);
+  const dA = await g('POST', `/bao-cao-lop/${dtB.d.id}/duyet`, { ghi_gio: true }, ad); chk('điện thoại: duyệt → hỏi, chưa ghi', hoi(dA) && (await diemL())[1] < 20, dA.d);
+  const dB = await g('POST', `/bao-cao-lop/${dtB.d.id}/duyet`, { ghi_gio: true, ...k1 }, ad); const d4 = await diemL(); chk('điện thoại: lần khác → 4 lượt trừ 40 điểm', dB.s === 200 && d4[0] === 80 && d4[1] >= 20 && d4[1] < 30, [dB.d, d4]);
+  const sA = await g('POST', `/bao-cao-lop/${dtB.d.id}/sua-sau-duyet`, { ly_do: 'thử' }, ad); chk('sửa sau duyệt → hỏi, số đã ghi giữ nguyên', hoi(sA) && (await diemL())[1] === d4[1], sA.d);
+  chk('sửa sau duyệt: xác nhận → ghi, không nhân đôi', (await g('POST', `/bao-cao-lop/${dtB.d.id}/sua-sau-duyet`, { ly_do: 'thử', ...k1 }, ad)).s === 200 && (await diemL())[1] === d4[1]);
+  chk('ghi riêng: "cho phép ghi trùng" vẫn hỏi', hoi(await g('POST', '/ghi-nhan', { ...nn1, cho_phep_trung: true }, ad)));
+  chk('ghi riêng: xác nhận → ghi', (await g('POST', '/ghi-nhan', { ...nn1, cho_phep_trung: true, ...k1 }, ad)).s === 200 && (await diemL())[0] === 70);
+  const loDt = { tuan_id: t.id, ngay: N, nhom: 'hoctap', cho_phep_trung: true, dong: [{ lop_id: L5, ma_loi: 'DIEN_THOAI', stt: [1] }] };
+  chk('bảng học tập: hỏi rồi ghi', hoi(await g('POST', '/ghi-nhan/lo', loDt, ad)) && (await g('POST', '/ghi-nhan/lo', { ...loDt, ...k1 }, ad)).s === 200);
+  chk('khác ngày / em khác: không hỏi', (await g('POST', '/ghi-nhan', { ...nn1, ngay: N2 }, ad)).s === 200 && (await g('POST', '/ghi-nhan', { ...nn1, hs_ma: `${L5}-02` }, ad)).s === 200);
   console.log(`\nĐồng nhất nhập: ${ok} đạt, ${loi} lỗi (tuần ${t.so_tuan})`); process.exit(loi ? 1 : 0);
 })();

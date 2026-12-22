@@ -2,7 +2,7 @@
 import { get, post, put, del, maCanSuTruc } from '../api.js';
 const qT = () => { const t = maCanSuTruc(); return t ? `?t=${t}` : ''; }; // ảnh cho cán sự lớp trực (không có cookie đăng nhập)
 import { S, lamMoiTuan } from '../app.js';
-import { esc, so, lam, toast, xacNhan, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
+import { esc, so, lam, toast, xacNhan, guiHoiDienThoai, ngayVN, homNay, optionsLop, optionsTuan, giaTri, tabs, pill, bang, dau } from '../ui.js';
 import { bangTuanHtml, ganChiTiet } from './_tonghopchung.js';
 import { thuNhoAnh } from './_anh.js';
 import { docBangNenNep, COT_NEN_NEP } from '../doc-nen-nep.js';
@@ -162,7 +162,7 @@ export async function render(root) {
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = giaTri(f);
-      const r = await lam(e.submitter, () => post('/ghi-nhan', { ...v, tuan_id: st.tuan, so_luong: Number(v.so_luong), nhap_bu: bu() }), (() => { const l = quy.find((x) => x.ma === v.ma_loi); return l && l.kieu !== 'bac' ? `Đã lưu: lớp ${v.lop_id} ${l.nhom.endsWith('_tru') ? 'bị trừ' : 'được cộng'} ${l.diem * Number(v.so_luong)} điểm` : 'Đã lưu'; })());
+      const r = await lam(e.submitter, () => guiHoiDienThoai((x) => post('/ghi-nhan', { ...v, tuan_id: st.tuan, so_luong: Number(v.so_luong), nhap_bu: bu(), ...x })), (() => { const l = quy.find((x) => x.ma === v.ma_loi); return l && l.kieu !== 'bac' ? `Đã lưu: lớp ${v.lop_id} ${l.nhom.endsWith('_tru') ? 'bị trừ' : 'được cộng'} ${l.diem * Number(v.so_luong)} điểm` : 'Đã lưu'; })());
       if (r?.nhac) toast(r.nhac, 'bad');
       if (r) { f.ma_loi.value = ''; f.hs_ma.value = ''; f.so_luong.value = 1; f.ghi_chu.value = ''; f.cho_phep_trung.checked = false; hint.textContent = ''; tai(); }
     });
@@ -453,7 +453,7 @@ export async function render(root) {
         try { await taiDaGhi(); } catch { /* dùng số đã tải lúc mở trang */ }
         const daCo = dong.filter((d) => daGhi.get(`${d.lop_id}|${d.ma_loi}`));
         if (daCo.length && !(await xacNhan(`${daCo.length} ô đã có số liệu trong tuần: ${daCo.slice(0, 6).map((d) => `${d.lop_id} ${NGAN[d.ma_loi] || d.ma_loi} (đã có ${daGhi.get(`${d.lop_id}|${d.ma_loi}`)}, thêm ${d.stt ? d.stt.length : d.so_luong})`).join('; ')}${daCo.length > 6 ? '…' : ''}. Lưu là CỘNG THÊM vào số đã có. Nếu cán sự đã nhập các lượt này thì đừng lưu nữa. Vẫn cộng thêm?`, 'Vẫn cộng thêm'))) return;
-        const r = await lam(e.target, () => post('/ghi-nhan/lo', { tuan_id: st.tuan, ngay: el.querySelector('#ngayHt').value, nhom: 'hoctap', cho_phep_trung: true, dong }), `Đã lưu ${dong.length} dòng học tập vào tuần ${t.so_tuan}`);
+        const r = await lam(e.target, () => guiHoiDienThoai((x) => post('/ghi-nhan/lo', { tuan_id: st.tuan, ngay: el.querySelector('#ngayHt').value, nhom: 'hoctap', cho_phep_trung: true, dong, ...x })), `Đã lưu ${dong.length} dòng học tập vào tuần ${t.so_tuan}`);
         for (const n of r?.nhac || []) toast(n, 'bad');
         if (r) veTab();
       });

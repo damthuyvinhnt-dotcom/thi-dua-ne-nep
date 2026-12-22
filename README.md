@@ -549,6 +549,11 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.97.0 (22/12/2026)
+- **Lỗi điện thoại: hỏi lại thay vì chặn hẳn.** Cùng học sinh, cùng ngày đã ghi ở mục Học tập mà ghi tiếp ở Nề nếp (hoặc ngược lại) thì trang hỏi có phải lần khác không. Bấm *Lần khác, vẫn ghi* thì ghi và trừ điểm riêng từng lần; bấm Huỷ thì không ghi. Áp dụng cho ghi riêng, theo tên, bảng học tập, duyệt và sửa sau duyệt. Xác nhận được ghi vào nhật ký.
+- *Duyệt cùng lúc*: lớp có trường hợp này được để lại, nêu lý do, để duyệt riêng (trước đây máy tự bỏ dòng đó).
+- API: lỗi 409 kèm `hoi: 'dien_thoai'`, gửi lại với `dien_thoai_lan_khac: true`. Công thức điểm và số liệu đã có không đổi.
+
 ## 1.96.0 (22/12/2026)
 - **Đồng nhất các lối nhập cùng một loại số liệu** (cán sự lớp, lớp trực tuần, BCH Đoàn). Công thức điểm vốn dùng chung một nơi (`server/scoring.js`), không đổi.
 - **Giờ học:** hộp báo lệch dùng chung (`hoiLechGio`) cho cán sự, bảng BCH ghi trực tiếp, và trang duyệt (Lưu mục 3, Duyệt, Sửa sau duyệt). *Duyệt cùng lúc* để lại lớp lệch giờ, nêu lý do. Tổng giờ ghi 0 cũng được báo. Sửa sau duyệt lấy giờ chính thức nếu BCH đã sửa ở bảng giờ học.

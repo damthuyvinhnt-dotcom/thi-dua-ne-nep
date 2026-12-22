@@ -52,6 +52,15 @@ export function xemAnhTo(url, tieuDe = 'Ảnh') {
 export const xacNhan = (cauHoi, nhanOk = 'Đồng ý') => hopThoai(
   `<h3 style="margin-top:0">${esc(cauHoi)}</h3><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" data-dong="no">Huỷ</button><button class="btn bad" data-dong="ok">${esc(nhanOk)}</button></div>`);
 
+/** 1.97.0: gửi số liệu; máy chủ hỏi lỗi điện thoại đã ghi ở mục kia → hỏi người nhập, xác nhận LẦN KHÁC thì gửi lại. goi(them) nhận phần thêm vào thân yêu cầu. */
+export async function guiHoiDienThoai(goi) {
+  try { return await goi({}); } catch (e) {
+    if (e.hoi !== 'dien_thoai') throw e;
+    if (await xacNhan(e.message, 'Lần khác, vẫn ghi')) return goi({ dien_thoai_lan_khac: true });
+    throw new Error('Chưa lưu. Nếu là cùng một lần thì bỏ lỗi điện thoại đó đi rồi lưu (hoặc duyệt) lại.');
+  }
+}
+
 export function hienKetQuaBiMat(tieuDe, noiDung, csvText, tenFile, luu) {
   return hopThoai(`<h3 style="margin-top:0">${esc(tieuDe)}</h3>${noiDung}
     <div class="note warn small">Thông tin này chỉ hiện <b>một lần</b>. Hãy tải về hoặc in ngay rồi phát cho đúng người.</div>
