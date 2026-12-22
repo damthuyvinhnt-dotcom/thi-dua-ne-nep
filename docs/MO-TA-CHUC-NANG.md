@@ -462,6 +462,14 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.93.0 (22/12/2026)
+- **Ảnh minh chứng cạnh cột 2 trang Lớp tiên tiến** (nhà trường yêu cầu 22/12/2026). Cạnh dấu ✔/✘ có ảnh nhỏ + số ảnh; bấm mở hộp xem, phóng to, xoay.
+  - Ba nguồn ảnh: tải thẳng tại trang (bảng mới `anh_minh_chung_dh`: hoc_ky, lop_id, ảnh, ghi_chu, người tải, da_xoa); ảnh sổ của lớp (`anh_bao_cao`) ở tuần có lỗi kỷ luật / điện thoại / pháp luật; ảnh biên bản kỳ thi (`anh_vi_pham_thi`) của lớp có học sinh ở sổ Vi phạm quy chế thi. Hai nguồn sau chỉ dẫn tới ảnh đã có, không chép thêm.
+  - Module `server/modules/minhchungdh.js`: `GET/POST /api/danh-hieu/minh-chung`, `GET/DELETE /api/danh-hieu/minh-chung/:id`; giao diện `public/js/pages/_minhchung.js`. Tối đa 6 ảnh mỗi lớp một học kỳ, thu nhỏ trên máy trước khi gửi; xoá là đánh dấu, ghi nhật ký.
+  - Quyền (kiểm ở máy chủ): quản trị, BGH, BCH Đoàn xem và thêm mọi lớp; GVCN chỉ xem lớp mình, không xem ảnh chung kỳ thi; chưa đăng nhập mở đường dẫn ảnh bị chặn (401).
+  - KHÔNG đổi `engine`, `scoring`, bảng cũ: kết quả tuần, học kỳ, năm, GVCN, 6 tiêu chuẩn, hạng của 33 lớp giống hệt từng byte trước và sau trên bản sao dữ liệu thật.
+  - Bảng ảnh mới có trong sao lưu đầy đủ, bản gọn để trống ảnh, nén ảnh, đồng bộ về máy trường, công cụ chuyển MySQL.
+
 ## 1.92.0 (22/12/2026)
 - **Tiến bộ ở bài thi giữa kỳ được cộng điểm GVCN (mục VI.1)** (chốt 22/12/2026). Tiêu chí ghi «Thi chất lượng chung/1 lần», nên mỗi lần thi so với mốc và cộng riêng +2 điểm/bậc: học kỳ I = GK I + HK I, học kỳ II = GK II + HK II. Giảm bậc không trừ.
   - `engine.tinhGvcn` ghi mỗi lần thi một khoản VI.1 riêng (VD «Giữa kỳ I: tiến bộ 2 bậc»). Điểm lớp và danh hiệu Lớp tiên tiến không đổi (vẫn dùng bậc HK I, HK II).
