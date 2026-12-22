@@ -64,7 +64,7 @@ hông thức nằm ở `server/scoring.js` (thuần, không đụng hSDL) và `s
 
 ### 4.4. Thi đua GVhN
 - 100 điểm gốc/học kỳ, 6 nhóm tiêu chí (hồ sơ, nề nếp–kiêm nhiệm, giáo dục nề nếp, ngoại khoá, kết quả chủ nhiệm, điểm cộng); mỗi tiêu chí ghi rõ **BGH / ãoàn trường / Ban Lã / hhuyên môn** theo dõi — ai theo dõi người đó mới được ghi.
-- **Tự động:** hội thi (giải, xung phong, không tham gia), lao động "không đạt" (−3), chất lượng thi tiến bộ (+2/bậc), thứ tự lớp trong khối (hạng 6 = 0; ±0,5/bậc).
+- **Tự động:** hội thi (giải, xung phong, không tham gia), lao động "không đạt" (−3), chất lượng thi tiến bộ (+2/bậc, cộng riêng giữa kỳ và học kỳ), thứ tự lớp trong khối (hạng 6 = 0; ±0,5/bậc).
 - Quy đổi theo thứ hạng toàn trường nếu ≥ 100 điểm và không vi phạm I.1, I.3, II.1: hạng 1–10 → 130; 11–20 → 125; 21–25 → 115; 26–30 → 110; 31–33 → 100.
 
 ### 4.5. Lớp tiên tiến
@@ -462,6 +462,12 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.92.0 (22/12/2026)
+- **Tiến bộ ở bài thi giữa kỳ được cộng điểm GVCN (mục VI.1)** (chốt 22/12/2026). Tiêu chí ghi «Thi chất lượng chung/1 lần», nên mỗi lần thi so với mốc và cộng riêng +2 điểm/bậc: học kỳ I = GK I + HK I, học kỳ II = GK II + HK II. Giảm bậc không trừ.
+  - `engine.tinhGvcn` ghi mỗi lần thi một khoản VI.1 riêng (VD «Giữa kỳ I: tiến bộ 2 bậc»). Điểm lớp và danh hiệu Lớp tiên tiến không đổi (vẫn dùng bậc HK I, HK II).
+  - Mục VI.1 trên web ghi rõ theo văn bản: «Thi chất lượng chung / 1 lần (tính theo điểm TB của tổng các môn cộng lại)».
+  - Bài thử mới `tests/gvcn-giua-ky.test.js`.
+
 ## 1.91.1 (22/12/2026)
 - **Tiêu chuẩn 2 Lớp tiên tiến tính cả sổ «Vi phạm quy chế thi».** `engine.tinhDanhHieu` cộng số học sinh khác nhau có loại `quy_che` ở `vi_pham_thi` (HK I: gk1, hk1; HK II: gk2, hk2); em đã ghi lỗi `QUY_CHE_THI` ở số liệu tuần cùng học kỳ không đếm lần hai. Loại «thái độ sai trong kỳ thi chung» không tự tính là bị kỷ luật cảnh cáo; nếu có thì nhập ở ô *HS kỷ luật thêm*.
 - **Sửa trùng nề nếp tuần 7** (`seed.sua1911Tuan7`, chạy một lần): 15 dòng nhập theo số lượng trùng đúng số lượt với nhập theo tên được xoá mềm, có nhật ký «Sửa trùng nề nếp tuần 7». 13 lớp được trả lại 2–12 điểm.
@@ -482,7 +488,7 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
 - **Chất lượng thi thêm Giữa kỳ I, Giữa kỳ II** (sếp yêu cầu 22/12/2026). Trang *Chất lượng thi các lớp* nay có tab **Nhập mốc · Nhập GK I · Nhập HK I · Nhập GK II · Nhập HK II · Kết quả so sánh**.
   - Tab GK I, GK II dùng y hệt tab học kỳ: bảng điểm TB môn của cả khối, đọc từ ảnh, dòng TB môn của trường, lưu ảnh bảng điểm đối chứng (mỗi đợt + khối một ảnh).
   - Tab *Kết quả so sánh*: thêm cột GK I, GK II (điểm TB lớp, hạng trong khối, bậc so mốc).
-  - **Bậc của giữa kỳ chỉ để theo dõi**, KHÔNG tính vào điểm GVCN (mục VI.1) hay danh hiệu: điểm GVCN vẫn lấy bậc HK I, HK II như cũ.
+  - **Bậc của giữa kỳ chỉ để theo dõi**, KHÔNG tính vào điểm GVCN (mục VI.1) hay danh hiệu: điểm GVCN vẫn lấy bậc HK I, HK II như cũ. *(Đã đổi từ 1.92.0: có cộng điểm GVCN.)*
   - Máy chủ: đợt (`loai`) nhận thêm `gk1`, `gk2` ở `PUT /api/diem-mon`, `/api/tb-mon-truong`, `/api/chat-luong`, `POST /api/chat-luong/anh`; `tinhChatLuong` trả thêm `gk1, hang_gk1, bac_gk1, gk2, hang_gk2, bac_gk2`. Không thêm bảng, không đổi dữ liệu cũ.
   - Thử trên bản sao dữ liệu thật: kết quả tinhKy, tinhGvcn, tinhDanhHieu (HK I, II) và mốc/HK I/HK II của chất lượng thi giống từng byte trước – sau, kể cả sau khi nhập điểm giữa kỳ cho 33 lớp và lưu qua giao diện.
 

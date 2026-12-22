@@ -181,7 +181,7 @@ function tinhLaoDongVeSinh(hocKy, ctx = {}) {
 }
 
 /** Các môn của bảng "Thống kê điểm trung bình môn" (mốc bàn giao, học kỳ). Khối 12 có Tin, CN thay cho GDCD ở mẫu của trường, nhưng cho nhập đủ cả. */
-/** Các đợt chất lượng thi: mốc, giữa kỳ I, học kỳ I, giữa kỳ II, học kỳ II. Điểm GVCN chỉ dùng bac_hk1 / bac_hk2. */
+/** Các đợt chất lượng thi: mốc, giữa kỳ I, học kỳ I, giữa kỳ II, học kỳ II. Điểm GVCN (VI.1) cộng riêng từng lần thi: giữa kỳ + học kỳ của học kỳ đó (1.92.0); danh hiệu Lớp tiên tiến chỉ dùng bac_hk1 / bac_hk2. */
 const DOT_CL = ['moc', 'gk1', 'hk1', 'gk2', 'hk2'];
 const MON = ['TOAN', 'VAN', 'ANH', 'LI', 'HOA', 'SINH', 'SU', 'DIA', 'GDCD', 'TIN', 'CN'];
 
@@ -206,7 +206,7 @@ function tinhChatLuong(ctx = {}) {
   const tbMon = (loai, lopId) => { const v = Object.values(dm[loai]?.[lopId] || {}); return v.length ? S.lamTron(v.reduce((a, b) => a + b, 0) / v.length, 3) : null; };
   const diemLop = (loai, lopId) => tbMon(loai, lopId) ?? dl[loai]?.[lopId] ?? null;
   const hangLoai = {}; const hangMon = {}; // hangMon[loai][mon] = Map lớp → hạng trong khối
-  for (const loai of DOT_CL) { // 1.90.0: thêm giữa kỳ I, II (gk1, gk2) — chỉ để xem, KHÔNG dùng tính điểm GVCN, danh hiệu
+  for (const loai of DOT_CL) { // 1.90.0: thêm giữa kỳ I, II (gk1, gk2) — từ 1.92.0 tính vào điểm GVCN (VI.1), KHÔNG dùng xét danh hiệu
     hangLoai[loai] = new Map(); hangMon[loai] = {};
     for (const khoi of [10, 11, 12]) {
       const nhom = lops.filter((l) => l.khoi === khoi);
@@ -229,8 +229,8 @@ function tinhChatLuong(ctx = {}) {
       gk2: diemLop('gk2', l.id), hang_gk2: hangLoai.gk2.get(l.id) ?? null,
       bac_hk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.hk1.get(l.id)),
       bac_hk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.hk2.get(l.id)),
-      bac_gk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk1.get(l.id)), // chỉ để xem
-      bac_gk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk2.get(l.id)), // chỉ để xem
+      bac_gk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk1.get(l.id)),
+      bac_gk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk2.get(l.id)),
       moc_them: mocThem[l.id] || null, // môn tự chọn lấy từ giữa kỳ I (khối 10)
       mon,
     };
@@ -244,7 +244,7 @@ function tinhGvcn(hocKy, ctx = {}) {
   const tc = new Map(db.all('SELECT * FROM tieu_chi_gvcn').map((t) => [t.ma, t]));
   const ky = tinhKy(hocKy, false, { cfg, lops, rules: ctx.rules });
   const hangKhoi = new Map(ky.ds.map((r) => [r.lop_id, ky.so_tuan > 0 ? r.hang_khoi : null]));
-  const cl = new Map(tinhChatLuong({ lops }).ds.map((r) => [r.lop_id, hocKy === 1 ? r.bac_hk1 : r.bac_hk2]));
+  const cl = new Map(tinhChatLuong({ lops }).ds.map((r) => [r.lop_id, hocKy === 1 ? [[r.bac_gk1, 'Giữa kỳ I'], [r.bac_hk1, 'Học kỳ I']] : [[r.bac_gk2, 'Giữa kỳ II'], [r.bac_hk2, 'Học kỳ II']]]));
   const ghi = db.all('SELECT * FROM gvcn_ghi WHERE hoc_ky = ? AND da_xoa = 0', hocKy);
   const hd = db.all('SELECT * FROM hoat_dong WHERE hoc_ky = ? AND da_xoa = 0', hocKy);
   const ld = db.all("SELECT lop_id, COUNT(*) n FROM lao_dong WHERE hoc_ky = ? AND ket_qua = 'khong_dat' AND da_xoa = 0 GROUP BY lop_id", hocKy);
@@ -266,8 +266,8 @@ function tinhGvcn(hocKy, ctx = {}) {
     them('VI.2b', hl.filter((x) => GIAI_TT.includes(x.ket_qua)).length, hl.reduce((s, x) => s + (GIAI_TT.includes(x.ket_qua) ? S.diemHoatDong(x.ket_qua, cfg, 'gvcn') : 0), 0), '', true);
     them('VI.3', hl.filter((x) => x.ket_qua === 'xung_phong').length, tc.get('VI.3').diem * hl.filter((x) => x.ket_qua === 'xung_phong').length, '', true);
     them('V.1', ldMap.get(l.id) || 0, tc.get('V.1').diem * (ldMap.get(l.id) || 0), '', true);
-    const bac = cl.get(l.id);
-    if (bac != null && bac > 0) them('VI.1', bac, tc.get('VI.1').diem * bac, `Tiến bộ ${bac} bậc`, true);
+    // 1.92.0: tiêu chí ghi «Thi chất lượng chung/1 lần» → mỗi lần thi (giữa kỳ, học kỳ) so với mốc và cộng riêng; giảm bậc không trừ.
+    for (const [bac, dot] of cl.get(l.id) || []) if (bac != null && bac > 0) them('VI.1', bac, tc.get('VI.1').diem * bac, `${dot}: tiến bộ ${bac} bậc`, true);
     const hk = hangKhoi.get(l.id);
     them('VI.6', hk, S.diemTheoHang(hk, cfg), hk ? `Hạng ${hk}/khối` : '', true);
     const tong = S.lamTron(cfg.diem_goc + ct.reduce((s, x) => s + x.diem, 0));

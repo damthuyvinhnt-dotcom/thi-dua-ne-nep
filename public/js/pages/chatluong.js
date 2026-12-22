@@ -6,7 +6,7 @@ import { esc, so, lam, toast, tabs, hangHtml, bang, xemAnhTo } from '../ui.js';
 import { docBangDiemMon, MON_KHOI, TEN_MON } from '../doc-diem-mon.js';
 import { thuNhoAnh } from './_anh.js';
 
-const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', gk1: 'Giữa kỳ I', hk1: 'Học kỳ I', gk2: 'Giữa kỳ II', hk2: 'Học kỳ II' }; // gk1, gk2 từ 1.90.0 (chỉ để xem, không tính điểm GVCN)
+const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', gk1: 'Giữa kỳ I', hk1: 'Học kỳ I', gk2: 'Giữa kỳ II', hk2: 'Học kỳ II' }; // gk1, gk2 từ 1.90.0 (từ 1.92.0 tính vào điểm GVCN, mục VI.1)
 const TEN_NGAN = { moc: 'Mốc', gk1: 'GK I', hk1: 'HK I', gk2: 'GK II', hk2: 'HK II' };
 const TAT_CA_MON = Object.keys(TEN_MON);
 
@@ -41,7 +41,7 @@ export async function render(root) {
     kqCl = await get('/tong-hop/chat-luong');
     daLuu = await get('/chat-luong/anh').catch(() => []);
     if (st.loai === 'kq') {
-      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập. <b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I); mốc khối 11, 12 = điểm bàn giao đầu năm. HK I và HK II đều so với mốc này. Bậc của <b>giữa kỳ</b> (GK I, GK II) chỉ để theo dõi, <b>không</b> tính vào điểm GVCN; điểm GVCN vẫn lấy bậc HK I, HK II.</div>` +
+      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập. <b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I); mốc khối 11, 12 = điểm bàn giao đầu năm. HK I và HK II đều so với mốc này. Điểm GVCN <b>cộng riêng từng lần thi</b>: học kỳ I = bậc tăng của GK I + bậc tăng của HK I; học kỳ II = GK II + HK II; giảm bậc không bị trừ. Xét Lớp tiên tiến chỉ dùng bậc HK I, HK II.</div>` +
         [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${anhKq(k)}${bang([{ t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, { t: 'Mốc', k: (x) => so(x.moc), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_moc), num: true },
           ...['gk1', 'hk1', 'gk2', 'hk2'].flatMap((d) => [{ t: TEN_NGAN[d], k: (x) => so(x[d]), num: true }, { t: 'Hạng', k: (x) => hangHtml(x[`hang_${d}`]), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x[`bac_${d}`]), num: true }])], kqCl.ds.filter((x) => x.khoi === k))}`).join('');
       nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));

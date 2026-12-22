@@ -77,6 +77,7 @@ const LOI = [
 ];
 
 // [ma, muc, ten, diem, theo_doi, cam_quy_doi, tu_dong]   (điểm âm = trừ, dương = cộng)
+const TEN_VI1 = 'Thi chất lượng chung / 1 lần (tính theo điểm TB của tổng các môn cộng lại): tiến bộ 1 bậc +2, 2 bậc +4, 3 bậc +6… (tự tính từ module Chất lượng thi; thi giữa kỳ, thi học kỳ cộng riêng từng lần)';
 const GVCN = [
   ['I.1', 'I. Hồ sơ, sổ sách', 'Không có sổ kế hoạch chủ nhiệm', -50, 'BGH', 1, 0],
   ['I.2', 'I. Hồ sơ, sổ sách', 'Có sổ kế hoạch chủ nhiệm nhưng lập không chi tiết, không đầy đủ', -10, 'BGH', 0, 0],
@@ -101,7 +102,7 @@ const GVCN = [
   ['IV.3', 'IV. Hoạt động ngoại khoá', 'Nội dung HĐNGLL không đạt yêu cầu / lần', -2, 'Đoàn trường', 0, 0],
   ['IV.4', 'IV. Hoạt động ngoại khoá', 'Lớp chủ nhiệm không tham gia hội thi, phong trào do Đoàn trường, nhà trường phát động / đợt (tự tính từ module Hoạt động & hội thi)', -5, 'Đoàn trường', 0, 1],
   ['V.1', 'V. Kết quả công tác chủ nhiệm', 'Lao động không đạt / 1 lần (phụ trách lao động) (tự tính từ module Lao động)', -3, 'Ban LĐ', 0, 1],
-  ['VI.1', 'VI. Điểm cộng', 'Thi chất lượng chung: tiến bộ 1 bậc +2, 2 bậc +4, 3 bậc +6… (tự tính từ module Chất lượng thi)', 2, 'Chuyên môn', 0, 1],
+  ['VI.1', 'VI. Điểm cộng', TEN_VI1, 2, 'Chuyên môn', 0, 1],
   ['VI.2a', 'VI. Điểm cộng', 'Tham gia công tác Đoàn đầy đủ trong học kỳ', 1, 'Đoàn trường', 0, 0],
   ['VI.2b', 'VI. Điểm cộng', 'Giải một nội dung theo khối: nhất 2,5 · nhì 2 · ba 1,5 · KK 1 · trên TB khối 0,5 (tự tính từ module Hoạt động & hội thi)', 0, 'Đoàn trường', 0, 1],
   ['VI.3', 'VI. Điểm cộng', 'Xung phong tổ chức/tham gia ngoại khoá đạt loại tốt / lần (tự tính từ module Hoạt động & hội thi)', 2, 'Đoàn trường', 0, 1],
@@ -213,8 +214,13 @@ function sua1911Tuan7() {
   });
 }
 
+/** 1.92.0: ghi rõ mục VI.1 đúng lời văn tiêu chí. Chỉ thay khi tên còn là câu mặc định cũ; tên đã tự sửa thì giữ. */
+function sua1920TenVI1() {
+  db.run("UPDATE tieu_chi_gvcn SET ten = ? WHERE ma = 'VI.1' AND ten = ?", TEN_VI1, 'Thi chất lượng chung: tiến bộ 1 bậc +2, 2 bậc +4, 3 bậc +6… (tự tính từ module Chất lượng thi)');
+}
+
 function seed() {
-  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); sua1801Tuan14(); sua1802Tuan14(); sua1911Tuan7(); return false; }
+  if (db.get('SELECT COUNT(*) n FROM cau_hinh').n > 0) { boSungLoiMoi(); datMacDinhChiTruc(); datHanMoi1790(); sua1801Tuan14(); sua1802Tuan14(); sua1911Tuan7(); sua1920TenVI1(); return false; }
   db.tx(() => {
     for (const [k, v] of Object.entries(CAU_HINH)) db.run('INSERT INTO cau_hinh VALUES (?,?)', k, JSON.stringify(v));
     LOI.forEach((r, i) => db.run(SQL_LOI, ...r, i + 1));
