@@ -60,11 +60,30 @@ export function bangDong(el, { loi, tuan, lopId, dong = [], coTick = false }) {
   };
 }
 
+/**
+ * 1.94.0: Tổng số giờ thực học phải = Tốt + Khá + Đạt + Chưa đạt. Trả null khi khớp (hoặc chưa nhập gì), ngược lại { cong, tong, chan, chu }.
+ * chan = true: máy chủ không nhận (tổng 4 loại lớn hơn tổng giờ, có từ trước); false: chỉ nhắc, vẫn lưu được.
+ */
+export function lechGio(g) {
+  if (!g || ['tong_gio', 'gio_tot', 'gio_kha', 'gio_tb', 'gio_yeu'].every((k) => g[k] === '' || g[k] == null)) return null;
+  const n = (k) => Number(g[k]) || 0; const vn = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  const cong = n('gio_tot') + n('gio_kha') + n('gio_tb') + n('gio_yeu'); const tong = n('tong_gio');
+  if (Math.abs(cong - tong) < 0.001) return null;
+  const phep = `Tốt ${vn(n('gio_tot'))} + Khá ${vn(n('gio_kha'))} + Đạt ${vn(n('gio_tb'))} + Chưa đạt ${vn(n('gio_yeu'))} = ${vn(cong)} giờ`;
+  if (g.tong_gio === '' || g.tong_gio == null) return { cong, tong: null, chan: false, chu: `${phep}, nhưng chưa nhập Tổng số giờ thực học. Để trống ô này thì giờ học mục 3 không được lưu.` };
+  return { cong, tong, chan: cong > tong, chu: `${phep}, nhưng Tổng số giờ thực học đang ghi ${vn(tong)} giờ (${cong > tong ? 'thừa' : 'thiếu'} ${vn(Math.abs(cong - tong))} giờ).` };
+}
+
 /** Ô nhập bảng giờ học (sổ đầu bài). */
 export function oGio(el, g = {}, { khoa = false } = {}) {
   const o = (k, t) => `<div><label>${t}</label><input type="number" min="0" max="80" step="0.5" data-g="${k}" value="${g && g[k] != null ? esc(g[k]) : ''}" ${khoa ? 'disabled' : ''}></div>`;
-  el.innerHTML = `<div class="fgrid">${o('tong_gio', 'Tổng số giờ thực học')}${o('gio_tot', 'Giờ Tốt (T)')}${o('gio_kha', 'Giờ Khá (K)')}${o('gio_tb', 'Giờ Đạt (Đ)')}${o('gio_yeu', 'Giờ Chưa đạt (CĐ)')}</div>`;
+  el.innerHTML = `<div class="fgrid">${o('tong_gio', 'Tổng số giờ thực học')}${o('gio_tot', 'Giờ Tốt (T)')}${o('gio_kha', 'Giờ Khá (K)')}${o('gio_tb', 'Giờ Đạt (Đ)')}${o('gio_yeu', 'Giờ Chưa đạt (CĐ)')}</div><div class="note bad small" data-lech role="status" style="margin-top:8px" hidden></div>`;
+  const lech = () => (khoa ? null : lechGio(Object.fromEntries([...el.querySelectorAll('[data-g]')].map((i) => [i.dataset.g, i.value]))));
+  const baoLech = () => { const l = lech(); const n = el.querySelector('[data-lech]'); n.hidden = !l; n.textContent = l ? `⚠ Giờ học chưa khớp: ${l.chu}` : ''; };
+  el.addEventListener('input', baoLech); baoLech();
   return {
+    /** Tổng giờ không bằng Tốt + Khá + Đạt + Chưa đạt → { chan, chu }; khớp → null. */
+    lech,
     doc: () => { const v = Object.fromEntries([...el.querySelectorAll('[data-g]')].map((i) => [i.dataset.g, i.value === '' ? '' : Number(i.value)])); return v.tong_gio === '' ? null : v; },
     /** Điền số (VD máy đọc từ ảnh sổ đầu bài); giá trị null giữ nguyên ô. nghi[k] = true → tô vàng ô máy chưa chắc (sửa ô là hết vàng). */
     dat: (v, nghi = {}) => {

@@ -462,6 +462,11 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.94.0 (22/12/2026)
+- **Báo khi giờ học trong tuần không khớp** (trang *Lớp nhập số liệu (cán sự)*, mục 3): Tổng số giờ thực học phải bằng Tốt + Khá + Đạt + Chưa đạt. Lệch thì hiện dòng đỏ ngay dưới các ô; bấm **Lưu mục 3**, **Lưu nháp** hoặc **Gửi** thì hiện hộp thông báo ghi rõ phép cộng và số giờ thừa/thiếu, chọn *Quay lại sửa* hoặc *Vẫn lưu*. Lưu mục khác vẫn lưu bình thường, kèm lời nhắc. Bốn loại cộng lại lớn hơn tổng giờ thì không lưu được (như trước).
+- Trang *Duyệt số liệu các lớp* cũng hiện dòng đỏ khi báo cáo đang mở để sửa bị lệch; chỉ nhắc, không chặn duyệt.
+- Chỉ sửa giao diện (`public/js/bao-cao-dong.js`: `lechGio`, `oGio`; `public/js/pages/cansu.js`: `xetGio`). Không đổi máy chủ, cách tính điểm, dữ liệu đã có.
+
 ## 1.93.1 (22/12/2026)
 - **Ảnh minh chứng cột 2 chỉ dành cho lớp chưa đạt tiêu chuẩn 2** (nhà trường chốt 22/12/2026). Lớp ✔ giữ nguyên như trước 1.93.0, không có ảnh hay nút. Máy chủ chỉ trả danh sách ảnh của lớp ✘ và từ chối thêm ảnh cho lớp đang đạt; lớp chuyển sang đạt thì ảnh đã lưu vẫn giữ, chỉ không hiện. Cách xét, điểm, hạng không đổi.
 - **Lý do chưa đạt** hiện dưới dấu ✘ (VD «Điện thoại: tuần 7, tuần 15»); trong hộp ảnh có thêm ngày, số lượt, nguồn ghi. API trả `ly_do`, cùng điều kiện đếm với `engine.tinhDanhHieu`, không trả tên hay mã học sinh; GVCN chỉ nhận lý do của lớp mình. Lỗi không đi từ báo cáo lớp thì kèm ảnh bảng tổng hợp nề nếp của tuần (GVCN không xem).

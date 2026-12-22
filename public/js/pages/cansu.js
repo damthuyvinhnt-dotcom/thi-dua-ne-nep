@@ -202,12 +202,24 @@ export async function render(root) {
     };
     than.querySelector('#fa').addEventListener('change', taiAnh);
     than.querySelector('#faChup').addEventListener('change', taiAnh);
+    // 1.94.0: tổng giờ thực học khác Tốt + Khá + Đạt + Chưa đạt → báo trước khi lưu. Trả true nếu được lưu tiếp.
+    const xetGio = async () => {
+      const l = gio.lech(); if (!l) return true;
+      const tiep = await hopThoai(`<h3 style="margin-top:0">⚠ Mục 3: giờ học chưa khớp</h3><p>${esc(l.chu)}</p>
+        <p class="small muted">Tổng số giờ thực học phải bằng số giờ Tốt + Khá + Đạt + Chưa đạt. Đối chiếu lại với ô “Tổng hợp chung” của sổ đầu bài.</p>
+        <div class="row" style="justify-content:flex-end;margin-top:16px">${l.chan ? '' : '<button type="button" class="btn ghost" data-dong="ok">Vẫn lưu</button>'}<button type="button" class="btn" data-dong="no">Quay lại sửa</button></div>`);
+      if (tiep && !l.chan) return true;
+      than.querySelector('#gio').scrollIntoView({ block: 'center' }); than.querySelector('#gio [data-g]')?.focus({ preventScroll: true });
+      return false;
+    };
     // Nút "Lưu mục …": lưu cả báo cáo đang nhập, GIỮ trạng thái (đã gửi thì vẫn chờ duyệt), không vẽ lại trang để khỏi mất chỗ đang nhập
     than.querySelectorAll('[data-luu]').forEach((b) => b.addEventListener('click', async () => {
+      if (b.dataset.luu === '3' && !(await xetGio())) return;
       const r = await lam(b, () => goi('/can-su/bao-cao', 'PUT', { tuan_id: st.tuan, dong: docDong(), gio: gio.doc(), ghi_chu: than.querySelector('#gcc').value, giu: true, muc: b.dataset.luu }), `Đã lưu mục ${b.dataset.luu}`);
-      if (r) { b.textContent = `✓ Đã lưu mục ${b.dataset.luu}`; setTimeout(() => { b.textContent = `💾 Lưu mục ${b.dataset.luu}`; }, 2500); taiDaNhap(); }
+      if (r) { b.textContent = `✓ Đã lưu mục ${b.dataset.luu}`; setTimeout(() => { b.textContent = `💾 Lưu mục ${b.dataset.luu}`; }, 2500); taiDaNhap(); const l = b.dataset.luu !== '3' && gio.lech(); if (l) toast(`Mục 3 chưa khớp: ${l.chu}`, 'bad'); }
     }));
     const luu = async (btn, gui) => {
+      if (!(await xetGio())) return;
       if (gui && !(await xacNhan(anh.length ? 'Gửi báo cáo học tập tuần này? Lớp trực tuần sẽ đối chiếu và duyệt. Em đã đối chiếu kỹ với sổ đầu bài chưa?' : 'Báo cáo chưa có ảnh sổ đầu bài. Vẫn gửi được: lớp trực tuần / BCH Đoàn sẽ đối chiếu trực tiếp với sổ. Em đã chép đúng như sổ chưa?', 'Gửi'))) return;
       const r = await lam(btn, () => goi('/can-su/bao-cao', 'PUT', { tuan_id: st.tuan, dong: docDong(), gio: gio.doc(), ghi_chu: than.querySelector('#gcc').value, gui }), gui ? 'Đã gửi. Em theo dõi trạng thái ở trang này nhé.' : 'Đã lưu nháp');
       if (r) { await taiDaNhap(); ve(); }
