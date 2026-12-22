@@ -462,6 +462,14 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.91.0 (22/12/2026)
+- **Mốc khối 10 của chất lượng thi tính đủ theo tiêu chí** (tiêu chí mục 6: «Khối 10: Toán + Văn + Anh (đầu vào) + môn tự chọn thi 8 tuần»; chốt 22/12/2026: thi 8 tuần kỳ I là giữa kỳ I, thi 8 tuần kỳ II là giữa kỳ II).
+  - Trước đây mốc khối 10 chỉ có Toán, Văn, Anh. Nay `engine.tinhChatLuong` ghép thêm các môn ngoài Toán, Văn, Anh của giữa kỳ I (`gk1`) vào mốc của lớp 10 đã có điểm đầu vào. Môn tự chọn đã nhập thẳng ở mốc thì giữ số đã nhập. Lớp chưa có điểm đầu vào thì chưa có mốc.
+  - Khối 11, 12 giữ nguyên (điểm bàn giao đầu năm). HK I và HK II vẫn đều so với mốc.
+  - Chỉ tính lúc xem, **không ghi thêm vào bảng `diem_mon`**; API trả thêm `moc_them`.
+  - Trang *Chất lượng thi các lớp*, tab *Nhập mốc*, khối 10: điểm môn tự chọn lấy từ giữa kỳ I hiện chữ nghiêng, màu nhạt trong ô; Điểm TB lớp, Hạng tính theo đủ các môn.
+  - Thử trên bản sao dữ liệu thật: 37 tuần, học kỳ, năm, GVCN, danh hiệu giống hệt trước; chỉ mốc, hạng mốc và bậc của khối 10 đổi. Bài mới `tests/moc-khoi-10.test.js`; công thức 40/40, smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, chờ lớp trực 21/21.
+
 ## 1.90.1 (22/12/2026)
 - **Bỏ chữ «sếp» trong mọi thông báo, lời nhắc hiện trên web** (chị dặn 22/12/2026: thông báo không xưng «sếp»). 57 dòng chữ ở 18 tệp, viết lại trung tính, VD «Còn 3 ô tô vàng (máy chưa chắc chắn) mà chưa sửa hoặc chưa xác nhận. Vẫn lưu?», «Đối chiếu với ảnh rồi bấm Lưu.», «Kiểm tra file…», «mời đăng nhập lại». Chỉ đổi chữ hiển thị, không đổi cách tính hay dữ liệu. Từ nay chữ mới trên web không dùng «sếp».
 

@@ -147,3 +147,6 @@ details.dd summary{padding:8px 11px}
 /* 1.74.2: menu nhân viên một dòng */
 @media(min-width:861px){.nav-hang{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:1px;justify-content:center;align-items:center}.nav-hang>a,.nav-hang details.dd summary{padding:8px 8px;white-space:nowrap}}
 @media(max-width:860px){.nav-hang{display:flex;flex-direction:column;align-items:stretch}}
+
+/* 1.91.0: điểm môn tự chọn của mốc khối 10 lấy từ giữa kỳ I (chỉ hiển thị) */
+.tu-gk1::placeholder { font-style: italic; color: #5b6b80; opacity: 1; }

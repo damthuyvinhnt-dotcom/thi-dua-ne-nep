@@ -41,7 +41,7 @@ export async function render(root) {
     kqCl = await get('/tong-hop/chat-luong');
     daLuu = await get('/chat-luong/anh').catch(() => []);
     if (st.loai === 'kq') {
-      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập. Bậc của <b>giữa kỳ</b> (GK I, GK II) chỉ để theo dõi, <b>không</b> tính vào điểm GVCN; điểm GVCN vẫn lấy bậc HK I, HK II.</div>` +
+      nd.innerHTML = `<div class="note small">Bậc tăng/giảm = thứ hạng mốc − thứ hạng hiện tại (trong khối). Dương là tăng bậc; mỗi bậc tăng được GVCN +${S.cfg.tien_bac_chat_luong} điểm (mục VI.1). Lớp tiên tiến cần giữ bậc hoặc tăng bậc. Điểm TB lớp = trung bình các môn có điểm trong bảng nhập. <b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I); mốc khối 11, 12 = điểm bàn giao đầu năm. HK I và HK II đều so với mốc này. Bậc của <b>giữa kỳ</b> (GK I, GK II) chỉ để theo dõi, <b>không</b> tính vào điểm GVCN; điểm GVCN vẫn lấy bậc HK I, HK II.</div>` +
         [10, 11, 12].map((k) => `<h3>Khối ${k}</h3>${anhKq(k)}${bang([{ t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, { t: 'Mốc', k: (x) => so(x.moc), num: true }, { t: 'Hạng', k: (x) => hangHtml(x.hang_moc), num: true },
           ...['gk1', 'hk1', 'gk2', 'hk2'].flatMap((d) => [{ t: TEN_NGAN[d], k: (x) => so(x[d]), num: true }, { t: 'Hạng', k: (x) => hangHtml(x[`hang_${d}`]), num: true }, { t: 'Bậc so mốc', k: (x) => bac(x[`bac_${d}`]), num: true }])], kqCl.ds.filter((x) => x.khoi === k))}`).join('');
       nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
@@ -57,12 +57,15 @@ export async function render(root) {
     veBang();
   }
 
+  /** 1.91.0: tab Mốc, khối 10 — môn tự chọn chưa nhập ở mốc thì lấy điểm giữa kỳ I (máy chủ tính, chỉ hiển thị, không ghi vào bảng mốc). */
+  const themGk1 = (lopId, m) => (st.loai === 'moc' && Object.keys(grid[lopId] || {}).length ? kqCl?.ds.find((x) => x.lop_id === lopId)?.moc_them?.[m] ?? null : null);
   const monKhoi = (k) => { const ds = [...MON_KHOI[k]]; for (const l of S.lops.filter((x) => x.khoi === k)) for (const m of Object.keys(grid[l.id] || {})) if (!ds.includes(m)) ds.push(m); return TAT_CA_MON.filter((m) => ds.includes(m)); };
 
   function veBang() {
     const k = st.khoi; const lops = S.lops.filter((l) => l.khoi === k); const mons = monKhoi(k);
     nd.innerHTML = `<div class="card"><h2>${esc(LOAI[st.loai])}</h2>
       <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Dòng <b>TB môn</b> ghi đúng số trên bảng của trường (máy đọc từ ảnh, sửa được); ô tô vàng là máy đọc chưa chắc hoặc lệch nhiều so với trung bình cộng các lớp, hãy đối chiếu ảnh; ô để trống thì máy ghi trung bình cộng các lớp. Dòng TB môn chỉ để đối chiếu, không ảnh hưởng điểm TB lớp, hạng, bậc. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
+      ${st.loai === 'moc' && k === 10 ? '<div class="note small"><b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I). Chỉ cần nhập Toán, Văn, Anh ở đây; điểm môn tự chọn máy tự lấy từ tab <b>Nhập GK I</b> (số chữ nghiêng, màu nhạt trong ô). Gõ số vào ô nào thì máy dùng số đó thay cho điểm giữa kỳ I.</div>' : ''}
       ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
       ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; kiểm tra rồi bấm Lưu)</span></summary>
         <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
@@ -72,7 +75,7 @@ export async function render(root) {
       ${daSua ? '<div class="note warn small" id="chuaLuu">Bảng có thay đổi <b>chưa lưu</b>. Bấm <b>Lưu bảng điểm</b> ở dưới để ghi vào hệ thống.</div>' : '<div id="chuaLuu"></div>'}
       ${anh[k] ? `<div style="margin:8px 0"><div class="small muted">Ảnh đã chọn của khối ${k} (bấm để xem to, đối chiếu với bảng bên dưới):</div><img src="${anh[k].url}" data-xem="${anh[k].url}" alt="Ảnh bảng điểm khối ${k}" style="max-width:100%;max-height:340px;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"></div>` : ''}
       <div class="tw"><table class="table-in" id="bd"><thead><tr><th>STT</th><th>Lớp</th>${mons.map((m) => `<th>${TEN_MON[m]}</th><th class="small muted">Xếp thứ</th>`).join('')}<th style="background:#d6e4f7">Điểm TB lớp</th><th style="background:#d6e4f7">Hạng</th></tr></thead><tbody>
-      ${lops.map((l, i) => `<tr><td>${i + 1}</td><td><b>${esc(l.ten || l.id)}</b></td>${mons.map((m) => `<td style="text-align:center"><input type="number" step="0.01" min="0" max="10" inputmode="decimal" data-l="${l.id}" data-m="${m}" aria-label="${TEN_MON[m]} lớp ${esc(l.ten || l.id)}" value="${esc(grid[l.id]?.[m] ?? '')}" ${sua ? '' : 'disabled'} style="width:68px;text-align:center${nghi.has(`${l.id}|${m}`) ? ';background:#fff3b0;border-color:#d9a400' : ''}"></td><td class="num" data-xt="${l.id}|${m}" style="background:#eef3fb"></td>`).join('')}<td class="num" data-tbl="${l.id}" style="background:#f3f7fd;font-weight:700"></td><td class="num" data-hl="${l.id}" style="background:#f3f7fd;font-weight:700"></td></tr>`).join('')}
+      ${lops.map((l, i) => `<tr><td>${i + 1}</td><td><b>${esc(l.ten || l.id)}</b></td>${mons.map((m) => `<td style="text-align:center"><input type="number" step="0.01" min="0" max="10" inputmode="decimal" data-l="${l.id}" data-m="${m}" aria-label="${TEN_MON[m]} lớp ${esc(l.ten || l.id)}" value="${esc(grid[l.id]?.[m] ?? '')}" ${themGk1(l.id, m) != null ? `placeholder="${themGk1(l.id, m).toFixed(2)}" title="Lấy từ điểm giữa kỳ I" class="tu-gk1"` : ''} ${sua ? '' : 'disabled'} style="width:68px;text-align:center${nghi.has(`${l.id}|${m}`) ? ';background:#fff3b0;border-color:#d9a400' : ''}"></td><td class="num" data-xt="${l.id}|${m}" style="background:#eef3fb"></td>`).join('')}<td class="num" data-tbl="${l.id}" style="background:#f3f7fd;font-weight:700"></td><td class="num" data-hl="${l.id}" style="background:#f3f7fd;font-weight:700"></td></tr>`).join('')}
       <tr style="background:#e8f0fb;font-weight:700"><td colspan="2">TB môn</td>${mons.map((m) => `<td class="num" style="text-align:center">${sua ? `<input type="number" step="0.01" min="0" max="10" inputmode="decimal" data-tbt="${m}" aria-label="TB môn ${TEN_MON[m]} khối ${k} (số của trường)" value="${esc(tbTr[`${k}|${m}`] ?? '')}" style="width:68px;text-align:center;font-weight:700">` : `<span data-tbm="${m}"></span>`}</td><td></td>`).join('')}<td class="num" data-tball></td><td></td></tr>
       </tbody></table></div>
       ${sua ? `<div class="row between" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:8px"><span class="small muted">Lưu ghi cả 3 khối của tab này một lần.</span><button class="btn" id="luu">💾 Lưu bảng điểm (cả 3 khối)</button></div>` : ''}</div>`;
@@ -156,7 +159,7 @@ export async function render(root) {
   /** Tính lại cột Xếp thứ, Điểm TB lớp, Hạng, dòng TB môn theo các ô đang nhập. */
   function tinh() {
     const k = st.khoi; const lops = S.lops.filter((l) => l.khoi === k); const mons = monKhoi(k);
-    const val = (l, m) => soDiem(grid[l.id]?.[m]);
+    const val = (l, m) => soDiem(grid[l.id]?.[m]) ?? themGk1(l.id, m);
     for (const m of mons) {
       const h = xepHang(lops.map((l) => ({ id: l.id, v: val(l, m) })));
       for (const l of lops) { const c = nd.querySelector(`[data-xt="${l.id}|${m}"]`); if (c) c.textContent = h.get(l.id) ?? ''; }

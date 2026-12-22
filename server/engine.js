@@ -185,6 +185,9 @@ function tinhLaoDongVeSinh(hocKy, ctx = {}) {
 const DOT_CL = ['moc', 'gk1', 'hk1', 'gk2', 'hk2'];
 const MON = ['TOAN', 'VAN', 'ANH', 'LI', 'HOA', 'SINH', 'SU', 'DIA', 'GDCD', 'TIN', 'CN'];
 
+/** 1.91.0: mốc khối 10 = Toán + Văn + Anh (đầu vào) + các môn tự chọn thi 8 tuần (giữa kỳ I). Các môn còn lại ngoài 3 môn này là môn tự chọn. */
+const MON_DAU_VAO = ['TOAN', 'VAN', 'ANH'];
+
 /** Chất lượng thi: xếp hạng trong khối theo điểm TB, tính bậc tăng/giảm so với mốc (bàn giao/đầu vào).
  *  Điểm TB lớp = trung bình các môn có điểm (bảng diem_mon, từ 1.52.0); lớp chưa có điểm môn thì dùng điểm TB nhập thẳng (chat_luong). */
 function tinhChatLuong(ctx = {}) {
@@ -193,6 +196,13 @@ function tinhChatLuong(ctx = {}) {
   for (const r of db.all('SELECT * FROM chat_luong')) (dl[r.loai] = dl[r.loai] || {})[r.lop_id] = r.diem_tb;
   const dm = {}; // loai → lop → mon → diem
   for (const r of db.all('SELECT * FROM diem_mon')) (((dm[r.loai] = dm[r.loai] || {})[r.lop_id] = dm[r.loai][r.lop_id] || {})[r.mon] = r.diem);
+  // Mốc khối 10: lớp đã có điểm đầu vào thì ghép thêm môn tự chọn của giữa kỳ I; môn nào đã nhập thẳng ở mốc thì giữ số đã nhập. Bảng diem_mon không đổi.
+  const mocThem = {}; // lớp → { môn: điểm } lấy từ giữa kỳ I
+  for (const l of lops) {
+    const goc = dm.moc?.[l.id]; if (l.khoi !== 10 || !goc) continue;
+    const them = Object.entries(dm.gk1?.[l.id] || {}).filter(([m]) => !MON_DAU_VAO.includes(m) && goc[m] == null);
+    if (them.length) { mocThem[l.id] = Object.fromEntries(them); dm.moc[l.id] = { ...goc, ...mocThem[l.id] }; }
+  }
   const tbMon = (loai, lopId) => { const v = Object.values(dm[loai]?.[lopId] || {}); return v.length ? S.lamTron(v.reduce((a, b) => a + b, 0) / v.length, 3) : null; };
   const diemLop = (loai, lopId) => tbMon(loai, lopId) ?? dl[loai]?.[lopId] ?? null;
   const hangLoai = {}; const hangMon = {}; // hangMon[loai][mon] = Map lớp → hạng trong khối
@@ -221,6 +231,7 @@ function tinhChatLuong(ctx = {}) {
       bac_hk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.hk2.get(l.id)),
       bac_gk1: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk1.get(l.id)), // chỉ để xem
       bac_gk2: S.bacTangGiam(hangLoai.moc.get(l.id), hangLoai.gk2.get(l.id)), // chỉ để xem
+      moc_them: mocThem[l.id] || null, // môn tự chọn lấy từ giữa kỳ I (khối 10)
       mon,
     };
   });
