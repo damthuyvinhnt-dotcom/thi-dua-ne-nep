@@ -134,7 +134,7 @@ export async function render(root) {
         <p class="small muted">Lỗi nề nếp, việc làm tốt, lỗi tính cho cả lớp do <b>lớp trực tuần</b> nhập — lớp không nhập nữa (từ 07/11/2026).</p>
         ${boDong.length && !khoa ? `<div class="note warn small">Báo cáo này còn ${boDong.length} dòng nề nếp nhập theo cách cũ. Từ nay nề nếp do lớp trực tuần nhập nên các dòng này <b>sẽ bỏ khi em lưu</b>.</div>` : ''}
         <div id="bt" style="margin-top:8px"></div></div>
-      <div class="card">${dauMuc(3, 'Giờ học trong tuần', '(chép từ ô “Tổng hợp chung” của sổ đầu bài)', khoa)}${khoa ? '' : '<div id="docGio" style="margin-top:8px"></div>'}<div id="gio" style="margin-top:8px"></div></div>
+      <div class="card">${dauMuc(3, 'Giờ học trong tuần', '(chép từ ô “Tổng hợp chung” của sổ đầu bài)', khoa)}${khoa && !bc?.anh?.length ? '' : '<div id="docGio" style="margin-top:8px"></div>'}<div id="gio" style="margin-top:8px"></div></div>
       <div class="card">${dauMuc(4, 'Phiếu thống kê giờ học (tạm tính)', '', khoa, '<button class="btn sec sm" id="tinhP">Tính phiếu</button><button class="btn ghost sm" id="inP" disabled>In phiếu</button>')}
         <p class="small muted">Bấm <b>Tính phiếu</b> để xem điểm thi đua học tập của lớp theo đúng mẫu BCH Đoàn từ số liệu em vừa nhập, đối chiếu với phiếu giấy của lớp trước khi gửi.</p><div id="phieu"></div></div>
       <div class="card"><label for="gcc">Ghi chú gửi lớp trực tuần (không bắt buộc)</label><textarea id="gcc" maxlength="500" ${khoa ? 'disabled' : ''}>${esc(bc?.ghi_chu || '')}</textarea>
@@ -161,14 +161,15 @@ export async function render(root) {
       if (!loai || loaiAnh[id] === loai) return;
       const truoc = anhTongHop(); loaiAnh[id] = loai; const nay = anhTongHop();
       docGio?.lamMoi();
-      if (docGio && nay && nay !== truoc) docGio.chay(nay, !gio.trong());
+      if (docGio && nay && nay !== truoc) docGio.chay(nay, khoa || !gio.trong());
     };
-    const docGio = khoa ? null : ganDocGio(than.querySelector('#docGio'), {
+    const docGio = khoa && !anh.length ? null : ganDocGio(than.querySelector('#docGio'), { // 1.104.2: tuần đã gửi / đã duyệt (khoá) vẫn hiện ảnh để đối chiếu
+      doiChieu: khoa,
       goiCat: (id) => goi('/bao-cao-lop/cat-sdb', 'POST', { anh_id: id }),
       dsAnh: () => anh.map((id) => ({ id, ten: '', loai: loaiAnh[id] || '' })), anhMacDinh: anhTongHop,
-      urlAnh: (id) => `/api/bao-cao-lop/anh/${id}?t=${P.t}`, dat: (v, nghi) => { gio.dat(v, nghi); than.querySelector('#tinhP')?.click(); }, soTuan: () => tuan.so_tuan, // điền xong tự tính lại phiếu mục 4
+      urlAnh: (id) => `/api/bao-cao-lop/anh/${id}?t=${P.t}`, dat: (v, nghi) => { if (khoa) return; gio.dat(v, nghi); than.querySelector('#tinhP')?.click(); }, soTuan: () => tuan.so_tuan, // điền xong tự tính lại phiếu mục 4
     });
-    if (docGio && anh.length >= 3) docGio.chay(anhTongHop(), !gio.trong()); // mở trang thấy đã có ảnh tổng hợp mà mục 3 trống → tự điền
+    if (docGio && anh.length) docGio.chay(anhTongHop(), khoa || anh.length < 3 || !gio.trong()); // mở trang thấy đã có ảnh tổng hợp mà mục 3 trống → tự điền
     const bangHt = bangTich(than.querySelector('#bt'), { tuan, hs: dsHs, loi: P.loi, dong: chia.nhom[0], khoa, cot: COT_TICH });
     const docDong = () => (khoa ? bc?.dong || [] : bangHt.doc());
     // Mục 2: mỗi tab ngày hiện ảnh cắt cột tên – điểm của đúng ngày đó (1.29.0)

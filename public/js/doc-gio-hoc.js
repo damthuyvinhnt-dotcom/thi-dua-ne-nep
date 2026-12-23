@@ -265,9 +265,10 @@ export async function docTongHop(blob, soTuan) {
 export function ganDocGio(el, ch) {
   el.innerHTML = `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-docgio>📷 Xem ô Tổng hợp chung</button>
     <select data-chonanh class="sm" style="max-width:220px" aria-label="Chọn ảnh có ô Tổng hợp chung"></select>
-    <span class="muted small">Máy chỉ <b>cắt và phóng to</b> ô <b>Tổng hợp chung</b> (ảnh có số tiết Tốt, Khá, Đạt, CĐ) để em nhìn và <b>tự gõ số</b> vào các ô bên dưới.</span></div><div data-kq style="margin-top:8px"></div>`;
+    <span class="muted small">Máy chỉ <b>cắt và phóng to</b> ô <b>Tổng hợp chung</b> (ảnh có số tiết Tốt, Khá, Đạt, CĐ) ${ch.doiChieu ? 'để đối chiếu với các ô bên dưới' : 'để em nhìn và <b>tự gõ số</b> vào các ô bên dưới'}.</span></div><div data-kq style="margin-top:8px"></div>`;
   const sel = el.querySelector('[data-chonanh]'); const kq = el.querySelector('[data-kq]'); const nut = el.querySelector('[data-docgio]');
   let timDuoc = null; // { id, xoay } trang Tổng hợp chung máy tìm thấy (1.78.0)
+  let soTrangNgay = 0; // số ảnh máy chủ nhận ra là trang ngày ở lần dò vừa rồi
   let chonTay = false; // người nhập tự chọn ảnh ở ô chọn → không tự tìm nữa
   const layBlob = (id) => fetch(ch.urlAnh(id)).then((r) => { if (!r.ok) throw new Error('Không mở được ảnh'); return r.blob(); });
   const veChon = () => {
@@ -278,12 +279,13 @@ export function ganDocGio(el, ch) {
   };
   /** Ảnh ô Tổng hợp chung do máy chủ cắt: xét ảnh đang chọn trước, rồi các ảnh khác (trừ khi người nhập tự chọn). null = máy chủ không cắt được. */
   const catTuMayChu = async (id) => {
-    if (!ch.goiCat) return null;
+    soTrangNgay = 0; if (!ch.goiCat) return null;
     const khac = chonTay ? [] : ch.dsAnh().filter((a) => a.id !== id).sort((a, b) => (a.loai === 'so' ? 1 : 0) - (b.loai === 'so' ? 1 : 0)).map((a) => a.id);
     for (const i of [id, ...khac]) {
       try {
         const r = await ch.goiCat(i);
         if (!r.bat) return null;
+        if (r.loai === 'so') soTrangNgay++;
         if (r.loai === 'tong_hop' && r.tong_hop) { if (r.xoay) xoayMacDinh(i, r.xoay); return { id: i, xoay: r.xoay || 0, tong_hop: r.tong_hop }; }
       } catch { /* ảnh này máy chủ không cắt được: thử ảnh khác */ }
     }
@@ -301,7 +303,7 @@ export function ganDocGio(el, ch) {
           + `<div style="overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:10px;background:#fff"><img src="${tr.tong_hop}" alt="Ô Tổng hợp chung trong sổ đầu bài" data-phongto style="width:100%;min-width:320px;max-width:760px;display:block;cursor:zoom-in"></div>`;
         nut.disabled = false; return;
       }
-      if (chiMayChu) { kq.innerHTML = '<div class="muted small">Máy chưa cắt được ô Tổng hợp chung — bấm nút trên để dò lại, hoặc xem ảnh ở mục 1.</div>'; nut.disabled = false; return; }
+      if (chiMayChu) { kq.innerHTML = soTrangNgay && soTrangNgay === ch.dsAnh().length ? '<div class="note warn small">⚠ Các ảnh lớp đã gửi đều là trang ngày — <b>chưa có ảnh trang Tổng hợp chung</b> nên không đối chiếu được số tiết. Cần chụp bổ sung trang này.</div>' : '<div class="muted small">Máy chưa cắt được ô Tổng hợp chung — bấm nút trên để dò lại, hoặc xem ảnh ở mục 1.</div>'; nut.disabled = false; return; }
       // 1.78.0: ảnh chưa chắc là trang Tổng hợp (máy chủ chưa nhận ra) và người nhập chưa tự chọn → máy dò mọi ảnh, mọi chiều để tìm đúng trang
       let xoay = 0; let tim = '';
       const ds = ch.dsAnh(); const a = ds.find((x) => x.id === id);
