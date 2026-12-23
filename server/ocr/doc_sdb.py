@@ -21,6 +21,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import khuon_so  # noqa: E402  (1.104.0: cắt theo khuôn in sẵn)
+if os.environ.get('OCR_NHE') == '1':
+    cv2.setNumThreads(1)  # máy chủ web nửa nhân: nhiều luồng chỉ tốn thêm bộ nhớ
 
 GOC = os.environ.get('OCR_GOC', r'D:\THI-DUA-NAM-TRUC-OCR')
 _mo_hinh = None
