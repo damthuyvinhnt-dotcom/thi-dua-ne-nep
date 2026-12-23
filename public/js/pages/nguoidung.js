@@ -64,7 +64,7 @@ export async function render(root) {
       <p class="small muted" style="margin-top:10px">Nạp danh sách bằng <b>một trong ba cách</b>, máy đọc ra họ tên và chức vụ để xem lại trước khi tạo:</p>
       <div class="fgrid">
         <div><label for="fx">1. File Excel (.xlsx) hoặc .csv</label><input id="fx" type="file" accept=".xlsx,.csv,.txt,.tsv"><div class="hint">Có cột <b>Họ tên</b> (và <b>Chức vụ</b> nếu có). Không có dòng tiêu đề máy vẫn tự nhận cột họ tên.</div></div>
-        <div><label for="fa">2. Ảnh chụp danh sách (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Danh sách dài chụp thành nhiều ảnh thì chọn cùng lúc tất cả (giữ Ctrl khi bấm chọn). Chụp thẳng, rõ nét. Máy đọc chữ ngay trên máy này, ảnh không gửi đi đâu.</div></div>
+        <div><label for="fa">2. Ảnh chụp danh sách (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px"><label class="btn sm sec" for="faChup" style="cursor:pointer">📷 Chụp ảnh</label><input id="faChup" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><span class="small muted">Trên điện thoại mở thẳng máy ảnh. Danh sách nhiều tờ: lưu xong tờ này rồi chụp tờ tiếp.</span></div><div class="hint">Danh sách dài chụp thành nhiều ảnh thì chọn cùng lúc tất cả (giữ Ctrl khi bấm chọn). Chụp thẳng, rõ nét. Máy đọc chữ ngay trên máy này, ảnh không gửi đi đâu.</div></div>
         <div class="full"><label for="ta">3. Hoặc dán / gõ: mỗi dòng một người (có thể thêm chức vụ sau dấu phẩy)</label><textarea id="ta" style="min-height:140px" placeholder="Nguyễn Văn An, Bí thư&#10;Trần Thị Bình, Phó Bí thư&#10;Lê Văn Cường, Ủy viên"></textarea>
           <button class="btn sec sm" id="docTa" type="button" style="margin-top:6px">Đọc danh sách đã dán</button></div></div>
       <div class="hint" id="tienDo"></div><div id="xem"></div></div>`;
@@ -107,7 +107,12 @@ export async function render(root) {
       catch (er) { toast(er.message || 'Không đọc được file', 'bad'); }
       bao(''); e.target.value = '';
     });
-    nd.querySelector('#fa').addEventListener('change', async (e) => {
+    nd.querySelector('#faChup').addEventListener('change', async (e) => { // 1.105.0: chụp bằng máy ảnh điện thoại, đọc như ảnh chọn từ tệp
+      if (!e.target.files.length) return;
+      if (nd.querySelector('#taoDs') && !(await xacNhan('Bảng xem trước đang có danh sách chưa tạo tài khoản. Đọc ảnh mới sẽ thay bảng này. Tiếp tục?', 'Đọc ảnh mới'))) { e.target.value = ''; return; }
+      await docAnh(e);
+    });
+    const docAnh = async (e) => {
       const tep = [...e.target.files]; if (!tep.length) return;
       bao('Đang đọc chữ trên ảnh… (lần đầu có thể mất vài chục giây)');
       try {
@@ -134,7 +139,8 @@ export async function render(root) {
         if (nd.querySelector('#xem tbody')) nd.querySelector('#xem').insertAdjacentHTML('afterbegin', '<div class="note warn small" style="margin-top:10px">Ảnh mờ hoặc chữ viết tay có thể bị đọc <b>sai dấu, sai chữ</b>. Đối chiếu từng dòng với ảnh và sửa trước khi tạo.</div>');
       } catch (er) { toast(er.message || 'Không đọc được ảnh', 'bad'); }
       bao(''); e.target.value = '';
-    });
+    };
+    nd.querySelector('#fa').addEventListener('change', docAnh);
     nd.querySelector('#docTa').addEventListener('click', () => {
       const chu = nd.querySelector('#ta').value;
       if (!chu.trim()) return toast('Ô dán đang trống', 'bad');

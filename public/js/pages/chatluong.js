@@ -4,6 +4,7 @@ import { get, put, post, del } from '../api.js';
 import { S } from '../app.js';
 import { esc, so, lam, toast, tabs, hangHtml, bang, xemAnhTo } from '../ui.js';
 import { docBangDiemMon, MON_KHOI, TEN_MON } from '../doc-diem-mon.js';
+import { docTepBang, phanTichDiemMon } from '../doc-excel.js';
 import { thuNhoAnh } from './_anh.js';
 
 const LOAI = { moc: 'Mốc (bàn giao đầu năm / đầu vào lớp 10)', gk1: 'Giữa kỳ I', hk1: 'Học kỳ I', gk2: 'Giữa kỳ II', hk2: 'Học kỳ II' }; // gk1, gk2 từ 1.90.0 (từ 1.92.0 tính vào điểm GVCN, mục VI.1)
@@ -69,7 +70,10 @@ export async function render(root) {
       ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
       ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; kiểm tra rồi bấm Lưu)</span></summary>
         <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
-        <div id="dsAnh" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div><div id="ttDoc" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>` : ''}
+        <div id="dsAnh" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div><div id="ttDoc" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>
+      <details id="docXl" style="margin-bottom:10px"><summary style="cursor:pointer"><b>📄 Nhập từ tệp Excel</b> <span class="small muted">(một tệp cho cả 3 khối cũng được; máy điền vào bảng, kiểm tra rồi bấm Lưu)</span></summary>
+        <div style="margin-top:8px"><label for="fXl">Tệp Excel (.xlsx) hoặc .csv</label> <input id="fXl" type="file" accept=".xlsx,.csv,.txt"><div class="small muted" style="margin-top:4px">Cần có dòng tiêu đề ghi tên môn (Toán, Văn, T. Anh…) và cột Lớp (10A1…). Thứ tự cột, thứ tự lớp tuỳ ý; cột Xếp thứ máy bỏ qua. Ô trống trong tệp thì điểm đang có trong bảng giữ nguyên.</div>
+        <div id="ttXl" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>` : ''}
       <div class="seg" id="khoi" role="group" style="margin-bottom:10px">${[10, 11, 12].map((x) => `<button data-k="${x}" class="${x === k ? 'on' : ''}">Khối ${x}</button>`).join('')}</div>
       <div id="anhLuu"></div>
       ${daSua ? '<div class="note warn small" id="chuaLuu">Bảng có thay đổi <b>chưa lưu</b>. Bấm <b>Lưu bảng điểm</b> ở dưới để ghi vào hệ thống.</div>' : '<div id="chuaLuu"></div>'}
@@ -92,7 +96,7 @@ export async function render(root) {
       tbNghi.delete(key); datSua(); tinh();
     }));
     nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, `Ảnh bảng điểm khối ${k}`)));
-    if (sua) { nd.querySelector('#luu').addEventListener('click', (e) => luu(e.target)); guiAnh(); veDsAnh(); }
+    if (sua) { nd.querySelector('#luu').addEventListener('click', (e) => luu(e.target)); guiAnh(); veDsAnh(); nd.querySelector('#fXl').addEventListener('change', docExcel); }
     veAnhLuu();
   }
 
@@ -208,6 +212,23 @@ export async function render(root) {
       chon = [{ file, url: URL.createObjectURL(file), khoi: st.khoi }]; e.target.value = '';
       veDsAnh();
     });
+  }
+  /** 1.105.0: đọc tệp Excel → điền vào bảng (chưa lưu). Chỉ đổi những ô tệp có số. */
+  async function docExcel(e) {
+    const f = e.target.files[0]; if (!f) return; const loai = st.loai; let kq;
+    const hien = (h, lop) => { const x = nd.querySelector('#docXl'); if (!x) return; x.open = true; const t = x.querySelector('#ttXl'); t.style.display = ''; t.className = `note ${lop} small`; t.innerHTML = h; };
+    try { kq = phanTichDiemMon(await docTepBang(f), S.lops.map((l) => l.id)); } catch (er) { hien(`Không đọc được tệp: ${esc(er.message)}`, 'bad'); return; } finally { e.target.value = ''; }
+    if (loai !== st.loai) return;
+    const canh = kq.canhBao.map((c) => esc(c.replace(/\b(?:TOAN|VAN|ANH|LI|HOA|SINH|SU|DIA|GDCD|TIN|CN)\b/g, (m) => TEN_MON[m])));
+    const cacLop = Object.keys(kq.lop);
+    if (!cacLop.length) { hien(['Không thấy điểm nào. Tệp cần có dòng tiêu đề ghi tên các môn và cột Lớp ghi 10A1, 10A2…', ...canh].join('<br>'), 'bad'); return; }
+    let n = 0; let doi = 0; const thayDoi = (a, b) => soDiem(a) != null && soDiem(a) !== soDiem(b);
+    for (const l of cacLop) for (const [m, v] of Object.entries(kq.lop[l])) { n++; if (thayDoi(grid[l][m], v)) doi++; grid[l][m] = v; nghi.delete(`${l}|${m}`); }
+    for (const x of kq.nghi) nghi.add(x);
+    for (const [key, v] of Object.entries(kq.tb)) { if (thayDoi(tbTr[key], v)) doi++; tbTr[key] = v; tbNghi.delete(key); }
+    const khoi = [10, 11, 12].filter((k) => cacLop.some((l) => l.startsWith(String(k)))); if (!khoi.includes(st.khoi)) st.khoi = khoi[0];
+    daSua = true; veBang();
+    hien(`✓ Đã điền ${n} ô điểm của ${cacLop.length} lớp (khối ${khoi.join(', ')}) vào <b>${esc(LOAI[st.loai])}</b>, <b>chưa lưu</b>.${doi ? ` <b>${doi} ô khác với điểm đang có.</b> Không muốn đổi thì tải lại trang, đừng bấm Lưu.` : ''} Kiểm tra từng khối rồi bấm Lưu bảng điểm.${canh.length ? `<br>${canh.join('<br>')}` : ''}`, canh.length || doi ? 'warn' : 'ok');
   }
   function veDsAnh() {
     const box = nd.querySelector('#dsAnh'); if (!box) return;

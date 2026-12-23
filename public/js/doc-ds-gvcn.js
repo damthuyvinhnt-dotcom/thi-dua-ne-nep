@@ -12,8 +12,7 @@ async function giaiNen(u8, phuongPhap) {
   return new Uint8Array(await new Response(ds).arrayBuffer());
 }
 
-/** Trả về mảng dòng, mỗi dòng là mảng ô (chuỗi) của trang tính đầu tiên. */
-export async function docXlsx(buf) {
+async function moXlsx(buf) {
   const u8 = new Uint8Array(buf); const dv = new DataView(buf instanceof ArrayBuffer ? buf : u8.buffer, u8.byteOffset, u8.byteLength);
   let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('Đây không phải file Excel .xlsx');
@@ -29,7 +28,8 @@ export async function docXlsx(buf) {
   if (!dsSheet.length) throw new Error('File Excel không có trang tính nào');
   const chung = []; const xs = await doc('xl/sharedStrings.xml');
   if (xs) for (const m of xs.matchAll(/<si>([\s\S]*?)<\/si>/g)) chung.push(lapChu(m[1]));
-  const sheet = await doc(dsSheet[0]); const dong = [];
+  const docTrang = async (tep) => {
+  const sheet = await doc(tep); const dong = [];
   for (const r of sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
     const hang = [];
     for (const c of r[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
@@ -42,6 +42,20 @@ export async function docXlsx(buf) {
     dong.push(Array.from(hang, (x) => x ?? ''));
   }
   return dong;
+  };
+  return { doc, dsSheet, docTrang };
+}
+/** Trả về mảng dòng, mỗi dòng là mảng ô (chuỗi) của trang tính đầu tiên. */
+export async function docXlsx(buf) { const x = await moXlsx(buf); return x.docTrang(x.dsSheet[0]); }
+/** 1.105.0: mọi trang tính, theo thứ tự trong tệp: [{ ten, dong }]. */
+export async function docXlsxTrang(buf) {
+  const x = await moXlsx(buf); const wb = (await x.doc('xl/workbook.xml')) || ''; const rel = (await x.doc('xl/_rels/workbook.xml.rels')) || '';
+  const lay = (the, ten) => giaiMa(new RegExp(`\\b${ten}="([^"]*)"`).exec(the)?.[1] || '');
+  const dich = new Map([...rel.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [lay(m[0], 'Id'), `xl/${lay(m[0], 'Target').replace(/^\/?(xl\/)?/, '')}`]));
+  let ds = [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m) => ({ ten: lay(m[0], 'name'), tep: dich.get(lay(m[0], 'r:id')) })).filter((s) => x.dsSheet.includes(s.tep));
+  if (!ds.length) ds = x.dsSheet.map((tep) => ({ ten: '', tep }));
+  const kq = []; for (const s of ds) kq.push({ ten: s.ten, dong: await x.docTrang(s.tep) });
+  return kq;
 }
 
 /** Đọc file văn bản có thể không phải UTF-8 (Excel "CSV Macintosh", UTF-16…). */

@@ -237,8 +237,8 @@ export async function render(root) {
 
   async function veNhap() {
     nd.innerHTML = `<div class="card"><h2>Nhập danh sách lớp ${esc(st.lop)}</h2>
-      <ol><li>Tải <a href="#" id="mau">file mẫu</a>, mở bằng Excel, điền cột <b>Mã HS</b> và <b>Họ tên</b>. Lớp đã có mã thì nạp lại file có thêm họ tên để bổ sung tên — <b>mã tra cứu cũ giữ nguyên</b>.</li><li>Lưu thành (Excel: Lưu thành → <b>Unicode Text (*.txt)</b>, hoặc CSV UTF-8 nếu có) rồi chọn file bên dưới, hoặc dán trực tiếp vào ô.</li><li>Bấm Nhập. Hệ thống tạo <b>mã tra cứu 6 số</b> cho từng học sinh mới và cho bạn tải bảng mã <b>một lần duy nhất</b> để in, cắt phát.</li></ol>
-      <div class="fgrid"><div class="full"><label for="fi">Chọn file (CSV hoặc TXT)</label><input type="file" id="fi" accept=".csv,.txt,text/csv,text/plain"></div>
+      <ol><li>Tải <a href="#" id="mau">file mẫu</a>, mở bằng Excel, điền cột <b>Mã HS</b> và <b>Họ tên</b>. Lớp đã có mã thì nạp lại file có thêm họ tên để bổ sung tên — <b>mã tra cứu cũ giữ nguyên</b>.</li><li>Lưu lại rồi <b>chọn thẳng tệp Excel (.xlsx)</b> bên dưới (CSV, TXT vẫn nhận như trước), hoặc dán trực tiếp vào ô. Tệp danh sách có sẵn của trường không có cột Mã HS cũng được: máy khớp theo <b>họ tên</b>, em nào chưa có mới cấp mã tiếp theo.</li><li>Bấm Nhập. Hệ thống tạo <b>mã tra cứu 6 số</b> cho từng học sinh mới và cho bạn tải bảng mã <b>một lần duy nhất</b> để in, cắt phát.</li></ol>
+      <div class="fgrid"><div class="full"><label for="fi">Chọn tệp Excel (.xlsx), CSV hoặc TXT</label><input type="file" id="fi" accept=".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="ttXl" aria-live="polite"></div></div>
         <div class="full"><label for="ta">Hoặc dán nội dung</label><textarea id="ta" placeholder="Mã HS,Họ tên&#10;${esc(st.lop)}-01,Nguyễn Văn A&#10;${esc(st.lop)}-02,Trần Thị B"></textarea></div>
         <div class="full" id="xem"></div>
         <div class="full"><button class="btn" id="go" disabled>💾 Lưu danh sách vào lớp ${esc(st.lop)}</button> <span class="small muted" id="goGc">Chọn file hoặc dán nội dung trước, rồi bấm nút này để LƯU vào hệ thống.</span></div></div></div>`;
@@ -248,6 +248,24 @@ ${st.lop}-02,
 `, 'mau-danh-sach-lop.csv'); });
     nd.querySelector('#fi').addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
+      const tt = nd.querySelector('#ttXl'); tt.innerHTML = '';
+      if (/\.xlsx?$/i.test(f.name)) { // 1.105.0: đọc thẳng Excel → điền vào ô bên dưới, chưa lưu
+        try {
+          nd.querySelector('#ta').value = ''; xem();
+          const { docTepBang, phanTichDsHs } = await import('../doc-excel.js'); const lop = st.lop;
+          const [trang, hienCo, lon] = await Promise.all([docTepBang(f), layCu(), get(`/hoc-sinh/so-lon-nhat?lop_id=${lop}`)]);
+          if (lop !== st.lop || !tt.isConnected) return;
+          const kq = phanTichDsHs(trang, lop, hienCo, lon.so);
+          if (kq.loi) { tt.innerHTML = `<div class="note bad small">${esc(kq.loi)}</div>`; return; }
+          nd.querySelector('#ta').value = `Mã HS,Họ tên\n${kq.ds.map((x) => `${x.ma},${x.ten}`).join('\n')}`;
+          const ghi = [kq.trang && kq.soTrang > 1 ? `Đọc trang tính "${esc(kq.trang)}".` : '', kq.khop ? `${kq.khop} em khớp họ tên với danh sách đang có, giữ nguyên mã.` : '', kq.tuCap ? `<b>${kq.tuCap} em chưa có trong danh sách, máy cấp mã theo thứ tự trong tệp</b>; kiểm tra lại trước khi lưu.` : '',
+            kq.ganGiong.length ? `Tên chỉ khác dấu, máy coi là cùng một em và giữ tên đang có: ${kq.ganGiong.map(esc).join('; ')}. Nếu là hai em khác nhau thì thêm em mới ở tab Thêm 1 học sinh.` : '', kq.boLopKhac ? `Bỏ qua ${kq.boLopKhac} em của lớp khác.` : '', kq.trungMa ? `Bỏ qua ${kq.trungMa} dòng trùng mã.` : '', kq.thieuMa ? `Bỏ qua ${kq.thieuMa} dòng thiếu Mã HS.` : ''].filter(Boolean);
+          if (ghi.length) tt.innerHTML = `<div class="note ${kq.tuCap || kq.ganGiong.length || kq.thieuMa || kq.trungMa ? 'warn ' : ''}small">${ghi.join('<br>')}</div>`;
+          await xem();
+        } catch (er) { tt.innerHTML = `<div class="note bad small">Không đọc được tệp: ${esc(er.message)}</div>`; }
+        finally { e.target.value = ''; }
+        return;
+      }
       try {
         const { text, ma } = docTepVanBan(await f.arrayBuffer());
         nd.querySelector('#ta').value = text; xem();
@@ -255,6 +273,12 @@ ${st.lop}-02,
         else if (/[A-Za-zÀ-ỹ]\?[A-Za-zÀ-ỹ ]/.test(text)) toast('Họ tên có dấu "?": file đã mất dấu tiếng Việt khi lưu. Hãy lưu lại bằng "CSV UTF-8".', 'bad');
       } catch (er) { toast('Không đọc được file: ' + er.message, 'bad'); }
     });
+    // 1.105.0: danh sách đang có của lớp, để báo trước họ tên nào sẽ bị đổi
+    let cuLop = null; const layCu = async () => (cuLop ||= await get(`/hoc-sinh?lop_id=${st.lop}`));
+    const doiTen = async () => {
+      const cu = new Map((await layCu()).map((h) => [h.ma, h.ho_ten || '']));
+      return nd.querySelector('#ta').value.split(/\r\n|\r|\n/).map((l) => l.split(/\t|;|,/).map((c) => c.replace(/^﻿?"?|"$/g, '').trim())).map(([m, t]) => ({ ma: (m || '').toUpperCase(), moi: t || '' })).filter((x) => x.moi && cu.get(x.ma) && cu.get(x.ma).normalize('NFC') !== x.moi.normalize('NFC')).map((x) => ({ ...x, cu: cu.get(x.ma) }));
+    };
     // xem trước: đếm số học sinh đọc được, cảnh báo mã không khớp lớp; nút Lưu chỉ sáng khi có dữ liệu
     const xem = () => {
       const dong = nd.querySelector('#ta').value.split(/\r\n|\r|\n/).map((l) => l.split(/\t|;|,/)[0].replace(/^﻿/, '').trim().toUpperCase()).filter((m) => /^[A-Z0-9]{2,6}-\d{1,3}$/.test(m));
@@ -266,6 +290,8 @@ ${st.lop}-02,
     };
     nd.querySelector('#ta').addEventListener('input', xem);
     nd.querySelector('#go').addEventListener('click', async (e) => {
+      const doi = await doiTen().catch(() => []);
+      if (doi.length && !(await xacNhan(`${doi.length} học sinh đang có họ tên khác với tệp, lưu sẽ ĐỔI TÊN: ${doi.slice(0, 5).map((x) => `${x.ma}: ${x.cu} → ${x.moi}`).join('; ')}${doi.length > 5 ? '; …' : ''}. Vẫn lưu?`, 'Đổi tên và lưu'))) return;
       const r = await lam(e.target, () => post('/hoc-sinh/nhap-csv', { lop_id: st.lop, csv: nd.querySelector('#ta').value }));
       if (!r) return;
       const moi = r.ket_qua.filter((k) => k.pin).length; const loi = r.ket_qua.filter((k) => k.loi);

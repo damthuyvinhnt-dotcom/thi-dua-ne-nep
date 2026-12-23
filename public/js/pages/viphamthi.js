@@ -1,10 +1,10 @@
 // VI PHẠM QUY CHẾ THI / THÁI ĐỘ SAI TRONG KỲ THI CHUNG (1.53.0): sổ học sinh vi phạm theo từng kỳ thi + ảnh biên bản.
 // Nhà trường chốt 15/11/2026: mỗi học sinh vi phạm, mỗi lần, trừ 30 điểm vào TỔNG ĐIỂM HỌC KỲ của lớp
 // (thi giữa kỳ I, thi học kỳ I → học kỳ I; thi giữa kỳ II, thi học kỳ II → học kỳ II). Máy chủ tự trừ ở mục Tổng hợp → Học kỳ.
-import { get, post, del } from '../api.js';
+import { get, post, put, del } from '../api.js';
 import { thuNhoAnh } from './_anh.js';
 import { S } from '../app.js';
-import { esc, lam, toast, tabs, xacNhan, xemAnhTo } from '../ui.js';
+import { esc, lam, toast, tabs, xacNhan, xemAnhTo, hopThoai, giaTri } from '../ui.js';
 
 const KY = [['gk1', 'Thi giữa kỳ I'], ['hk1', 'Thi học kỳ I'], ['gk2', 'Thi giữa kỳ II'], ['hk2', 'Thi học kỳ II']];
 const LOAI = { quy_che: 'Vi phạm quy chế thi', thai_do: 'Thái độ sai trong kỳ thi chung' };
@@ -37,7 +37,7 @@ export async function render(root) {
       <h3 style="margin:14px 0 6px">Ảnh đã lưu</h3>
       <div class="row" style="gap:12px;flex-wrap:wrap">${data.anh.map((a) => `<div style="width:150px"><img src="/api/vi-pham-thi/anh/${a.id}" data-xem="/api/vi-pham-thi/anh/${a.id}" alt="Ảnh vi phạm #${a.id}" title="Bấm để xem to" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small muted">${esc(String(a.tao_luc).slice(0, 16))}</div><button class="btn sm ghost" data-xa="${a.id}" type="button">Xoá ảnh</button></div>`).join('') || '<span class="muted small">Chưa có ảnh nào.</span>'}</div></div>
       <div class="card"><h2>${esc(tenKy())}</h2>
-      <p class="small muted">Ghi học sinh <b>vi phạm quy chế thi</b> hoặc <b>thái độ sai trong kỳ thi chung</b> của kỳ thi này. Mỗi học sinh, mỗi lần: <b>trừ ${DIEM_TRU} điểm vào tổng điểm Học kỳ ${hkCua(st.ky)}</b> của lớp (máy tự trừ ở mục <i>Tổng hợp → Học kỳ</i>). Nhập từng học sinh rồi bấm <b>Thêm vào danh sách</b> (dòng màu vàng là <b>chưa lưu</b>), nhập xong cả danh sách thì bấm <b>💾 Lưu danh sách</b>. Dòng đã lưu mà ghi nhầm thì bấm ✕ để xoá, điểm được cộng lại ngay.</p>
+      <p class="small muted">Ghi học sinh <b>vi phạm quy chế thi</b> hoặc <b>thái độ sai trong kỳ thi chung</b> của kỳ thi này. Mỗi học sinh, mỗi lần: <b>trừ ${DIEM_TRU} điểm vào tổng điểm Học kỳ ${hkCua(st.ky)}</b> của lớp (máy tự trừ ở mục <i>Tổng hợp → Học kỳ</i>). Nhập từng học sinh rồi bấm <b>Thêm vào danh sách</b> (dòng màu vàng là <b>chưa lưu</b>), nhập xong cả danh sách thì bấm <b>💾 Lưu danh sách</b>. Dòng đã lưu mà ghi nhầm thì bấm <b>Sửa</b> để chỉnh, hoặc ✕ để xoá; điểm của lớp tính lại ngay.</p>
       <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap">
         <div><label for="vLop">Lớp</label><select id="vLop">${S.lops.map((l) => `<option value="${l.id}" ${l.id === st.lop ? 'selected' : ''}>${esc(l.ten || l.id)}</option>`).join('')}</select></div>
         <div style="min-width:220px"><label for="vHs">Học sinh (chọn trong danh sách lớp)</label><select id="vHs"><option value="">— chọn học sinh —</option>${dsHs.map((h) => `<option value="${esc(h.ma)}">${Number(h.ma.split('-').pop())}. ${esc(h.ho_ten || h.ma)}</option>`).join('')}</select></div>
@@ -46,7 +46,7 @@ export async function render(root) {
         <div style="flex:1 1 200px"><label for="vNd">Ghi chú (môn thi, nội dung vi phạm)</label><input id="vNd" placeholder="Ví dụ: Môn Toán, mang tài liệu vào phòng thi" autocomplete="off"></div>
         <button class="btn sec" id="vThem" type="button">➕ Thêm vào danh sách</button></div>
       <div class="tw" style="margin-top:12px"><table class="table-in"><thead><tr><th>STT</th><th>Họ và tên học sinh</th><th>Lớp</th><th>Loại vi phạm</th><th>Ghi chú</th><th>Điểm trừ lớp</th><th></th></tr></thead><tbody>
-      ${data.ds.map((v, i) => `<tr><td>${i + 1}</td><td><b>${esc(v.ho_ten)}</b> <span class="small muted">đã lưu</span></td><td>${esc(v.lop_id)}</td><td>${esc(LOAI[v.loai] || v.loai)}</td><td>${esc(v.noi_dung || '')}</td><td class="num"><span class="neg">−${DIEM_TRU}</span></td><td><button class="btn sm ghost" data-xoa="${v.id}" type="button" aria-label="Xoá dòng ${i + 1}">✕</button></td></tr>`).join('')}
+      ${data.ds.map((v, i) => `<tr><td>${i + 1}</td><td><b>${esc(v.ho_ten)}</b> <span class="small muted">đã lưu</span></td><td>${esc(v.lop_id)}</td><td>${esc(LOAI[v.loai] || v.loai)}</td><td>${esc(v.noi_dung || '')}</td><td class="num"><span class="neg">−${DIEM_TRU}</span></td><td style="white-space:nowrap"><button class="btn sm ghost" data-sua="${v.id}" type="button" aria-label="Sửa dòng ${i + 1}">Sửa</button> <button class="btn sm ghost" data-xoa="${v.id}" type="button" aria-label="Xoá dòng ${i + 1}">✕</button></td></tr>`).join('')}
       ${nhap.map((v, i) => `<tr style="background:#fff8d6"><td>${data.ds.length + i + 1}</td><td><b>${esc(v.ten)}</b> <span class="small" style="color:#9a6b00">chưa lưu</span></td><td>${esc(v.lop_id)}</td><td>${esc(LOAI[v.loai])}</td><td>${esc(v.noi_dung || '')}</td><td class="num"><span class="neg">−${DIEM_TRU}</span></td><td><button class="btn sm ghost" data-bo="${i}" type="button" aria-label="Bỏ dòng chưa lưu ${i + 1}">✕</button></td></tr>`).join('')}
       ${data.ds.length + nhap.length ? '' : '<tr><td colspan="7" class="muted">Chưa có học sinh vi phạm trong kỳ thi này.</td></tr>'}
       </tbody></table></div>
@@ -59,6 +59,7 @@ export async function render(root) {
     q('#vLuu').addEventListener('click', (e) => luuDs(e.target));
     nd.querySelectorAll('[data-bo]').forEach((b) => b.addEventListener('click', () => { nhap.splice(Number(b.dataset.bo), 1); ve(); }));
     q('#vTen').addEventListener('keydown', (e) => { if (e.key === 'Enter') them(q); });
+    nd.querySelectorAll('[data-sua]').forEach((b) => b.addEventListener('click', () => suaDong(data.ds.find((v) => String(v.id) === b.dataset.sua))));
     nd.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá dòng vi phạm này? Điểm của lớp được cộng lại.', 'Xoá') && await lam(b, () => del(`/vi-pham-thi/${b.dataset.xoa}`), 'Đã xoá') !== undefined) await tai(); }));
     nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, `Ảnh vi phạm ${tenKy()}`)));
     nd.querySelectorAll('[data-xa]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá ảnh này?', 'Xoá') && await lam(b, () => del(`/vi-pham-thi/anh/${b.dataset.xa}`), 'Đã xoá ảnh') !== undefined) await tai(); }));
@@ -68,6 +69,30 @@ export async function render(root) {
     veChon();
   }
 
+  /** 1.105.0: sửa một dòng đã lưu. Lưu không được thì hộp vẫn mở, chữ đã gõ còn nguyên. */
+  async function suaDong(v) {
+    if (!v) return;
+    const chonHs = (ds, lop) => {
+      const cu = v.hs_ma && lop === v.lop_id; const co = cu && ds.some((h) => h.ma === v.hs_ma);
+      return `<option value="">— không chọn, gõ họ tên ở ô bên —</option>${cu && !co ? `<option value="${esc(v.hs_ma)}" selected>${esc(v.ho_ten)} (không còn trong danh sách lớp)</option>` : ''}${ds.map((h) => `<option value="${esc(h.ma)}" ${cu && h.ma === v.hs_ma ? 'selected' : ''}>${Number(h.ma.split('-').pop())}. ${esc(h.ho_ten || h.ma)}</option>`).join('')}`;
+    };
+    const layDs = async (lop) => (await get(`/hoc-sinh?lop_id=${lop}`)).filter((h) => h.hoat_dong).sort((a, b) => Number(a.ma.split('-').pop()) - Number(b.ma.split('-').pop()));
+    let ds0; try { ds0 = await layDs(v.lop_id); } catch (e) { toast(e.message, 'bad'); return; }
+    const ok = await hopThoai(`<h3 style="margin-top:0">Sửa dòng vi phạm</h3><form><div class="fgrid">
+      <div><label for="sKy">Kỳ thi</label><select id="sKy" name="ky_thi">${KY.map(([k, t]) => `<option value="${k}" ${k === st.ky ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label for="sLop">Lớp</label><select id="sLop" name="lop_id">${S.lops.map((l) => `<option value="${l.id}" ${l.id === v.lop_id ? 'selected' : ''}>${esc(l.ten || l.id)}</option>`).join('')}</select></div>
+      <div><label for="sHs">Học sinh</label><select id="sHs" name="hs_ma">${chonHs(ds0, v.lop_id)}</select></div>
+      <div><label for="sTen">Họ tên (khi không chọn trong danh sách)</label><input id="sTen" name="ho_ten" maxlength="80" autocomplete="off" value="${v.hs_ma ? '' : esc(v.ho_ten)}"></div>
+      <div><label for="sLoai">Loại vi phạm</label><select id="sLoai" name="loai">${Object.entries(LOAI).map(([k, t]) => `<option value="${k}" ${k === v.loai ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="full"><label for="sNd">Ghi chú (môn thi, nội dung vi phạm)</label><input id="sNd" name="noi_dung" maxlength="300" autocomplete="off" value="${esc(v.noi_dung || '')}" style="width:100%"></div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn ghost" data-dong="no">Thôi</button><button class="btn">Lưu</button></div></form>`, { onMo: (m, dong) => {
+        const hs = m.querySelector('#sHs'); const ten = m.querySelector('#sTen'); const nut = m.querySelector('form .btn:not(.ghost)');
+        const khoa = () => { ten.disabled = !!hs.value; if (hs.value) ten.value = ''; }; khoa(); hs.addEventListener('change', khoa);
+        m.querySelector('#sLop').addEventListener('change', async (e) => { const lop = e.target.value; nut.disabled = true; hs.innerHTML = '<option value="">Đang tải…</option>'; let ds = []; try { ds = await layDs(lop); } catch (er) { toast(er.message, 'bad'); } if (e.target.value !== lop) return; hs.innerHTML = chonHs(ds, lop); khoa(); nut.disabled = false; });
+        m.querySelector('form').addEventListener('submit', async (e) => { e.preventDefault(); const r = await lam(nut, () => put(`/vi-pham-thi/${v.id}`, giaTri(e.target)), 'Đã sửa. Điểm học kỳ của lớp đã tính lại'); if (r) { for (const n of r.nhac || []) toast(n, 'bad'); dong(true); } });
+      } });
+    if (ok) await taiGiuO();
+  }
   /** Thêm một học sinh vào danh sách chờ (chưa ghi vào hệ thống). */
   function them(q) {
     const hs = q('#vHs').value; const ten = q('#vTen').value.trim();
@@ -109,7 +134,10 @@ export async function render(root) {
     o.value = '';
     if (ky !== st.ky) return;
     if (!ok) { chon.push({ f, url: URL.createObjectURL(f) }); veChon(); return; }
-    // chỉ tải lại phần ảnh: giữ nguyên lớp, học sinh, ghi chú đang nhập dở
+    await taiGiuO();
+  }
+  /** Tải lại số liệu nhưng giữ nguyên lớp, học sinh, ghi chú đang nhập dở. */
+  async function taiGiuO() {
     const dang = Object.fromEntries(['vHs', 'vTen', 'vLoai', 'vNd'].map((id) => [id, nd.querySelector(`#${id}`)?.value]));
     await tai();
     for (const [id, v] of Object.entries(dang)) { const x = nd.querySelector(`#${id}`); if (x && v != null) x.value = v; }

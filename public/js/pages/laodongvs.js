@@ -172,11 +172,25 @@ export async function render(root) {
         taiDs();
       });
     }
+    /** 1.105.0: sửa đủ các ô của một buổi lao động đã lưu. Lưu không được thì hộp vẫn mở, chữ đã gõ còn nguyên. */
+    async function suaLd(x) {
+      const o = (ten, nhan, v, max) => `<div class="full"><label for="s_${ten}">${nhan}</label><input id="s_${ten}" name="${ten}" maxlength="${max}" value="${esc(v || '')}" style="width:100%"></div>`;
+      const ok = await hopThoai(`<h3 style="margin-top:0">Sửa buổi lao động</h3><form><div class="fgrid">
+        <div><label for="s_ngay">Ngày</label><input id="s_ngay" name="ngay" type="date" value="${esc(x.ngay)}" required></div><div><label for="s_lop">Lớp</label><select id="s_lop" name="lop_id" required>${optionsLop(S.lops, x.lop_id)}</select></div>
+        <div><label for="s_kq">Kết quả</label><select id="s_kq" name="ket_qua">${Object.entries(LD).map(([v, t]) => `<option value="${v}" ${x.ket_qua === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        ${o('noi_dung', 'Nội dung công việc', x.noi_dung, 300)}${o('dung_cu', 'Dụng cụ', x.dung_cu, 200)}${o('phu_trach', 'Người phụ trách', x.phu_trach, 100)}${o('ghi_chu', 'Ghi chú', x.ghi_chu, 200)}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn ghost" data-dong="no">Thôi</button><button class="btn">Lưu</button></div></form>`, { onMo: (m, dong) => m.querySelector('form').addEventListener('submit', async (e) => {
+          e.preventDefault(); const r = await lam(e.submitter, () => put(`/lao-dong/${x.id}`, { ...giaTri(e.target), sua_ca_dong: true }), null);
+          if (r) { toast(Number(r.hoc_ky) === st.hk ? 'Đã sửa buổi lao động' : `Đã sửa. Ngày mới thuộc học kỳ ${r.hoc_ky === 2 ? 'II' : 'I'}, buổi này đã chuyển sang danh sách học kỳ đó`, 'ok'); dong(true); }
+        }) });
+      if (ok) taiDs();
+    }
     async function taiDs() {
       const ds = await get(`/lao-dong?hoc_ky=${st.hk}`);
       q('#dsl').innerHTML = bang([{ t: 'Ngày', k: (x) => ngayVN(x.ngay) }, { t: 'Lớp', k: 'lop_id' }, { t: 'Nội dung', k: 'noi_dung' }, { t: 'Dụng cụ', k: 'dung_cu' }, { t: 'Phụ trách', k: 'phu_trach' },
         { t: 'Kết quả', k: (x) => `<select data-kq="${x.id}" style="min-width:140px">${Object.entries(LD).map(([v, t]) => `<option value="${v}" ${x.ket_qua === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` },
-        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` }], ds, { trong: 'Chưa có lịch lao động.' });
+        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}${S.user.quyen?.ldvs_cl ? `<button class="btn sm ghost" data-suald="${x.id}">Sửa</button> ` : ''}<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` }], ds, { trong: 'Chưa có lịch lao động.' });
+      q('#dsl').querySelectorAll('[data-suald]').forEach((b) => b.addEventListener('click', () => suaLd(ds.find((x) => String(x.id) === b.dataset.suald))));
       q('#dsl').querySelectorAll('[data-kq]').forEach((s) => s.addEventListener('change', () => lam(s, () => put(`/lao-dong/${s.dataset.kq}`, { ket_qua: s.value }), 'Đã cập nhật')));
       q('#dsl').querySelectorAll('[data-anh]').forEach((b) => b.addEventListener('click', () => xemAnh(b.dataset.anh)));
       q('#dsl').querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá buổi lao động này?', 'Xoá')) { await lam(b, () => del(`/lao-dong/${b.dataset.x}`), 'Đã xoá'); taiDs(); } }));

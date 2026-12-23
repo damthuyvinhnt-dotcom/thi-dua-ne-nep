@@ -15,8 +15,8 @@ export async function render(root) {
       <p class="small muted">Chọn một trong ba cách. Máy đọc ra bảng xem trước để kiểm tra, sửa rồi mới lưu. Mỗi dòng cần có <b>mã lớp</b> (VD 10A1), <b>họ tên GVCN</b> và nên có thêm <b>môn dạy</b> (cột Môn).</p>
       <div class="fgrid">
         <div><label for="fx">1. File Excel (.xlsx) hoặc .csv</label><input id="fx" type="file" accept=".xlsx,.csv,.txt,.tsv"></div>
-        <div><label for="fa">2. Ảnh chụp danh sách GVCN (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="hint">Danh sách dài chụp nhiều ảnh: giữ Ctrl để chọn cùng lúc.</div></div>
-        <div class="full" style="grid-column:span 2"><label for="dan">3. Hoặc dán chữ từ Excel / Word (mỗi dòng một lớp, cột Lớp và cột Họ tên)</label>
+        <div><label for="fa">2. Ảnh chụp danh sách GVCN (chọn được nhiều ảnh)</label><input id="fa" type="file" accept="image/*" multiple><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px"><label class="btn sm sec" for="faChup" style="cursor:pointer">📷 Chụp ảnh</label><input id="faChup" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><span class="small muted">Trên điện thoại mở thẳng máy ảnh. Danh sách nhiều tờ: lưu xong tờ này rồi chụp tờ tiếp.</span></div><div class="hint">Danh sách dài chụp nhiều ảnh: giữ Ctrl để chọn cùng lúc.</div></div>
+        <div class="full" style="grid-column:1/-1"><label for="dan">3. Hoặc dán chữ từ Excel / Word (mỗi dòng một lớp, cột Lớp và cột Họ tên)</label>
           <p class="small muted" style="margin:0 0 4px">Mở file Excel/Word, <b>bôi đen</b> các ô Lớp – Họ tên – Môn, bấm <b>Ctrl+C</b>, bấm vào ô dưới, bấm <b>Ctrl+V</b>, rồi bấm “Đọc phần đã dán”. Kéo thả cả tệp vào ô này cũng được.</p>
           <textarea id="dan" style="min-height:90px" placeholder="10A1&#9;Nguyễn Thị Hoa&#10;10A2&#9;Trần Văn Bình"></textarea>
           <div class="row" style="margin-top:6px"><button class="btn sec sm" id="docDan" type="button">Đọc phần đã dán</button></div></div></div>
@@ -128,6 +128,11 @@ export async function render(root) {
       } catch (err) { bao(''); toast(err.message || 'Không đọc được ảnh', 'bad'); }
     };
     root.querySelector('#fa').addEventListener('change', async (e) => { const tep = [...e.target.files]; if (tep.length) await docAnh(tep); e.target.value = ''; });
+    root.querySelector('#faChup').addEventListener('change', async (e) => { // 1.105.0: chụp bằng máy ảnh điện thoại, đọc như ảnh chọn từ tệp
+      const f = e.target.files[0]; if (!f) return;
+      if (root.querySelector('#luuNhap') && !(await xacNhan('Bảng xem trước đang có danh sách chưa lưu. Đọc ảnh mới sẽ thay bảng này. Tiếp tục?', 'Đọc ảnh mới'))) { e.target.value = ''; return; }
+      await docAnh([f]); e.target.value = '';
+    });
   }
   veDs();
 }

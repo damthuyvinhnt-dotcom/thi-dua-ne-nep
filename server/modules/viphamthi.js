@@ -42,6 +42,31 @@ function register(r) {
     return { id, nhac };
   });
 
+  /** 1.105.0: sửa một dòng đã lưu (kỳ thi, lớp, học sinh, loại, ghi chú). Người ghi, ngày ghi giữ nguyên. */
+  r.put('/api/vi-pham-thi/:id', { roles: ['bch', 'bgh'] }, ({ user, params, body }) => {
+    const v = db.get('SELECT * FROM vi_pham_thi WHERE id = ? AND da_xoa = 0', params.id);
+    if (!v) throw new HttpError(404, 'Không tìm thấy dòng này (có thể người khác vừa xoá). Tải lại trang rồi thử lại.');
+    const ky = batKy(body.ky_thi ?? v.ky_thi); const lop = batLop(body.lop_id);
+    if (!LOAI[body.loai]) throw new HttpError(400, 'Loại vi phạm không hợp lệ');
+    const hsMa = chuoi(body.hs_ma, 30) || null; let hoTen = chuoi(body.ho_ten, 80);
+    if (hsMa && hsMa === v.hs_ma && lop.id === v.lop_id) hoTen = v.ho_ten; // không đổi học sinh: giữ nguyên, kể cả em đã chuyển đi
+    else if (hsMa) {
+      const h = db.get('SELECT lop_id, ho_ten FROM hs WHERE ma = ? AND hoat_dong = 1', hsMa);
+      if (!h) throw new HttpError(400, `Mã học sinh "${hsMa}" chưa có trong danh sách`);
+      if (h.lop_id !== lop.id) throw new HttpError(400, `Học sinh ${hsMa} thuộc lớp ${h.lop_id}, không phải lớp ${lop.id}`);
+      hoTen = h.ho_ten || hsMa;
+    }
+    if (!hoTen) throw new HttpError(400, 'Cần chọn học sinh trong danh sách hoặc gõ họ tên học sinh vi phạm');
+    const nhac = [];
+    if (hsMa !== v.hs_ma || hoTen !== v.ho_ten || ky !== v.ky_thi || lop.id !== v.lop_id) {
+      if (db.get('SELECT 1 FROM vi_pham_thi WHERE ky_thi = ? AND lop_id = ? AND da_xoa = 0 AND id <> ? AND (hs_ma = ? OR ho_ten = ?)', ky, lop.id, v.id, hsMa, hoTen)) nhac.push(`${hsMa || hoTen} (${lop.id}) đã có dòng khác trong danh sách vi phạm ${KY[ky]}. Nếu là cùng một lần thì xoá bớt một dòng.`);
+      if (hsMa && db.get("SELECT 1 FROM ghi_nhan g JOIN tuan t ON t.id = g.tuan_id WHERE g.ma_loi = 'QUY_CHE_THI' AND g.hs_ma = ? AND g.da_xoa = 0 AND t.hoc_ky = ?", hsMa, ky.endsWith('1') ? 1 : 2)) nhac.push(`${hsMa} đã bị trừ "Vi phạm quy chế thi" ở số liệu tuần. Nếu là cùng một lần thì xoá một bên để lớp khỏi bị trừ hai lần.`);
+    }
+    db.run('UPDATE vi_pham_thi SET ky_thi = ?, lop_id = ?, hs_ma = ?, ho_ten = ?, loai = ?, noi_dung = ? WHERE id = ?', ky, lop.id, hsMa, hoTen, body.loai, chuoi(body.noi_dung, 300), v.id);
+    ghiNhatKy(user, 'Sửa vi phạm kỳ thi', `${KY[ky]} · ${lop.id}`, `dòng #${v.id}: ${KY[v.ky_thi]} · ${v.lop_id} · ${v.hs_ma || 'không mã'} · ${LOAI[v.loai]} → ${KY[ky]} · ${lop.id} · ${hsMa || 'không mã'} · ${LOAI[body.loai]}`);
+    return { ok: true, nhac };
+  });
+
   r.del('/api/vi-pham-thi/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {
     const v = db.get('SELECT * FROM vi_pham_thi WHERE id = ? AND da_xoa = 0', params.id);
     if (!v) throw new HttpError(404, 'Không tìm thấy dòng này');

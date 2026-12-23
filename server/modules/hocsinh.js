@@ -120,6 +120,13 @@ function register(r) {
     return { __raw: { type: 'text/csv; charset=utf-8', body: csv(dong), filename: `vi-pham-hoc-sinh-${lopIds.length === 1 ? lopIds[0] : 'ca-truong'}-${chiTiet ? 'chi-tiet' : 'theo-tuan'}.csv` } };
   });
 
+  /** 1.105.0: số thứ tự lớn nhất lớp từng dùng (kể cả em đã chuyển đi còn ghi nhận cũ) để cấp mã mới không trùng người cũ. */
+  r.get('/api/hoc-sinh/so-lon-nhat', { roles: ['bch'] }, ({ user, query }) => {
+    const lop = batLop(query.lop_id); quyenLop(user, lop.id);
+    const so = (ma) => (String(ma || '').startsWith(`${lop.id}-`) ? Number(String(ma).slice(lop.id.length + 1)) || 0 : 0);
+    const ds = ['hs WHERE ma', 'ghi_nhan WHERE hs_ma', 'vi_pham_thi WHERE hs_ma'].flatMap((b) => db.all(`SELECT DISTINCT ${b.split(' ').pop()} AS m FROM ${b} LIKE ?`, `${lop.id}-%`));
+    return { so: ds.reduce((a, x) => Math.max(a, so(x.m)), 0) };
+  });
   r.get('/api/hoc-sinh/thong-ke', () => db.all('SELECT lop_id, COUNT(*) so_hs FROM hs WHERE hoat_dong = 1 GROUP BY lop_id'));
 
   /**

@@ -158,6 +158,16 @@ function register(r) {
     const l = db.get('SELECT * FROM lao_dong WHERE id = ? AND da_xoa = 0', params.id);
     if (!l) throw new HttpError(404, 'Không tìm thấy buổi lao động');
     if (!KET_QUA_LD.includes(body.ket_qua)) throw new HttpError(400, 'Kết quả không hợp lệ');
+    if (body.sua_ca_dong === true) { // 1.105.0: nút Sửa — đủ các ô. Đổi ngày thì học kỳ theo tuần chứa ngày mới (chưa có tuần thì giữ học kỳ cũ)
+      const lop = batLop(body.lop_id); const ngay = batNgay(body.ngay); const nd = chuoi(body.noi_dung, 300);
+      if (!nd) throw new HttpError(400, 'Cần ghi nội dung công việc');
+      if (db.get('SELECT 1 FROM lao_dong WHERE ngay=? AND lop_id=? AND noi_dung=? AND da_xoa=0 AND id<>?', ngay, lop.id, nd, l.id)) throw new HttpError(409, `Lớp ${lop.id} đã có buổi lao động giống hệt trong ngày này`);
+      const hk = ngay === l.ngay ? l.hoc_ky : (tuanChuaNgay(ngay)?.hoc_ky ?? l.hoc_ky);
+      db.run('UPDATE lao_dong SET ngay = ?, hoc_ky = ?, lop_id = ?, noi_dung = ?, dung_cu = ?, phu_trach = ?, ket_qua = ?, ghi_chu = ? WHERE id = ?',
+        ngay, hk, lop.id, nd, chuoi(body.dung_cu, 200), chuoi(body.phu_trach, 100), body.ket_qua, chuoi(body.ghi_chu, 200), l.id);
+      ghiNhatKy(user, 'Sửa buổi lao động', lop.id, `#${l.id}: ${l.ngay} ${l.lop_id} ${l.ket_qua} → ${ngay} ${lop.id} ${body.ket_qua}`);
+      return { ok: true, hoc_ky: hk };
+    }
     db.run('UPDATE lao_dong SET ket_qua = ?, ghi_chu = ? WHERE id = ?', body.ket_qua, chuoi(body.ghi_chu ?? l.ghi_chu, 200), l.id);
     ghiNhatKy(user, 'Cập nhật kết quả lao động', l.lop_id, `${l.ngay}: ${body.ket_qua}`);
     return { ok: true };
