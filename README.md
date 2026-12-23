@@ -549,6 +549,13 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.102.0 (23/12/2026)
+
+- **Ghi thẳng học tập, giờ học (tab *BCH ghi trực tiếp*) chỉ dành cho đồng chí BCH được giao "Duyệt thi đua tuần" và quản trị viên** (sếp chốt 23/12/2026), vì ghi ở đây vào điểm ngay, không qua bước duyệt. Thay cho dòng "ghi học tập trực tiếp như cũ" của 1.101.0.
+  - Chặn ở máy chủ (`batGhiHocTap`): ghi từng dòng, ghi theo lô, xoá dòng học tập, lưu và xoá giờ học.
+  - BCH không được giao: tab chỉ xem (giờ học, các dòng đã ghi), có ghi tên đồng chí được giao; vẫn nhập, xoá nề nếp như cũ. Chưa giao cho ai thì mọi BCH ghi được như cũ.
+  - Không đổi công thức, không đổi số liệu đã có. Thử: `tests/giao-nhiem-vu.js`.
+
 ## 1.101.0 (23/12/2026)
 
 - **Chỉ đồng chí BCH được giao mới làm được việc của nhiệm vụ** (sếp chốt 23/12/2026). Trước đó duyệt, trả lại, hoàn tác và nhập lao động – vệ sinh, chất lượng thi đã giới hạn; nay khoá nốt các chỗ còn hở:

@@ -107,7 +107,7 @@ export async function render(root) {
     const veTrang = async () => {
       const box = nd.querySelector('#trangCs'); box.innerHTML = '';
       if (!(S.user.can_su || coPhien())) {
-        box.innerHTML = vt === 'admin' ? '' : '<div class="note small">Học tập &amp; giờ học do <b>cán sự từng lớp</b> nhập. Muốn ghi lỗi hoặc điểm tốt thẳng vào điểm (không qua cán sự), dùng tab <b>BCH ghi trực tiếp</b>.</div>';
+        box.innerHTML = vt === 'admin' ? '' : '<div class="note small">Học tập &amp; giờ học do <b>cán sự từng lớp</b> nhập. Muốn ghi lỗi hoặc điểm tốt thẳng vào điểm (không qua cán sự), dùng tab <b>BCH ghi trực tiếp</b>' + (ghiHtDuoc() ? '' : ' (chỉ đồng chí được giao duyệt thi đua tuần)') + '.</div>';
         return;
       }
       try { await (await import(`./cansu.js?v=${banDung()}`)).render(box); box.querySelector('#doiLop')?.closest('.fgrid')?.remove(); } catch (e) { box.innerHTML = `<div class="card"><div class="note bad small">Không mở được trang nhập của cán sự: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại.</div></div>`; }
@@ -120,10 +120,13 @@ export async function render(root) {
     }
     await veTrang();
   }
+  // 1.102.0 (sếp chốt 23/12/2026): ghi thẳng học tập, giờ học chỉ dành cho đ/c được giao duyệt và quản trị viên; BCH khác chỉ xem (máy chủ cũng chặn)
+  const ghiHtDuoc = () => vt === 'admin' || !!S.user.quyen?.duyet;
   function ghiTruc(nd) {
+    if (!ghiHtDuoc()) nd.insertAdjacentHTML('beforeend', `<div class="note warn small">Tab này <b>chỉ xem</b>. Ghi thẳng điểm học tập và giờ học là việc của đồng chí được giao duyệt thi đua tuần${S.user.giao?.duyet?.length ? `: <b>${esc(S.user.giao.duyet.join(', '))}</b>` : ''}. Phát hiện số liệu sai thì báo đồng chí được giao hoặc quản trị viên.</div>`);
     const gh = nd.appendChild(document.createElement('div')); const bt = nd.appendChild(document.createElement('div')); const det = nd.appendChild(document.createElement('details')); det.className = 'card';
-    det.innerHTML = '<summary><b>Ghi riêng từng học sinh (theo mã HS) · xem và xoá các dòng đã ghi</b></summary>'; const lo = det.appendChild(document.createElement('div'));
-    gioHoc(gh); bangHocTap(bt).catch((e) => { bt.innerHTML = `<div class="card"><div class="note bad small">Bảng học tập bị lỗi: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại.</div></div>`; }); formGhiNhan(lo, 'hoctap');
+    det.innerHTML = '<summary><b>' + (ghiHtDuoc() ? 'Ghi riêng từng học sinh (theo mã HS) · xem và xoá các dòng đã ghi' : 'Xem các dòng đã ghi trong tuần') + '</b></summary>'; const lo = det.appendChild(document.createElement('div'));
+    gioHoc(gh); if (ghiHtDuoc()) bangHocTap(bt).catch((e) => { bt.innerHTML = `<div class="card"><div class="note bad small">Bảng học tập bị lỗi: ${esc(e.message || e)}. Bấm Ctrl+F5 rồi thử lại.</div></div>`; }); formGhiNhan(lo, 'hoctap');
   }
 
   // ------- Biểu mẫu ghi lỗi dùng cho cả nề nếp và học tập
@@ -144,7 +147,8 @@ export async function render(root) {
         <div><label class="chk"><input type="checkbox" name="cho_phep_trung"> Cho phép ghi trùng trong ngày</label></div>
         <div><button class="btn">💾 Lưu</button><div class="hint">Bấm Lưu để ghi vào tuần; điểm được trừ/cộng ngay vào điểm tuần của lớp.</div></div></div></form></div>
       <div class="card"><div class="row between"><h2 style="margin:0">Các dòng đã ghi trong tuần</h2><div style="min-width:170px"><select class="loc">${optionsLop(S.lops, '', { })}</select></div></div><div class="ds"></div></div>`);
-    const f = nd.querySelector('form.fn');
+    const f = nd.querySelector('form.fn'); const chiXem = nhom === 'hoctap' && !ghiHtDuoc();
+    if (chiXem) f.closest('.card').hidden = true;
     const card = f.closest('.card').nextElementSibling; const dsEl = card.querySelector('.ds'); const loc = card.querySelector('.loc');
     const hint = f.querySelector('.un');
     f.ma_loi.addEventListener('change', () => {
@@ -176,7 +180,7 @@ export async function render(root) {
         { t: 'Học sinh', k: (g) => (g.hs_ma ? `<span class="code">${esc(g.hs_ma)}</span>${g.hs_ten ? ' ' + esc(g.hs_ten) : ''}` : '—') },
         { t: 'Điểm', k: (g) => (g.kieu === 'bac' ? '<span class="muted small">theo bậc</span>' : dau((g.nhom.endsWith('_tru') ? -1 : 1) * g.diem_don * g.so_luong)), num: true },
         { t: 'Người ghi', k: (g) => esc(g.nguoi_ghi_ten || '') },
-        { t: '', k: (g) => (vt !== 'gvcn' || g.nguoi_ghi === (S.user.id ?? null) ? `<button class="btn sm ghost" data-xoa="${g.id}">Xoá</button>` : '') }, // lớp trực chỉ xoá dòng mình nhập
+        { t: '', k: (g) => (!chiXem && (vt !== 'gvcn' || g.nguoi_ghi === (S.user.id ?? null)) ? `<button class="btn sm ghost" data-xoa="${g.id}">Xoá</button>` : '') }, // lớp trực chỉ xoá dòng mình nhập
       ], dsGn, { trong: 'Chưa có dòng nào trong tuần này.' });
       dsEl.querySelectorAll('[data-xoa]').forEach((b) => b.addEventListener('click', async () => {
         if (await xacNhan('Xoá dòng ghi nhận này?', 'Xoá')) { await lam(b, () => del(`/ghi-nhan/${b.dataset.xoa}${bu() ? '?nhap_bu=1' : ''}`), 'Đã xoá'); tai(); }
@@ -519,6 +523,7 @@ export async function render(root) {
         if (r.con_lai) m.set(id, r.con_lai); else m.delete(id);
         dien(r.con_lai); toast(r.con_lai ? `Đã xoá phần sửa tay; lớp ${id} trở về giờ học trong báo cáo đã duyệt` : `Đã xoá giờ học của lớp ${id}`, 'ok');
       }));
+      if (!ghiHtDuoc()) { card.querySelectorAll('tbody input').forEach((i) => { i.disabled = true; }); card.querySelectorAll('[data-luu-gio], [data-xoa-gio]').forEach((b) => { b.style.display = 'none'; }); }
     };
     ve();
   }

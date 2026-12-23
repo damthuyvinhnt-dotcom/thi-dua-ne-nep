@@ -6,6 +6,8 @@ const { ghiNhatKy, kiemTraNhapTuan, layTuan, bat, batLop, batSo, batNgay, chuoi,
 
 const { xetTrungDienThoai, hoiDienThoai, nhacDienThoaiLop } = require('../trungdienthoai');
 
+/** 1.102.0 (sếp chốt 23/12/2026): BCH ghi thẳng học tập, giờ học = bỏ qua bước duyệt → chỉ đ/c được giao "Duyệt thi đua tuần" (chưa giao ai thì mọi BCH như cũ). Nề nếp không đổi. */
+const batGhiHocTap = (user, nhom) => { if (user.vai_tro === 'bch' && String(nhom || '').startsWith('hoctap')) batNhiemVu(user, 'duyet', ['bch']); };
 const NHOM = { nenep: ['nenep_tru', 'nenep_cong'], hoctap: ['hoctap_tru', 'hoctap_cong'] };
 // Từ 1.23.0 (sếp chốt 07/11/2026): HỌC TẬP do từng lớp tự nhập (cán sự) → BCH duyệt; lớp trực tuần chỉ nhập NỀ NẾP các lớp.
 const chanHocTapLopTruc = (user, nhom) => {
@@ -51,7 +53,7 @@ function register(r) {
     const lop = batLop(body.lop_id);
     const rule = db.get('SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1', body.ma_loi);
     if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, 'Mục này không nhập trực tiếp (hệ thống tự tính hoặc nhập ở bảng giờ học)');
-    chanHocTapLopTruc(user, rule.nhom);
+    chanHocTapLopTruc(user, rule.nhom); batGhiHocTap(user, rule.nhom);
     const { ngay, chuaRo } = layNgay(body.ngay, tuan, 'Ngày vi phạm/ghi nhận');
     const hsMa = chuoi(body.hs_ma, 30) || null;
     // có mã học sinh: số lượng = số LƯỢT của em đó (tối đa 50, như bảng tích của cán sự)
@@ -92,7 +94,7 @@ function register(r) {
     const dong = Array.isArray(body.dong) ? body.dong : [];
     if (!dong.length || dong.length > 400) throw new HttpError(400, 'Lô ghi nhận trống hoặc quá lớn (tối đa 400 dòng)');
     const hocTap = body.nhom === 'hoctap'; // bảng lỗi / điểm tốt học tập; mặc định là bảng tổng hợp nề nếp
-    if (hocTap) chanHocTapLopTruc(user, 'hoctap');
+    if (hocTap) { chanHocTapLopTruc(user, 'hoctap'); batGhiHocTap(user, 'hoctap'); }
     const nhan = hocTap ? `Từ bảng học tập tuần ${tuan.so_tuan}` : `Từ bảng tổng hợp nề nếp tuần ${tuan.so_tuan}`;
     const anhId = !hocTap && body.anh_id ? Number(body.anh_id) : null;
     const batAnh = (id) => { if (id && !db.get('SELECT 1 FROM anh_nen_nep WHERE id = ? AND tuan_id = ? AND da_xoa = 0', id, tuan.id)) throw new HttpError(400, 'Ảnh không thuộc tuần này hoặc đã bị huỷ'); return id || null; };
@@ -203,6 +205,7 @@ function register(r) {
     const tuan = layTuan(g.tuan_id);
     kiemTraNhapTuan(user, tuan, query.nhap_bu);
     if (user.vai_tro === 'gvcn' && g.nguoi_ghi !== user.id) throw new HttpError(403, 'Chỉ xoá được dòng do chính mình nhập');
+    batGhiHocTap(user, db.get('SELECT nhom FROM danh_muc_loi WHERE ma = ?', g.ma_loi)?.nhom);
     db.run('UPDATE ghi_nhan SET da_xoa = 1 WHERE id = ?', g.id);
     db.run('UPDATE ve_sinh SET da_xoa = 1 WHERE ghi_nhan_id = ?', g.id);
     ghiNhatKy(user, 'Xoá ghi nhận', `Tuần ${tuan.so_tuan} · ${g.lop_id}`, `${g.ma_loi} ×${g.so_luong}`);
@@ -214,7 +217,7 @@ function register(r) {
 
   r.put('/api/hoc-tap-tuan', ({ user, body }) => {
     const tuan = bat(layTuan(body.tuan_id), body.tuan_id);
-    kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap');
+    kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap'); batGhiHocTap(user, 'hoctap');
     const lop = batLop(body.lop_id);
     const g = {
       tong: batGio(body.tong_gio, 'Tổng số giờ thực học'),
@@ -236,7 +239,7 @@ function register(r) {
   // Lớp có báo cáo ĐÃ DUYỆT kèm giờ học: xoá phần BCH sửa tay, trả về đúng giờ trong báo cáo đã duyệt (muốn bỏ hẳn thì huỷ duyệt báo cáo).
   r.del('/api/hoc-tap-tuan', ({ user, query }) => {
     const tuan = bat(layTuan(query.tuan_id), query.tuan_id);
-    kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap');
+    kiemTraNhapTuan(user, tuan); chanHocTapLopTruc(user, 'hoctap'); batGhiHocTap(user, 'hoctap');
     const lop = batLop(query.lop_id);
     const cu = db.get('SELECT * FROM hoc_tap_tuan WHERE tuan_id = ? AND lop_id = ?', tuan.id, lop.id);
     if (!cu) throw new HttpError(404, `Lớp ${lop.id} chưa có số liệu giờ học ở tuần ${tuan.so_tuan}`);
