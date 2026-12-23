@@ -19,6 +19,9 @@ import unicodedata
 import cv2
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import khuon_so  # noqa: E402  (1.104.0: cắt theo khuôn in sẵn)
+
 GOC = os.environ.get('OCR_GOC', r'D:\THI-DUA-NAM-TRUC-OCR')
 _mo_hinh = None
 
@@ -993,6 +996,19 @@ def chon_chieu(im):
     return 0, im
 
 
+def theo_khuon(im):
+    """Ướm ảnh vào khuôn; lỗi bất kỳ → coi như không khớp để còn cách cũ."""
+    try:
+        return khuon_so.doc_trang(im)
+    except Exception:  # noqa: BLE001
+        return {'loai': ''}
+
+
+def loai_trang(im):
+    """'so' | 'tong_hop' | '' (chưa nhận ra) — 1.104.0."""
+    return theo_khuon(im)['loai']
+
+
 def cat_ngay(duong_dan, thu_dau=None):
     """Cắt phần cột 5 "Tên học sinh nghỉ" + cột 6 "Kiểm tra, đánh giá" của TỪNG NGÀY trong trang (không đọc chữ viết tay) —
     để bảng tích mục 2 hiện đúng ảnh của ngày đang xem (sếp yêu cầu 07/11/2026, bản 1.29.0).
@@ -1000,6 +1016,15 @@ def cat_ngay(duong_dan, thu_dau=None):
     im = cv2.imread(duong_dan)
     if im is None:
         raise ValueError('Không mở được ảnh')
+    t = theo_khuon(im)  # 1.104.0: ướm vào khuôn in sẵn của sổ trước; không khớp mới dùng cách dò đường kẻ cũ
+    if t['loai'] == 'so':
+        chac = bool(t.get('chac'))
+        if not chac:  # nhãn "Thứ …" lẹm ngoài ảnh: theo thứ tự ảnh, giao diện còn đối chiếu với trang kia của tuần
+            t['trang'] = 'B' if thu_dau == 5 else 'A'
+        return {'ngay': [{'thu': thu, 'chac': chac, 'net': net, 'anh': anh_nho(lam_ro(c), 1500, 86)} for thu, c, net in khuon_so.cat_cac_ngay(t)], 'loai': 'so', 'xoay': t['xoay']}
+    if t['loai'] == 'tong_hop':
+        c = khuon_so.cat_tong_hop(t)
+        return {'ngay': [], 'loai': 'tong_hop', 'xoay': t['xoay'], 'tong_hop': anh_nho(lam_ro(c), 1200, 88) if c is not None else ''}
     goc, im = chon_chieu(im)
     loai = phan_loai(im)
     if loai != 'so':  # trang Tổng hợp chung: không có ngày để cắt (1.33.0)
@@ -1016,6 +1041,8 @@ def cat_ngay(duong_dan, thu_dau=None):
     for i, n in enumerate(ra):
         if not n['thu']:
             n['thu'] = (ra[biet[0]]['thu'] + i - biet[0]) if biet else (thu_dau or 2) + i
+    if not biet:  # 1.104.0: không đọc được chữ "Thứ …" nào = không biết ảnh đang xoay chiều nào → thà không cắt còn hơn hiện mẩu ảnh sai chỗ
+        return {'ngay': [], 'loai': '', 'xoay': 0}
     return {'ngay': [n for n in ra if 2 <= n['thu'] <= 7 and n['anh']], 'loai': 'so', 'xoay': goc}
 
 
@@ -1036,7 +1063,7 @@ def main():
         try:
             if yc.get('kieu') == 'loai':
                 im_ = cv2.imread(yc['anh'])
-                kq = {'loai': phan_loai(chon_chieu(im_)[1]) if im_ is not None else ''}
+                kq = {'loai': loai_trang(im_) if im_ is not None else ''}
             else:
                 kq = cat_ngay(yc['anh'], yc.get('thu_dau')) if yc.get('kieu') == 'cat' else doc_anh(yc['anh'], yc.get('ten') or [], yc.get('thu_dau'))
             print(json.dumps({'id': yc.get('id'), 'ok': True, **kq}, ensure_ascii=False), flush=True)

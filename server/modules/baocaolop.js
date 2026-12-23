@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS bao_cao_lop (
 CREATE TABLE IF NOT EXISTS anh_bao_cao (
   id INTEGER PRIMARY KEY AUTOINCREMENT, bao_cao_id INTEGER NOT NULL, mime TEXT NOT NULL, du_lieu BLOB NOT NULL,
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')), da_xoa INTEGER NOT NULL DEFAULT 0)`);
+// 1.104.0: tìm ảnh theo báo cáo phải đọc hết bảng ảnh → trang duyệt chờ hơn 10 giây; có chỉ mục thì tức thì
+db.exec('CREATE INDEX IF NOT EXISTS ix_abc_bc ON anh_bao_cao(bao_cao_id, da_xoa)');
 // ten = tên tệp ảnh gốc (VD "tuần 1.3.jpg") để biết ảnh nào là trang có ô "Tổng hợp chung" của sổ đầu bài (bản 1.24.0)
 if (!db.all('PRAGMA table_info(anh_bao_cao)').some((c) => c.name === 'ten')) db.exec("ALTER TABLE anh_bao_cao ADD COLUMN ten TEXT NOT NULL DEFAULT ''");
 if (!db.all('PRAGMA table_info(anh_bao_cao)').some((c) => c.name === 'loai')) db.exec("ALTER TABLE anh_bao_cao ADD COLUMN loai TEXT NOT NULL DEFAULT ''"); // 1.33.0: máy nhận ra ảnh là trang ngày ('so') hay Tổng hợp chung ('tong_hop') theo nội dung, không theo tên tệp
@@ -185,6 +187,7 @@ async function catSdbTuAnh(a) {
   DANG_CAT.set(a.id, p);
   return p;
 }
+const anhCat = (x) => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,') && x.length < 900000;
 async function catSdbThat(a) {
   const cac = db.all('SELECT id FROM anh_bao_cao WHERE bao_cao_id = (SELECT bao_cao_id FROM anh_bao_cao WHERE id = ?) AND da_xoa = 0 ORDER BY id', a.id).map((x) => x.id);
   let r;
@@ -194,7 +197,9 @@ async function catSdbThat(a) {
     if (!/quá lâu|đã dừng|Không chạy được/.test(e.message)) { if (LOI_CAT.size > 300) LOI_CAT.delete(LOI_CAT.keys().next().value); LOI_CAT.set(a.id, { loi, luc: Date.now() }); }
     throw new HttpError(422, loi);
   }
-  const kq = { bat: true, anh_id: a.id, loai: r.loai || '', xoay: [90, 180, 270].includes(r.xoay) ? r.xoay : 0, ngay: (r.ngay || []).filter((n) => Number.isInteger(n.thu) && typeof n.anh === 'string' && n.anh.startsWith('data:image/jpeg;base64,') && n.anh.length < 600000).map((n) => ({ thu: n.thu, anh: n.anh, chac: n.chac !== false })) };
+  const kq = { bat: true, anh_id: a.id, loai: r.loai || '', xoay: [90, 180, 270].includes(r.xoay) ? r.xoay : 0, 
+    tong_hop: anhCat(r.tong_hop) ? r.tong_hop : '', // 1.104.0: ô Tổng hợp chung (cột 9–11) đã nắn thẳng
+    ngay: (r.ngay || []).filter((n) => Number.isInteger(n.thu) && anhCat(n.anh)).map((n) => ({ thu: n.thu, anh: n.anh, chac: n.chac !== false, net: Number(n.net) || 0 })) };
   if (r.loai) db.run('UPDATE anh_bao_cao SET loai = ? WHERE id = ?', r.loai, a.id);
   if (CAT_NHO.size > 300) CAT_NHO.delete(CAT_NHO.keys().next().value);
   CAT_NHO.set(a.id, kq);

@@ -462,6 +462,17 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.104.0 (23/12/2026)
+
+- **Ảnh sổ đầu bài cắt đúng từng thứ, mỗi thứ một ảnh rõ nét** (sếp yêu cầu 23/12/2026).
+  - *Theo ngày*: mỗi tab ngày hiện đúng khung 8 tiết của ngày đó, từ cột Sáng/Chiều, Tiết, Môn học, Tiết theo KHDH, Tên học sinh nghỉ đến Kiểm tra đánh giá; ảnh chụp ngang, ngược được xoay thẳng.
+  - Lớp gửi nhiều ảnh cùng một thứ: chỉ hiện **một** ảnh (đọc chắc thứ, đủ ngày, nét nhất). Các ảnh khác vẫn xem được ở khung *Ảnh sổ của lớp*.
+  - *Ảnh tổng hợp*: cắt đúng vùng Xếp loại tiết dạy, Ký tên, Tổng hợp chung (số tiết dạy/tuần, số tiết xếp loại Tốt, Khá, Đạt, CĐ…), hiện sẵn ở mục Giờ học khi mở báo cáo để đối chiếu, kể cả báo cáo đã duyệt.
+  - Cách làm: `server/ocr/khuon_so.py` so ảnh với khuôn trang sổ in sẵn (`server/ocr/khuon/`, không có tên học sinh) rồi nắn phẳng và cắt. Không nhận ra khuôn thì dùng cách dò dòng kẻ cũ; vẫn không đọc được thứ thì không cắt bừa, xem ảnh gốc.
+  - Đổi khuôn sổ: thay ảnh trong `server/ocr/khuon/` rồi chạy `python server/ocr/khuon_so.py --dung-khuon`.
+- **Trang Duyệt số liệu các lớp mở nhanh**: thêm chỉ mục cho bảng ảnh (danh sách tuần từ 4 giây còn dưới 0,1 giây trên bản sao dữ liệu).
+- Không đổi điểm, không đổi ảnh gốc. Thử trên bản sao: 193/194 ảnh tuần 14, 15 nhận đúng khuôn, ảnh còn lại là trang phụ không có phần ngày.
+
 ## 1.103.0 (23/12/2026)
 
 - **Thi đua GVCN → Nhập điểm theo tiêu chí: thêm nút Sửa và hỏi lại khi ghi trùng** (sếp yêu cầu 23/12/2026).

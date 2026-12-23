@@ -276,10 +276,32 @@ export function ganDocGio(el, ch) {
     nut.disabled = !ds.length; sel.disabled = !ds.length;
     if (!ds.length) kq.innerHTML = '<div class="muted small">Tải ảnh sổ đầu bài ở mục 1 trước.</div>';
   };
-  const chay = async (id) => {
+  /** Ảnh ô Tổng hợp chung do máy chủ cắt: xét ảnh đang chọn trước, rồi các ảnh khác (trừ khi người nhập tự chọn). null = máy chủ không cắt được. */
+  const catTuMayChu = async (id) => {
+    if (!ch.goiCat) return null;
+    const khac = chonTay ? [] : ch.dsAnh().filter((a) => a.id !== id).sort((a, b) => (a.loai === 'so' ? 1 : 0) - (b.loai === 'so' ? 1 : 0)).map((a) => a.id);
+    for (const i of [id, ...khac]) {
+      try {
+        const r = await ch.goiCat(i);
+        if (!r.bat) return null;
+        if (r.loai === 'tong_hop' && r.tong_hop) { if (r.xoay) xoayMacDinh(i, r.xoay); return { id: i, xoay: r.xoay || 0, tong_hop: r.tong_hop }; }
+      } catch { /* ảnh này máy chủ không cắt được: thử ảnh khác */ }
+    }
+    return null;
+  };
+  const chay = async (id, chiMayChu = false) => { // chiMayChu: mở trang đã có số giờ → chỉ hiện ảnh máy chủ cắt để đối chiếu, không dò lâu trên trình duyệt
     id = Number(id || sel.value); if (!id) return;
     nut.disabled = true; kq.innerHTML = '<div class="muted small">Máy đang cắt ô “Tổng hợp chung” trong ảnh (khoảng 5–15 giây)…</div>';
     try {
+      // 1.104.0: máy chủ cắt theo khuôn in sẵn của sổ (đúng chiều, nắn thẳng) → dùng trước; không được mới để trình duyệt tự dò như cũ
+      const tr = await catTuMayChu(id);
+      if (tr) {
+        if (tr.id !== id) { id = tr.id; timDuoc = { id, xoay: tr.xoay }; veChon(); sel.value = String(id); }
+        kq.innerHTML = `<div class="note ok small">📷 Ô <b>Tổng hợp chung</b> — ảnh ${ch.dsAnh().findIndex((x) => x.id === id) + 1} (bấm vào ảnh để xem cả màn hình). ${ch.doiChieu ? 'So số tiết trong ảnh với các ô giờ học bên dưới.' : 'Em nhìn ảnh, <b>gõ số</b> vào các ô giờ học rồi bấm <b>💾 Lưu mục 3</b>.'}</div>`
+          + `<div style="overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:10px;background:#fff"><img src="${tr.tong_hop}" alt="Ô Tổng hợp chung trong sổ đầu bài" data-phongto style="width:100%;min-width:320px;max-width:760px;display:block;cursor:zoom-in"></div>`;
+        nut.disabled = false; return;
+      }
+      if (chiMayChu) { kq.innerHTML = '<div class="muted small">Máy chưa cắt được ô Tổng hợp chung — bấm nút trên để dò lại, hoặc xem ảnh ở mục 1.</div>'; nut.disabled = false; return; }
       // 1.78.0: ảnh chưa chắc là trang Tổng hợp (máy chủ chưa nhận ra) và người nhập chưa tự chọn → máy dò mọi ảnh, mọi chiều để tìm đúng trang
       let xoay = 0; let tim = '';
       const ds = ch.dsAnh(); const a = ds.find((x) => x.id === id);
@@ -303,5 +325,5 @@ export function ganDocGio(el, ch) {
   nut.addEventListener('click', () => chay());
   sel.addEventListener('change', () => { chonTay = true; chay(); }); // tự chọn ảnh khác: cắt ngay ảnh đó (vẫn tự xoay nếu máy đã biết chiều)
   veChon();
-  return { chay: (id) => { veChon(); if (id) sel.value = String(id); return chay(id); }, lamMoi: veChon };
+  return { chay: (id, chiMayChu) => { veChon(); if (id) sel.value = String(id); return chay(id, chiMayChu); }, lamMoi: veChon };
 }

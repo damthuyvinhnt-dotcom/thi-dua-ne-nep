@@ -231,7 +231,7 @@ export function ganAnhTheoNgay(ch) {
     const ids = ds.filter((a) => a.loai !== 'tong_hop').map((a) => a.id); // 1.33.0: bỏ ảnh máy đã nhận là trang Tổng hợp (theo nội dung); ảnh chưa nhận ra thì cứ cắt, máy chủ sẽ báo loai
     const toi = ++luot;
     if (!ids.length) { bang.ganAnhNgay(null); return; }
-    bang.ganAnhNgay(() => khung('<div class="small muted">📷 Máy đang cắt ảnh sổ đầu bài theo từng ngày… (lần đầu khoảng 20–30 giây)</div>'));
+    bang.ganAnhNgay(() => khung('<div class="small muted">📷 Máy đang cắt ảnh sổ đầu bài theo từng ngày… (lần đầu khoảng 10–20 giây)</div>'));
     const trang = []; let theoThu = new Map(); let chuaBat = false; const loi = [];
     // 1.32.0: ảnh chụp lẹm mất cột Thứ thì máy không đọc được chữ "Thứ …" (chac = false, chỉ đoán theo thứ tự) → suy theo trang còn lại của tuần:
     // trang kia có Thứ Hai–Tư thì trang này là Thứ Năm–Bảy, và ngược lại. Chưa có trang nào đọc chắc thì giữ như máy đoán.
@@ -241,7 +241,7 @@ export function ganAnhTheoNgay(ch) {
       for (const t of trang) {
         let thus = t.ngay.map((n) => n.thu);
         if (t.ngay.length && t.ngay.every((n) => n.chac === false) && biet.length) { const dau = Math.min(...biet) <= 4 ? 5 : 2; thus = t.ngay.map((_, i) => dau + i); }
-        t.ngay.forEach((n, i) => { if (thus[i] >= 2 && thus[i] <= 7) (theoThu.get(thus[i]) || theoThu.set(thus[i], []).get(thus[i])).push({ anh: n.anh, so: t.so }); });
+        t.ngay.forEach((n, i) => { if (thus[i] >= 2 && thus[i] <= 7) (theoThu.get(thus[i]) || theoThu.set(thus[i], []).get(thus[i])).push({ anh: n.anh, so: t.so, diem: (n.chac === false ? 0 : 1e6) + (n.net || 0) }); });
       }
     };
     for (const [i, id] of ids.entries()) {
@@ -259,9 +259,9 @@ export function ganAnhTheoNgay(ch) {
     if (chuaBat) { bang.ganAnhNgay(null); return; }
     bang.ganAnhNgay(veTheo);
     function veTheo(ng) {
-      const thu = thuCua(ng); const cac = theoThu.get(thu) || [];
+      const thu = thuCua(ng); const cac = [...(theoThu.get(thu) || [])].sort((a, b) => b.diem - a.diem).slice(0, 1); // 1.104.0: mỗi thứ chỉ hiện 1 ảnh — đọc chắc thứ, đủ ngày, nét nhất
       if (!cac.length) return khung(`<div class="small muted">📷 Không thấy phần ${THU[thu] || 'ngày này'} trong các ảnh sổ đầu bài đã tải${loi.length ? ' (' + esc(loi.join(' · ')) + ')' : ''} — em xem ảnh ở mục 1.</div>`);
-      return khung(cac.map((c) => `<div class="small" style="margin-bottom:3px"><b>📷 ${THU[thu]}</b> — ảnh ${c.so}, cột <i>Tên học sinh nghỉ</i> · <i>Kiểm tra, đánh giá</i> (bấm vào ảnh để phóng to cả màn hình)</div>
+      return khung(cac.map((c) => `<div class="small" style="margin-bottom:3px"><b>📷 ${THU[thu]}</b> — ảnh ${c.so}: <i>Tiết</i> · <i>Môn học</i> · <i>Tên học sinh nghỉ</i> · <i>Kiểm tra, đánh giá</i> (bấm vào ảnh để phóng to cả màn hình)</div>
         <img src="${c.anh}" alt="Sổ đầu bài ${THU[thu]}" data-phongto style="display:block;width:100%;cursor:zoom-in;border-radius:4px;image-rendering:auto">`).join('<hr style="margin:6px 0">'));
     }
   };

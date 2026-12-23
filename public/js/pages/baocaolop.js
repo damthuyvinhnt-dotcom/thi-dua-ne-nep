@@ -159,7 +159,7 @@ export async function render(root) {
           ${h3('2b', 'Lỗi nề nếp (theo học sinh)')}<div id="bn"></div>
           ${h3('2c', 'Việc làm tốt (theo học sinh)')}<div id="bv"></div>
           ${h3('2d', 'Lỗi tính cho cả lớp')}${sua ? '<div class="hint" style="margin-bottom:6px">Bỏ tick dòng không khớp ảnh hoặc đã có ở số liệu chính thức (bên dưới); sửa trực tiếp nếu cán sự ghi nhầm.</div><div id="bd"></div>' : dsChu(khacTru)}</div>
-          ${h3(3, 'Giờ học (sổ đầu bài)')}${sua && bc.anh.length ? '<div id="docGio" style="margin-bottom:8px"></div>' : ''}<div id="gio"></div>
+          ${h3(3, 'Giờ học (sổ đầu bài)')}${bc.anh.length ? '<div id="docGio" style="margin-bottom:8px"></div>' : ''}<div id="gio"></div>
           ${sua ? `<label class="chk"><input type="checkbox" id="ghiGio" ${bc.gio ? 'checked' : ''}> Ghi bảng giờ học này vào số liệu tuần</label>${bc.gio_hien_co ? `<div class="note warn small">Lớp đã có bảng giờ học tuần này (tổng ${bc.gio_hien_co.tong_gio} giờ: T ${bc.gio_hien_co.gio_tot} · K ${bc.gio_hien_co.gio_kha} · Đ ${bc.gio_hien_co.gio_tb} · CĐ ${bc.gio_hien_co.gio_yeu}). Tick ô trên sẽ <b>thay</b> bằng số của cán sự.</div>` : ''}` : ''}
           ${h3(4, 'Phiếu thống kê giờ học theo báo cáo này')}
           <div class="row" style="margin-top:6px"><button class="btn sec sm" id="tinhP">${sua ? 'Tính phiếu theo số liệu đang xem' : 'Xem phiếu'}</button><button class="btn ghost sm" id="inP" disabled>In phiếu</button></div>
@@ -184,11 +184,12 @@ export async function render(root) {
     const gio = oGio(ct.querySelector('#gio'), (suaSD && gioKhac ? gc : bc.gio) || {}, { khoa: !sua });
     if (gioKhac) ct.querySelector('#gio').insertAdjacentHTML('beforebegin', `<div class="note warn small">Giờ học chính thức đã được BCH sửa sau khi duyệt: tổng ${esc(gc.tong_gio)} giờ (T ${esc(gc.gio_tot)} · K ${esc(gc.gio_kha)} · Đ ${esc(gc.gio_tb)} · CĐ ${esc(gc.gio_yeu)}). Điểm tính theo số này${suaSD ? '; các ô dưới đang hiện số chính thức' : ', không theo số trong báo cáo ở dưới'}.</div>`);
     const xetGio = async (nhan) => { if (await hoiLechGio(gio.lech(), `Lớp ${bc.lop_id}, mục 3`, nhan)) return true; ct.querySelector('#gio').scrollIntoView({ block: 'center' }); return false; };
-    const docGio = sua && bc.anh.length ? ganDocGio(ct.querySelector('#docGio'), {
+    const docGio = bc.anh.length ? ganDocGio(ct.querySelector('#docGio'), {
+      goiCat: (id) => post('/bao-cao-lop/cat-sdb', { anh_id: id }), doiChieu: true,
       dsAnh: () => bc.anh.map((id) => ({ id, ten: '', loai: bc.anh_loai?.[id] || '' })), anhMacDinh: () => bc.anh_tong_hop,
       urlAnh: (id) => `/api/bao-cao-lop/anh/${id}${qT()}`, dat: (v, nghi) => { gio.dat(v, nghi); const gg = ct.querySelector('#ghiGio'); if (gg) gg.checked = true; ct.querySelector('#tinhP')?.click(); }, soTuan: () => bc.tuan?.so_tuan, // điền xong: tick ghi giờ học khi duyệt + tính lại phiếu
     }) : null;
-    if (docGio && !bc.gio) docGio.chay(bc.anh_tong_hop); // báo cáo chưa có giờ học → tự lấy số từ ảnh tổng hợp
+    docGio?.chay(bc.anh_tong_hop, !!bc.gio || !sua); // 1.104.0: luôn hiện sẵn ô Tổng hợp chung để đối chiếu
     const hsLop = dsHs.filter((h) => h.hoat_dong);
     // Ô trùng: lượt đã có trong số liệu chính thức của tuần (BCH, lớp trực, báo cáo khác) cùng ngày, cùng học sinh, cùng lỗi
     const trung = new Map();
@@ -197,7 +198,7 @@ export async function render(root) {
     if (bc.anh.length) ganAnhTheoNgay({ dsAnh: () => bc.anh.map((id) => ({ id, ten: '', loai: bc.anh_loai?.[id] || '' })), anhTongHop: () => bc.anh_tong_hop, goiCat: (id) => post('/bao-cao-lop/cat-sdb', { anh_id: id }), bang: () => bangs[0],
       baoLoai: (id, loai) => { // 1.33.0: máy nhận ra loại ảnh theo nội dung → chọn lại ảnh Tổng hợp
         if (!loai || bc.anh_loai?.[id] === loai) return; (bc.anh_loai ||= {})[id] = loai;
-        if (loai === 'tong_hop' && bc.anh_tong_hop !== id) { bc.anh_tong_hop = id; if (docGio) { docGio.lamMoi(); if (!bc.gio) docGio.chay(id); } }
+        if (loai === 'tong_hop' && bc.anh_tong_hop !== id) { bc.anh_tong_hop = id; docGio?.lamMoi(); }
       } }); // 1.29.0: ảnh cắt theo ngày trên bảng tích
     const soTrung = bangs.reduce((t, b) => t + (b.soTrung ? b.soTrung() : 0), 0);
     if (sua && soTrung) ct.querySelector('#bt').insertAdjacentHTML('beforebegin', `<div class="note bad small"><b>${soTrung} ô trùng</b> với số liệu chính thức đã có (BCH / lớp trực đã ghi cùng ngày, cùng học sinh, cùng lỗi) — ô viền đỏ, ghi "đã có". <label class="chk" style="display:inline-flex;margin-left:6px"><input type="checkbox" id="boTrung" checked> Khi duyệt, không ghi lại phần trùng (khuyên dùng)</label></div>`);

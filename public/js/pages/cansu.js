@@ -161,13 +161,14 @@ export async function render(root) {
       if (!loai || loaiAnh[id] === loai) return;
       const truoc = anhTongHop(); loaiAnh[id] = loai; const nay = anhTongHop();
       docGio?.lamMoi();
-      if (docGio && nay && nay !== truoc && gio.trong()) docGio.chay(nay);
+      if (docGio && nay && nay !== truoc) docGio.chay(nay, !gio.trong());
     };
     const docGio = khoa ? null : ganDocGio(than.querySelector('#docGio'), {
+      goiCat: (id) => goi('/bao-cao-lop/cat-sdb', 'POST', { anh_id: id }),
       dsAnh: () => anh.map((id) => ({ id, ten: '', loai: loaiAnh[id] || '' })), anhMacDinh: anhTongHop,
       urlAnh: (id) => `/api/bao-cao-lop/anh/${id}?t=${P.t}`, dat: (v, nghi) => { gio.dat(v, nghi); than.querySelector('#tinhP')?.click(); }, soTuan: () => tuan.so_tuan, // điền xong tự tính lại phiếu mục 4
     });
-    if (docGio && gio.trong() && anh.length && anh.length >= 3) docGio.chay(anhTongHop()); // mở trang thấy đã có ảnh tổng hợp mà mục 3 trống → tự điền
+    if (docGio && anh.length >= 3) docGio.chay(anhTongHop(), !gio.trong()); // mở trang thấy đã có ảnh tổng hợp mà mục 3 trống → tự điền
     const bangHt = bangTich(than.querySelector('#bt'), { tuan, hs: dsHs, loi: P.loi, dong: chia.nhom[0], khoa, cot: COT_TICH });
     const docDong = () => (khoa ? bc?.dong || [] : bangHt.doc());
     // Mục 2: mỗi tab ngày hiện ảnh cắt cột tên – điểm của đúng ngày đó (1.29.0)
