@@ -2,7 +2,7 @@
 // MODULE TUẦN: lịch tuần học, lớp trực tuần, công bố / khoá số liệu.
 const db = require('../db');
 const { HttpError } = require('../http');
-const { ghiNhatKy, batNgay, batSo, batLop, chuoi, layTuan, bat } = require('../tienich');
+const { ghiNhatKy, batNgay, batSo, batLop, chuoi, layTuan, bat, batNhiemVu } = require('../tienich');
 
 const L = require('../lichnam');
 
@@ -94,13 +94,16 @@ function register(r) {
   });
 
   // Công bố: học sinh bắt đầu thấy xếp hạng tuần. Khoá: không ai (trừ admin) sửa được nữa.
+  // 1.101.0 (sếp chốt 23/12/2026): công bố, khoá tuần thuộc việc "Duyệt thi đua tuần" → chỉ đ/c BCH được giao (chưa giao ai thì mọi BCH như cũ)
   r.post('/api/tuan/:id/cong-bo', { roles: ['bch'] }, ({ user, params, body }) => {
+    batNhiemVu(user, 'duyet', ['bch']);
     const t = bat(layTuan(params.id), params.id);
     db.run('UPDATE tuan SET cong_bo = ? WHERE id = ?', body.cong_bo ? 1 : 0, t.id);
     ghiNhatKy(user, body.cong_bo ? 'Công bố tuần' : 'Gỡ công bố tuần', `Tuần ${t.so_tuan}`);
     return { ok: true };
   });
   r.post('/api/tuan/:id/khoa', { roles: ['bch'] }, ({ user, params, body }) => {
+    batNhiemVu(user, 'duyet', ['bch']);
     const t = bat(layTuan(params.id), params.id);
     if (!body.khoa && user.vai_tro !== 'admin') throw new HttpError(403, 'Chỉ quản trị viên được mở khoá tuần');
     db.run('UPDATE tuan SET khoa = ? WHERE id = ?', body.khoa ? 1 : 0, t.id);

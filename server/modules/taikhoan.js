@@ -9,7 +9,7 @@ const VAI_TRO = ['admin', 'bgh', 'bch', 'gvcn'];
 const congKhai = (u) => ({ id: u.id, ten_dang_nhap: u.ten_dang_nhap, ho_ten: u.ho_ten, vai_tro: u.vai_tro, lop_id: u.lop_id, doi_mat_khau: !!u.doi_mat_khau,
   nhiem_vu: String(u.nhiem_vu || '').split(',').filter(Boolean), can_su: !!u.can_su, hs_ma: u.hs_ma,
   // quyền theo nhiệm vụ (1.23.0): giao diện ẩn nút khi không có quyền; máy chủ vẫn kiểm tra lại
-  quyen: { duyet: duocLamNv(u, 'duyet', ['bch']), sua_sau_duyet: u.vai_tro === 'admin' || u.vai_tro === 'bch', ldvs_cl: duocLamNv(u, 'ldvs_cl', ['bch']), chat_luong: duocLamNv(u, 'ldvs_cl', ['bgh']) },
+  quyen: { duyet: duocLamNv(u, 'duyet', ['bch']), sua_sau_duyet: duocLamNv(u, 'duyet', ['bch']), ldvs_cl: duocLamNv(u, 'ldvs_cl', ['bch']), chat_luong: duocLamNv(u, 'ldvs_cl', ['bgh']) },
   giao: Object.fromEntries(Object.keys(NHIEM_VU).map((k) => [k, nguoiCoNv(k).map((x) => x.ho_ten)])) });
 
 function register(r) {

@@ -4,10 +4,12 @@ const db = require('../db');
 const E = require('../engine');
 const TX = require('../trichxuat');
 const { HttpError } = require('../http');
-const { ghiNhatKy, chuoi } = require('../tienich');
+const { ghiNhatKy, chuoi, batNhiemVu } = require('../tienich');
 const { TOI_DA, nhanDangAnh, layAnh } = require('../anhchung');
 
 const LOAI = ['hoi_thi', 've_sinh', 'lao_dong'];
+/** 1.101.0 (sếp chốt 23/12/2026): ảnh lao động, vệ sinh thuộc việc "Nhập lao động – vệ sinh, chất lượng thi" → chỉ đ/c BCH được giao; ảnh hội thi mọi BCH như cũ. */
+const batNhiemVuAnh = (user, loai) => { if (loai === 've_sinh' || loai === 'lao_dong') batNhiemVu(user, 'ldvs_cl', ['bch']); };
 
 const loaiHoiThiBang = (b) => b.loai === 'hoi_thi' && typeof b.bang_chu === 'string';
 
@@ -30,6 +32,7 @@ function register(r) {
   /** Tải ảnh lên (đã thu nhỏ ở trình duyệt) → lưu → nếu bật thì đọc tự động ra bản nháp. Lỗi đọc KHÔNG làm mất ảnh. */
   r.post('/api/anh/trich-xuat', { roles: ['bch'], bodyMax: 14 * 1024 * 1024 }, async ({ user, body }) => {
     if (!LOAI.includes(body.loai)) throw new HttpError(400, 'Loại ảnh không hợp lệ');
+    batNhiemVuAnh(user, body.loai);
     const buf = Buffer.from(String(body.anh || ''), 'base64');
     if (buf.length < 200) throw new HttpError(400, 'Ảnh rỗng hoặc quá nhỏ');
     if (buf.length > TOI_DA) throw new HttpError(400, 'Ảnh lớn hơn 8 MB, hãy chụp lại ở độ phân giải thấp hơn');
@@ -88,7 +91,7 @@ function register(r) {
 
   /** Xoá hẳn một ảnh biên bản vệ sinh chưa lưu thành lần kiểm tra (ảnh đã lưu phải dùng "huỷ lần" để gỡ điểm). */
   r.del('/api/anh-nhap/:id', { roles: ['bch'] }, ({ user, params }) => {
-    const a = layAnh(params.id, 've_sinh');
+    const a = layAnh(params.id, 've_sinh'); batNhiemVuAnh(user, 've_sinh');
     if (a.trang_thai !== 'nhap') throw new HttpError(409, 'Ảnh này đã được lưu thành lần kiểm tra, hãy huỷ lần kiểm tra thay vì xoá ảnh');
     db.run("DELETE FROM tai_lieu_anh WHERE id = ? AND trang_thai = 'nhap'", a.id);
     ghiNhatKy(user, 'Xoá ảnh biên bản chưa lưu', `#${a.id} · ve_sinh`);
@@ -97,7 +100,7 @@ function register(r) {
 
   /** Hoàn tác cả lô: xoá mềm mọi bản ghi sinh ra từ ảnh này. */
   r.post('/api/anh/:id/hoan-tac', { roles: ['bch'] }, ({ user, params }) => {
-    const a = layAnh(params.id);
+    const a = layAnh(params.id); batNhiemVuAnh(user, a.loai);
     db.tx(() => {
       db.run('UPDATE hoat_dong SET da_xoa = 1 WHERE anh_id = ?', a.id);
       db.run('UPDATE lao_dong SET da_xoa = 1 WHERE anh_id = ?', a.id);

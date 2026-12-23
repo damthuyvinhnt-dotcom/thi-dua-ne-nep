@@ -21,7 +21,7 @@ export async function render(root) {
     const ai = (k) => ds.filter((u) => u.hoat_dong && coNv(u, k)).map((u) => u.ho_ten);
     const bchDs = ds.filter((u) => u.vai_tro === 'bch' && u.hoat_dong);
     nd.innerHTML = `<div class="card"><h2 style="margin-top:0">Giao nhiệm vụ cho BCH Đoàn</h2>
-      <p class="small muted">Chọn <b>một đồng chí</b> cho mỗi việc (có thể chọn thêm người dự phòng). Người được giao mới làm được việc đó; các đồng chí BCH khác chỉ xem. Chưa giao thì mọi BCH làm được như trước. Quản trị viên luôn làm được.</p>
+      <p class="small muted">Chọn <b>một đồng chí</b> cho mỗi việc (có thể chọn thêm người dự phòng). Người được giao mới làm được việc đó; các đồng chí BCH khác chỉ xem. <b>Duyệt thi đua tuần</b> gồm duyệt, trả lại, hoàn tác, sửa sau duyệt, công bố và khoá tuần. <b>Lao động – vệ sinh, chất lượng thi</b> gồm nhập, sửa, xoá và tải ảnh. Chưa giao thì mọi BCH làm được như trước. Quản trị viên luôn làm được.</p>
       <div class="fgrid">${NV.map(([k, t]) => `<div><label>${t}</label><div class="small" style="margin:4px 0">Đang giao: <b>${esc(ai(k).join(', ') || 'chưa giao')}</b></div>
         <div style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px">${bchDs.map((u) => `<label class="chk"><input type="checkbox" data-nv="${k}" data-id="${u.id}" ${coNv(u, k) ? 'checked' : ''}> ${esc(u.ho_ten)} <span class="muted small">(${esc(u.ten_dang_nhap)})</span></label>`).join('') || '<span class="muted small">Chưa có tài khoản BCH Đoàn.</span>'}</div></div>`).join('')}</div>
       <div style="margin-top:10px"><button class="btn" id="luuNv">Lưu giao nhiệm vụ</button></div></div>

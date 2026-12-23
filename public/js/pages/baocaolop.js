@@ -125,7 +125,7 @@ export async function render(root) {
     const loi = loiTuNhap();
     const bchBc = duyetDuoc(bc.tuan, bc.lop_id); // được duyệt báo cáo này
     const choLt = vt === 'bch' && !!bc.cho_lop_truc; // 1.86.0: BCH duyệt báo cáo còn chờ lớp trực → phải ghi lý do
-    const daDuyet = bc.trang_thai === 'da_duyet'; const coQuyenSD = !!S.user.quyen?.sua_sau_duyet; // 1.37.0: sửa sau duyệt — chỉ BCH Đoàn trường và admin
+    const daDuyet = bc.trang_thai === 'da_duyet'; const coQuyenSD = !!S.user.quyen?.sua_sau_duyet; // 1.37.0: sửa sau duyệt; 1.101.0: chỉ đ/c BCH được giao duyệt và admin
     suaSD = suaSD && daDuyet && coQuyenSD;
     const sua = (bchBc && !daDuyet) || suaSD;
     const tenLoi = (ma) => S.loi.find((l) => l.ma === ma)?.ten || ma;

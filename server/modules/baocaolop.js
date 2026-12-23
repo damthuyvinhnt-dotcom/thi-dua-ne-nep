@@ -595,7 +595,7 @@ function register(r) {
     if (user.vai_tro === 'gvcn') {
       if (!laLopTruc(user, tuan)) throw new HttpError(403, `Chỉ lớp trực tuần ${tuan.so_tuan} (${tuan.lop_truc || 'chưa chọn'}) được kiểm tra`);
       if (bc.lop_id === user.lop_id) throw new HttpError(403, 'Báo cáo của chính lớp trực do BCH Đoàn kiểm tra');
-    }
+    } else batNhiemVu(user, 'duyet', ['bch']); // 1.101.0
     if (bc.trang_thai === 'da_duyet') throw new HttpError(400, 'Báo cáo này đã được duyệt');
     if (bc.trang_thai !== 'cho_duyet') throw new HttpError(400, 'Lớp này chưa gửi báo cáo (hoặc đang bị trả lại), chưa kiểm tra được');
     const kq = ['dung', 'sai'].includes(body.ket_qua) ? body.ket_qua : null;
@@ -758,6 +758,7 @@ function register(r) {
 
   /** Sửa sau duyệt (1.37.0): CHỈ BCH Đoàn trường và quản trị viên. Báo cáo vẫn "Đã duyệt"; thay các dòng đã ghi bằng bản mới, bắt buộc ghi lý do, lưu nhật ký số cũ → số mới. */
   r.post('/api/bao-cao-lop/:id/sua-sau-duyet', { roles: ['bch'] }, ({ user, params, body }) => {
+    batNhiemVu(user, 'duyet', ['bch']); // 1.101.0 (sếp chốt 23/12/2026): chỉ đ/c được giao duyệt mới sửa sau duyệt
     const bc = db.get('SELECT * FROM bao_cao_lop WHERE id = ?', params.id);
     if (!bc || bc.trang_thai !== 'da_duyet') throw new HttpError(400, 'Chỉ sửa sau duyệt được với báo cáo đã duyệt');
     const lyDo = chuoi(body.ly_do, 300);

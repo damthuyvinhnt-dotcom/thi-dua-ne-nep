@@ -549,6 +549,14 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.101.0 (23/12/2026)
+
+- **Chỉ đồng chí BCH được giao mới làm được việc của nhiệm vụ** (sếp chốt 23/12/2026). Trước đó duyệt, trả lại, hoàn tác và nhập lao động – vệ sinh, chất lượng thi đã giới hạn; nay khoá nốt các chỗ còn hở:
+  - *Duyệt thi đua tuần*: thêm **sửa sau duyệt, công bố / gỡ công bố, khoá tuần**, ghi kết quả kiểm tra báo cáo.
+  - *Nhập lao động – vệ sinh, chất lượng thi*: thêm **tải ảnh, xoá ảnh chưa lưu, hoàn tác lô ảnh** của lao động, vệ sinh.
+  - BCH không được giao: vẫn xem, nhập nề nếp, hội thi, ghi học tập trực tiếp như cũ. Chưa giao cho ai thì mọi BCH làm được như cũ. Quản trị viên luôn làm được. Lớp trực tuần duyệt học tập như cũ.
+  - Chặn ở máy chủ (`batNhiemVu`), nút công bố / khoá / sửa sau duyệt ẩn theo `quyen.duyet`. Thử: `tests/giao-nhiem-vu.js` (chỉ chạy trên bản sao dữ liệu).
+
 ## 1.100.0 (23/12/2026)
 - **Nút 📷 Chụp ảnh** (điện thoại mở thẳng máy ảnh) ở: *Lao động – vệ sinh*, *Kết quả hội thi*, *Vi phạm quy chế thi*, nề nếp *theo danh sách học sinh*. Cách chọn tệp có sẵn giữ nguyên.
   - Lao động – vệ sinh, Hội thi (khung chung `pages/_anh.js`): chụp xong ảnh tự tải lên và đọc, vẫn phải duyệt rồi mới lưu. Đang có bản duyệt chưa lưu thì hỏi trước khi thay.
