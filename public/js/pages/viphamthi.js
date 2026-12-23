@@ -31,8 +31,8 @@ export async function render(root) {
   function ve() {
     const theoLop = new Map(); for (const v of data.ds) theoLop.set(v.lop_id, (theoLop.get(v.lop_id) || 0) + 1);
     nd.innerHTML = `<div class="card"><h2>Ảnh biên bản, danh sách vi phạm — ${esc(tenKy())}</h2>
-      <p class="small muted">Tải ảnh chụp biên bản hoặc danh sách học sinh vi phạm để lưu hồ sơ và đối chiếu (bấm ảnh để xem to).</p>
-      <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="vFile" type="file" accept="image/*" multiple><button class="btn" id="vLuuAnh" type="button" disabled>💾 Lưu ảnh</button><span class="small muted" id="vGy">Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên</span></div>
+      <p class="small muted">Tải ảnh chụp biên bản hoặc danh sách học sinh vi phạm để lưu hồ sơ và đối chiếu (bấm ảnh để xem to). <b>📷 Chụp ảnh</b> (điện thoại mở thẳng máy ảnh): chụp xong ảnh tự lưu; ảnh mờ thì xoá ở mục Ảnh đã lưu rồi chụp lại.</p>
+      <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><label class="btn sec" for="vChup" style="cursor:pointer">📷 Chụp ảnh</label><input id="vChup" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><input id="vFile" type="file" accept="image/*" multiple><button class="btn" id="vLuuAnh" type="button" disabled>💾 Lưu ảnh</button><span class="small muted" id="vGy">Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên</span></div>
       <div id="vChon" class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px"></div>
       <h3 style="margin:14px 0 6px">Ảnh đã lưu</h3>
       <div class="row" style="gap:12px;flex-wrap:wrap">${data.anh.map((a) => `<div style="width:150px"><img src="/api/vi-pham-thi/anh/${a.id}" data-xem="/api/vi-pham-thi/anh/${a.id}" alt="Ảnh vi phạm #${a.id}" title="Bấm để xem to" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"><div class="small muted">${esc(String(a.tao_luc).slice(0, 16))}</div><button class="btn sm ghost" data-xa="${a.id}" type="button">Xoá ảnh</button></div>`).join('') || '<span class="muted small">Chưa có ảnh nào.</span>'}</div></div>
@@ -64,6 +64,7 @@ export async function render(root) {
     nd.querySelectorAll('[data-xa]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Xoá ảnh này?', 'Xoá') && await lam(b, () => del(`/vi-pham-thi/anh/${b.dataset.xa}`), 'Đã xoá ảnh') !== undefined) await tai(); }));
     q('#vFile').addEventListener('change', (e) => { chon.forEach((c) => URL.revokeObjectURL(c.url)); chon = [...e.target.files].map((f) => ({ f, url: URL.createObjectURL(f) })); veChon(); });
     q('#vLuuAnh').addEventListener('click', (e) => luuAnh(e.target));
+    q('#vChup').addEventListener('change', chupAnh);
     veChon();
   }
 
@@ -100,6 +101,18 @@ export async function render(root) {
     box.querySelectorAll('[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, 'Ảnh chọn')));
     const nut = nd.querySelector('#vLuuAnh'); nut.disabled = !chon.length; nut.textContent = chon.length ? `💾 Lưu ${chon.length} ảnh` : '💾 Lưu ảnh';
     nd.querySelector('#vGy').textContent = chon.length ? 'Bấm Lưu ảnh để ghi vào hồ sơ' : 'Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên';
+  }
+  /** 1.100.0: chụp bằng máy ảnh điện thoại → tự lưu ngay ảnh đó; không lưu được thì để ảnh ở hàng chờ cho bấm Lưu ảnh lại. */
+  async function chupAnh(e) {
+    const o = e.target; const f = o.files[0]; const ky = st.ky; if (!f) return;
+    const ok = await lam(o, async () => { nd.querySelector('#vGy').textContent = 'Đang lưu ảnh vừa chụp…'; const { b64 } = await thuNhoAnh(f); await post('/vi-pham-thi/anh', { ky_thi: ky, anh: b64 }); return true; }, 'Đã lưu ảnh vừa chụp');
+    o.value = '';
+    if (ky !== st.ky) return;
+    if (!ok) { chon.push({ f, url: URL.createObjectURL(f) }); veChon(); return; }
+    // chỉ tải lại phần ảnh: giữ nguyên lớp, học sinh, ghi chú đang nhập dở
+    const dang = Object.fromEntries(['vHs', 'vTen', 'vLoai', 'vNd'].map((id) => [id, nd.querySelector(`#${id}`)?.value]));
+    await tai();
+    for (const [id, v] of Object.entries(dang)) { const x = nd.querySelector(`#${id}`); if (x && v != null) x.value = v; }
   }
   async function luuAnh(btn) {
     let n = 0;

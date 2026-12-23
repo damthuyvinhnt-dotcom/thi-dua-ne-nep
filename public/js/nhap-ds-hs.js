@@ -66,9 +66,9 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     <div id="dsUp" style="margin-bottom:12px">
       <div id="dsAnhDa"></div>
       <details id="dsThem" style="margin-top:6px"><summary style="cursor:pointer"><b>➕ Tải thêm / thay ảnh</b> <span class="small muted">(chỉ cần khi chưa có ảnh hoặc ảnh chụp lại)</span></summary>
-        <div class="hint" style="margin:6px 0"><b>Điện thoại:</b> chụp / chọn từng tờ (khối 10, 11, 12); chọn xong tờ này thì bấm lại ô chọn tệp để thêm tờ tiếp — các tờ đang chờ vẫn giữ. Kiểm tra khối của từng tờ rồi bấm <b>Lưu ảnh</b>.</div>
+        <div class="hint" style="margin:6px 0"><b>Điện thoại:</b> bấm <b>📷 Chụp ảnh</b> để mở thẳng máy ảnh, hoặc chọn ảnh có sẵn, từng tờ một (khối 10, 11, 12); xong tờ này thì bấm lại để thêm tờ tiếp — các tờ đang chờ vẫn giữ. Kiểm tra khối của từng tờ rồi bấm <b>Lưu ảnh</b>.</div>
         <div style="margin-top:8px"><label for="dsFile">Chọn ảnh (được chọn cùng lúc 3 tờ: khối 10, 11, 12), kiểm tra khối rồi bấm Lưu ảnh</label>
-        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="dsFile" type="file" accept="image/*" multiple><button class="btn" id="dsLuuAnh" type="button" disabled>💾 Lưu ảnh</button><span class="small muted" id="dsLuuGy">Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên</span></div><div id="dsChon"></div></div></details></div>
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><label class="btn sec" for="dsChup" style="cursor:pointer">📷 Chụp ảnh</label><input id="dsChup" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><input id="dsFile" type="file" accept="image/*" multiple><button class="btn" id="dsLuuAnh" type="button" disabled>💾 Lưu ảnh</button><span class="small muted" id="dsLuuGy">Chọn tệp ảnh trước, nút Lưu ảnh mới sáng lên</span></div><div id="dsChon"></div></div></details></div>
     <div class="row" style="gap:12px;align-items:end;flex-wrap:wrap"><div class="seg" id="dsKhoi" role="group"></div>
     <div><label>Kiểu nhập</label><div class="seg" id="dsKieu" role="group"></div></div>
     <div><label for="dsNgay">Ngày ghi nhận (để trống nếu bảng không ghi ngày)</label><input id="dsNgay" type="date" min="${t.tu_ngay}" max="${t.den_ngay}" value=""></div></div>
@@ -343,7 +343,7 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
     q('#dsChon').querySelectorAll('[data-ck]').forEach((x) => x.addEventListener('change', () => { chon[Number(x.dataset.ck)].khoi = Number(x.value) || null; }));
   };
   q('#dsLuuAnh').addEventListener('click', (e) => luuAnh(e.target));
-  q('#dsFile').addEventListener('change', (e) => {
+  const themAnh = (e) => {
     // 1.80.0: điện thoại chọn / chụp từng ảnh → CỘNG THÊM vào các ảnh đang chờ lưu; khối gợi ý = khối chưa có ảnh (đã lưu hoặc đang chờ)
     const tep = [...e.target.files]; e.target.value = '';
     for (const f of tep) {
@@ -351,7 +351,9 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
       chon.push({ f, url: URL.createObjectURL(f), khoi: [10, 11, 12].find((k) => !da.has(k)) || null });
     }
     veChon();
-  });
+  };
+  q('#dsFile').addEventListener('change', themAnh);
+  q('#dsChup').addEventListener('change', themAnh); // 1.100.0: chụp thẳng bằng máy ảnh điện thoại
   async function luuAnh(btn) {
     if (chon.some((c) => !c.khoi)) { toast('Chọn khối cho từng ảnh trước khi lưu', 'bad'); return; }
     let n = 0;
