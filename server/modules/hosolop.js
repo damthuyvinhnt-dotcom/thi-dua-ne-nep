@@ -15,6 +15,14 @@ function kiemTraQuyenTieuChi(user, tc) {
   if (!ok) throw new HttpError(403, `Tiêu chí này do "${tc.theo_doi}" theo dõi, tài khoản của bạn không được ghi`);
 }
 
+/** 1.103.0 (sếp yêu cầu 23/12/2026): cùng học kỳ, lớp, tiêu chí, ngày đã có dòng khác → hỏi lại; người nhập xác nhận (cho_phep_trung) thì vẫn ghi. */
+function hoiTrungGvcn(hk, lop, tc, ngay, boQua = 0) {
+  const cu = db.all('SELECT g.so_lan, n.ho_ten FROM gvcn_ghi g LEFT JOIN nguoi_dung n ON n.id = g.nguoi_ghi WHERE g.hoc_ky = ? AND g.lop_id = ? AND g.ma_tieu_chi = ? AND g.ngay = ? AND g.da_xoa = 0 AND g.id <> ?', hk, lop.id, tc.ma, ngay, boQua);
+  if (!cu.length) return;
+  const e = new HttpError(409, `Lớp ${lop.id} đã có ${cu.length} dòng "${tc.ma} · ${tc.ten}" ngày ${ngay.split('-').reverse().join('/')} (${cu.map((c) => `${String(c.so_lan).replace('.', ',')} lần${c.ho_ten ? `, ${c.ho_ten} ghi` : ''}`).join('; ')}). Nếu là cùng một việc thì không ghi thêm, để khỏi tính hai lần.`);
+  e.hoi = 'trung_gvcn'; throw e;
+}
+
 function register(r) {
   // ---- Điểm GVCN nhập tay (các mục không có công thức tự động)
   r.get('/api/gvcn-ghi', ({ user, query }) => {
@@ -31,9 +39,32 @@ function register(r) {
     if (!tc) throw new HttpError(400, 'Tiêu chí không tồn tại');
     if (tc.tu_dong) throw new HttpError(400, 'Tiêu chí này hệ thống tự tính từ module khác, không nhập tay');
     kiemTraQuyenTieuChi(user, tc);
+    const soLan = batSo(body.so_lan ?? 1, 'Số lần', { min: 0.5, max: 50 }); const ngay = batNgay(body.ngay);
+    if (!body.cho_phep_trung) hoiTrungGvcn(hk, lop, tc, ngay);
     db.run('INSERT INTO gvcn_ghi (hoc_ky,lop_id,ma_tieu_chi,so_lan,ngay,ghi_chu,nguoi_ghi) VALUES (?,?,?,?,?,?,?)',
-      hk, lop.id, tc.ma, batSo(body.so_lan ?? 1, 'Số lần', { min: 0.5, max: 50 }), batNgay(body.ngay), chuoi(body.ghi_chu, 300), user.id);
-    ghiNhatKy(user, 'Ghi điểm GVCN', `${lop.id} · HK${hk}`, `${tc.ma} ${tc.ten}`);
+      hk, lop.id, tc.ma, soLan, ngay, chuoi(body.ghi_chu, 300), user.id);
+    ghiNhatKy(user, 'Ghi điểm GVCN', `${lop.id} · HK${hk}`, `${tc.ma} ${tc.ten}${body.cho_phep_trung ? ' · xác nhận ghi trùng ngày' : ''}`);
+    return { ok: true };
+  });
+
+  /** 1.103.0: sửa một dòng đã ghi (giữ học kỳ và người ghi ban đầu). Phải có quyền với CẢ tiêu chí cũ và tiêu chí mới; nhật ký lưu số cũ → số mới. */
+  r.put('/api/gvcn-ghi/:id', { roles: ['bgh', 'bch'] }, ({ user, params, body }) => {
+    const g = db.get('SELECT g.*, t.theo_doi FROM gvcn_ghi g JOIN tieu_chi_gvcn t ON t.ma = g.ma_tieu_chi WHERE g.id = ? AND g.da_xoa = 0', params.id);
+    if (!g) throw new HttpError(404, 'Dòng này không còn (có thể đã bị xoá). Tải lại trang để xem danh sách mới.');
+    kiemTraQuyenTieuChi(user, g);
+    const lop = batLop(body.lop_id);
+    const tc = db.get('SELECT * FROM tieu_chi_gvcn WHERE ma = ?', body.ma_tieu_chi);
+    if (!tc || (!tc.hoat_dong && tc.ma !== g.ma_tieu_chi)) throw new HttpError(400, 'Tiêu chí không tồn tại');
+    if (tc.tu_dong) throw new HttpError(400, 'Tiêu chí này hệ thống tự tính từ module khác, không nhập tay');
+    kiemTraQuyenTieuChi(user, tc);
+    const soLan = batSo(body.so_lan, 'Số lần', { min: 0.5, max: 50 }); const ngay = batNgay(body.ngay); const ghiChu = chuoi(body.ghi_chu, 300);
+    const doiKhoa = lop.id !== g.lop_id || tc.ma !== g.ma_tieu_chi || ngay !== g.ngay; // chỉ đổi số lần, ghi chú thì không hỏi trùng
+    if (doiKhoa && !body.cho_phep_trung) hoiTrungGvcn(g.hoc_ky, lop, tc, ngay, g.id);
+    const ta = (x) => `${x.lop_id} · ${x.ma_tieu_chi} ×${x.so_lan} · ${x.ngay}${x.ghi_chu ? ` · ${x.ghi_chu}` : ''}`;
+    const moi = { lop_id: lop.id, ma_tieu_chi: tc.ma, so_lan: soLan, ngay, ghi_chu: ghiChu };
+    if (ta(g) === ta(moi)) return { ok: true, khong_doi: true };
+    db.run('UPDATE gvcn_ghi SET lop_id = ?, ma_tieu_chi = ?, so_lan = ?, ngay = ?, ghi_chu = ? WHERE id = ?', lop.id, tc.ma, soLan, ngay, ghiChu, g.id);
+    ghiNhatKy(user, 'Sửa điểm GVCN', `${lop.id} · HK${g.hoc_ky}`, `${ta(g)} → ${ta(moi)}`);
     return { ok: true };
   });
 
