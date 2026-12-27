@@ -32,7 +32,10 @@ export async function render(root) {
     <div class="grid g3">
       ${['admin', 'bch', 'gvcn'].includes(vt) ? cho('nhap-tuan', '✏️ Nhập số liệu tuần', vt === 'gvcn' ? 'Chỉ mở khi lớp em là lớp trực tuần' : 'Lỗi nề nếp, giờ học') : ''}
       ${cho('tong-hop', '📊 Tổng hợp & xếp hạng', 'Tuần – tháng – học kỳ – năm học, xuất Excel, in bảng ký')}
-      ${['admin', 'bch', 'bgh'].includes(vt) ? cho('hoi-thi', '🏆 Kết quả hội thi', 'Tải ảnh kết quả, máy đọc ra từng lớp, tính điểm học kỳ') + cho('lao-dong-ve-sinh', '🧹 Lao động – vệ sinh', 'Tải ảnh biên bản vệ sinh, kế hoạch lao động') : ''}
+      ${cho('hoi-thi', '🏆 Kết quả hội thi', S.user.quyen?.hoi_thi ? 'Tải ảnh kết quả, máy đọc ra từng lớp, tính điểm học kỳ' : 'Giải và điểm cộng của từng lớp')}
+      ${cho('chat-luong', '📈 Chất lượng thi', 'Điểm TB, thứ hạng, bậc so với mốc')}
+      ${cho('vi-pham-thi', '📝 Vi phạm quy chế thi', vt === 'gvcn' ? 'Học sinh lớp mình, theo từng kỳ thi' : 'Danh sách theo từng kỳ thi')}
+      ${['admin', 'bch', 'bgh'].includes(vt) ? cho('lao-dong-ve-sinh', '🧹 Lao động – vệ sinh', 'Tải ảnh biên bản vệ sinh, kế hoạch lao động') : ''}
       ${cho('gvcn', '👩‍🏫 Thi đua GVCN', 'Điểm 100 gốc, xếp thứ, quy đổi')}
       ${cho('danh-hieu', '🌟 Lớp tiên tiến', 'Xét đủ 6 tiêu chuẩn')}
       ${cho('hoc-sinh', '🧑‍🎓 Học sinh', 'Danh sách theo mã, mã tra cứu, cảnh báo xử lý')}

@@ -25,10 +25,11 @@ export async function render(root) {
   // 1.23.0: đồng chí BCH được giao "Nhập lao động – vệ sinh, chất lượng thi" nhận số liệu từ BGH để nhập; chưa giao thì BGH nhập như cũ
   const sua = !!S.user.quyen?.chat_luong;
   const giaoCl = (S.user.giao?.ldvs_cl || []).join(', ');
-  const st = { loai: 'moc', khoi: 10 };
+  const st = { loai: sua ? 'moc' : 'kq', khoi: 10 }; // 1.106.0: người chỉ xem mở sẵn Kết quả so sánh
   root.innerHTML = `<h1>Chất lượng thi các lớp</h1>${!sua ? `<div class="note small">Điểm chất lượng thi ${giaoCl ? `do đ/c <b>${esc(giaoCl)}</b> nhập (nhận số liệu từ Ban giám hiệu)` : 'do Ban giám hiệu nhập'}. Tài khoản của thầy cô chỉ xem.</div>` : ''}<div id="tb"></div><div id="nd"></div>`;
   const veTabs = () => {
-    root.querySelector('#tb').innerHTML = tabs([['moc', 'Nhập mốc'], ['gk1', 'Nhập GK I'], ['hk1', 'Nhập HK I'], ['gk2', 'Nhập GK II'], ['hk2', 'Nhập HK II'], ['kq', 'Kết quả so sánh']], st.loai);
+    root.querySelector('#tb').innerHTML = tabs(sua ? [['moc', 'Nhập mốc'], ['gk1', 'Nhập GK I'], ['hk1', 'Nhập HK I'], ['gk2', 'Nhập GK II'], ['hk2', 'Nhập HK II'], ['kq', 'Kết quả so sánh']]
+      : [['kq', 'Kết quả so sánh'], ['moc', 'Điểm mốc'], ['gk1', 'Điểm GK I'], ['hk1', 'Điểm HK I'], ['gk2', 'Điểm GK II'], ['hk2', 'Điểm HK II']], st.loai);
     root.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
       if (daSua && st.loai !== 'kq' && !confirm('Bảng điểm đang có thay đổi chưa lưu. Chuyển tab sẽ mất phần chưa lưu. Chuyển không?')) return;
       st.loai = b.dataset.tab; veTabs(); tai();
@@ -65,9 +66,9 @@ export async function render(root) {
   function veBang() {
     const k = st.khoi; const lops = S.lops.filter((l) => l.khoi === k); const mons = monKhoi(k);
     nd.innerHTML = `<div class="card"><h2>${esc(LOAI[st.loai])}</h2>
-      <p class="small muted">Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Dòng <b>TB môn</b> ghi đúng số trên bảng của trường (máy đọc từ ảnh, sửa được); ô tô vàng là máy đọc chưa chắc hoặc lệch nhiều so với trung bình cộng các lớp, hãy đối chiếu ảnh; ô để trống thì máy ghi trung bình cộng các lớp. Dòng TB môn chỉ để đối chiếu, không ảnh hưởng điểm TB lớp, hạng, bậc. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
-      ${st.loai === 'moc' && k === 10 ? '<div class="note small"><b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I). Chỉ cần nhập Toán, Văn, Anh ở đây; điểm môn tự chọn máy tự lấy từ tab <b>Nhập GK I</b> (số chữ nghiêng, màu nhạt trong ô). Gõ số vào ô nào thì máy dùng số đó thay cho điểm giữa kỳ I.</div>' : ''}
-      ${sua ? '' : '<div class="note warn small">Chỉ Ban giám hiệu / quản trị viên được sửa điểm. Bạn chỉ xem.</div>'}
+      ${sua ? '' : '<p class="small muted">Điểm trung bình từng môn của từng lớp (ô trống là lớp không thi môn đó). Xếp thứ, Điểm TB lớp và Hạng do máy tự tính.</p>'}
+      <p class="small muted" ${sua ? '' : 'hidden'}>Nhập <b>điểm trung bình từng môn của từng lớp</b> như bảng <i>Thống kê điểm trung bình môn khối</i> của nhà trường (ô trống là lớp không thi môn đó). Cột <b>Xếp thứ</b>, <b>Điểm TB lớp</b> và <b>Hạng</b> do máy tự tính. Dòng <b>TB môn</b> ghi đúng số trên bảng của trường (máy đọc từ ảnh, sửa được); ô tô vàng là máy đọc chưa chắc hoặc lệch nhiều so với trung bình cộng các lớp, hãy đối chiếu ảnh; ô để trống thì máy ghi trung bình cộng các lớp. Dòng TB môn chỉ để đối chiếu, không ảnh hưởng điểm TB lớp, hạng, bậc. Điểm TB lớp (dùng để so bậc tăng/giảm với mốc) = trung bình các môn lớp có điểm. Nếu thi cả đề Sở và đề trường cùng kỳ thì dùng đề trường.</p>
+      ${sua && st.loai === 'moc' && k === 10 ? '<div class="note small"><b>Mốc khối 10</b> = Toán, Văn, Anh đầu vào + các môn tự chọn thi 8 tuần (giữa kỳ I). Chỉ cần nhập Toán, Văn, Anh ở đây; điểm môn tự chọn máy tự lấy từ tab <b>Nhập GK I</b> (số chữ nghiêng, màu nhạt trong ô). Gõ số vào ô nào thì máy dùng số đó thay cho điểm giữa kỳ I.</div>' : ''}
       ${sua ? `<details id="docAnh" ${Object.keys(anh).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer"><b>📷 Nhập từ ảnh chụp bảng điểm</b> <span class="small muted">(chọn ảnh từng khối; máy đọc điểm điền vào bảng, ô chưa chắc tô vàng; kiểm tra rồi bấm Lưu)</span></summary>
         <div style="margin-top:8px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><input id="fAnh" type="file" accept="image/*" multiple><label class="btn sm sec" for="cAnh" style="cursor:pointer">📸 Chụp ảnh</label><input id="cAnh" type="file" accept="image/*" capture="environment" hidden><span class="small muted">Chọn cùng lúc 3 ảnh (khối 10, 11, 12) hoặc từng ảnh một; trên điện thoại bấm Chụp ảnh để chụp thẳng bảng điểm khối đang chọn</span></div>
         <div id="dsAnh" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div><div id="ttDoc" class="note small" style="margin-top:8px;display:none" aria-live="polite"></div></div></details>

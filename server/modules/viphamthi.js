@@ -4,15 +4,19 @@
 const db = require('../db');
 const { HttpError } = require('../http');
 const { nhanDangAnh, TOI_DA } = require('../anhchung');
-const { ghiNhatKy, batLop, chuoi } = require('../tienich');
+const { ghiNhatKy, batLop, chuoi, batSuaKetQua } = require('../tienich');
 
 const KY = { gk1: 'Thi giữa kỳ I', hk1: 'Thi học kỳ I', gk2: 'Thi giữa kỳ II', hk2: 'Thi học kỳ II' };
 const LOAI = { quy_che: 'Vi phạm quy chế thi', thai_do: 'Thái độ sai trong kỳ thi chung' };
 const batKy = (v) => { if (!KY[v]) throw new HttpError(400, 'Kỳ thi phải là gk1, hk1, gk2 hoặc hk2'); return v; };
 
+const batSua = (user) => batSuaKetQua(user, ['bch', 'bgh'], 'vi phạm quy chế thi'); // 1.106.0
+
 function register(r) {
-  r.get('/api/vi-pham-thi', { roles: ['bch', 'bgh'] }, ({ query }) => {
+  // 1.106.0: GVCN xem được, nhưng chỉ học sinh lớp mình và không có ảnh biên bản chung (ảnh có thể có tên học sinh lớp khác)
+  r.get('/api/vi-pham-thi', { roles: ['bch', 'bgh', 'gvcn'] }, ({ user, query }) => {
     const ky = batKy(query.ky_thi);
+    if (user.vai_tro === 'gvcn') return { ds: db.all('SELECT id, lop_id, hs_ma, ho_ten, loai, noi_dung, tao_luc FROM vi_pham_thi WHERE ky_thi = ? AND lop_id = ? AND da_xoa = 0 ORDER BY id', ky, user.lop_id || ''), anh: [] };
     return {
       ds: db.all(`SELECT v.id, v.lop_id, v.hs_ma, v.ho_ten, v.loai, v.noi_dung, v.tao_luc, n.ho_ten AS nguoi_ghi
         FROM vi_pham_thi v LEFT JOIN nguoi_dung n ON n.id = v.tao_boi WHERE v.ky_thi = ? AND v.da_xoa = 0 ORDER BY v.id`, ky),
@@ -21,6 +25,7 @@ function register(r) {
   });
 
   r.post('/api/vi-pham-thi', { roles: ['bch', 'bgh'] }, ({ user, body }) => {
+    batSua(user);
     const ky = batKy(body.ky_thi);
     const lop = batLop(body.lop_id);
     if (!LOAI[body.loai]) throw new HttpError(400, 'Loại vi phạm không hợp lệ');
@@ -44,6 +49,7 @@ function register(r) {
 
   /** 1.105.0: sửa một dòng đã lưu (kỳ thi, lớp, học sinh, loại, ghi chú). Người ghi, ngày ghi giữ nguyên. */
   r.put('/api/vi-pham-thi/:id', { roles: ['bch', 'bgh'] }, ({ user, params, body }) => {
+    batSua(user);
     const v = db.get('SELECT * FROM vi_pham_thi WHERE id = ? AND da_xoa = 0', params.id);
     if (!v) throw new HttpError(404, 'Không tìm thấy dòng này (có thể người khác vừa xoá). Tải lại trang rồi thử lại.');
     const ky = batKy(body.ky_thi ?? v.ky_thi); const lop = batLop(body.lop_id);
@@ -68,6 +74,7 @@ function register(r) {
   });
 
   r.del('/api/vi-pham-thi/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {
+    batSua(user);
     const v = db.get('SELECT * FROM vi_pham_thi WHERE id = ? AND da_xoa = 0', params.id);
     if (!v) throw new HttpError(404, 'Không tìm thấy dòng này');
     db.run('UPDATE vi_pham_thi SET da_xoa = 1 WHERE id = ?', v.id);
@@ -76,6 +83,7 @@ function register(r) {
   });
 
   r.post('/api/vi-pham-thi/anh', { roles: ['bch', 'bgh'], bodyMax: 14 * 1024 * 1024 }, ({ user, body }) => {
+    batSua(user);
     const ky = batKy(body.ky_thi);
     const buf = Buffer.from(String(body.anh || ''), 'base64');
     if (buf.length < 200) throw new HttpError(400, 'Ảnh rỗng hoặc quá nhỏ');
@@ -94,6 +102,7 @@ function register(r) {
   });
 
   r.del('/api/vi-pham-thi/anh/:id', { roles: ['bch', 'bgh'] }, ({ user, params }) => {
+    batSua(user);
     const a = db.get('SELECT id, ky_thi FROM anh_vi_pham_thi WHERE id = ? AND da_xoa = 0', params.id);
     if (!a) throw new HttpError(404, 'Không tìm thấy ảnh');
     db.run('UPDATE anh_vi_pham_thi SET da_xoa = 1 WHERE id = ?', a.id);

@@ -23,13 +23,13 @@ const TRANG = [
   { p: 'nhap-tuan', m: 'nhaptuan', ten: 'Nhập số liệu tuần', nhom: 'nhan-vien', vt: ['admin', 'bch', 'gvcn'] },
   { p: 'lop-tu-nhap', m: 'baocaolop', ten: 'Duyệt số liệu các lớp', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'tong-hop', m: 'tonghop', ten: 'Tổng hợp', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
-  { p: 'hoi-thi', m: 'hoithi', ten: 'Kết quả hội thi', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh'] },
+  { p: 'hoi-thi', m: 'hoithi', ten: 'Kết quả hội thi', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'lao-dong-ve-sinh', m: 'laodongvs', ten: 'Lao động – vệ sinh', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh'] },
   { p: 'bieu-mau', m: 'bieumau', ten: 'Biểu mẫu in', an: true, vt: ['admin', 'bch', 'bgh', 'gvcn'] }, // ẩn khỏi menu từ 1.53.3 (sếp chốt 15/11/2026); trang vẫn mở được bằng địa chỉ #/bieu-mau
-  { p: 'hoat-dong', m: 'hoithi', ten: 'Kết quả hội thi', an: true, vt: ['admin', 'bch', 'bgh'] },
+  { p: 'hoat-dong', m: 'hoithi', ten: 'Kết quả hội thi', an: true, vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'gvcn', m: 'gvcn', ten: 'Thi đua GVCN', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
-  { p: 'chat-luong', m: 'chatluong', ten: 'Chất lượng thi', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch'] },
-  { p: 'vi-pham-thi', m: 'viphamthi', ten: 'Vi phạm quy chế thi', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch'] },
+  { p: 'chat-luong', m: 'chatluong', ten: 'Chất lượng thi', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
+  { p: 'vi-pham-thi', m: 'viphamthi', ten: 'Vi phạm quy chế thi', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
   { p: 'danh-hieu', m: 'danhhieu', ten: 'Lớp tiên tiến', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
   { p: 'hoc-sinh', m: 'hocsinh', ten: 'Học sinh', nhom: 'nhan-vien', vt: ['admin', 'bch', 'gvcn', 'bgh'] },
   { p: 'ban-chap-hanh', m: 'dsbch', ten: 'Ban chấp hành Đoàn trường', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch'] },
@@ -96,8 +96,11 @@ export function veMenu() {
       return `<details class="dd${canPhai ? ' dd-r' : ''}"><summary class="${ddOn(ps) ? 'on' : ''}">${esc(ten)} ▾</summary><div class="dd-in">${ds.map(link).join('')}</div></details>`;
     };
     h += ['quan-tri'].map(duoc).filter(Boolean).map(link).join('');
-    h += nhom('Nhập liệu', ['nhap-tuan', 'lop-tu-nhap', 'lao-dong-ve-sinh', 'hoi-thi', 'chat-luong', 'vi-pham-thi']);
-    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu']);
+    // 1.106.0: ba mục này — người được nhập thấy ở Nhập liệu, người chỉ xem thấy ở Kết quả & thi đua
+    const baMuc = [['hoi-thi', 'hoi_thi'], ['chat-luong', 'chat_luong'], ['vi-pham-thi', 'vi_pham_thi']];
+    const cuaToi = (sua) => baMuc.filter(([, q]) => !!S.user.quyen?.[q] === sua).map(([p]) => p);
+    h += nhom('Nhập liệu', ['nhap-tuan', 'lop-tu-nhap', 'lao-dong-ve-sinh', ...cuaToi(true)]);
+    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu', ...cuaToi(false)]);
     h += trang('');
     h += nhom('Danh sách', ['hoc-sinh', 'giao-vien-chu-nhiem', 'ban-chap-hanh']);
     h += trang('tra-cuu');

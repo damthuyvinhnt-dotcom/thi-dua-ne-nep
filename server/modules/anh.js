@@ -4,12 +4,12 @@ const db = require('../db');
 const E = require('../engine');
 const TX = require('../trichxuat');
 const { HttpError } = require('../http');
-const { ghiNhatKy, chuoi, batNhiemVu } = require('../tienich');
+const { ghiNhatKy, chuoi, batNhiemVu, batSuaKetQua } = require('../tienich');
 const { TOI_DA, nhanDangAnh, layAnh } = require('../anhchung');
 
 const LOAI = ['hoi_thi', 've_sinh', 'lao_dong'];
-/** 1.101.0 (sếp chốt 23/12/2026): ảnh lao động, vệ sinh thuộc việc "Nhập lao động – vệ sinh, chất lượng thi" → chỉ đ/c BCH được giao; ảnh hội thi mọi BCH như cũ. */
-const batNhiemVuAnh = (user, loai) => { if (loai === 've_sinh' || loai === 'lao_dong') batNhiemVu(user, 'ldvs_cl', ['bch']); };
+/** 1.101.0 (sếp chốt 23/12/2026): ảnh lao động, vệ sinh thuộc việc "Nhập lao động – vệ sinh, chất lượng thi" → chỉ đ/c BCH được giao. 1.106.0: ảnh hội thi cũng chỉ người được giao nhiệm vụ. */
+const batNhiemVuAnh = (user, loai) => { if (loai === 've_sinh' || loai === 'lao_dong') batNhiemVu(user, 'ldvs_cl', ['bch']); else if (loai === 'hoi_thi') batSuaKetQua(user, ['bch'], 'kết quả hội thi'); };
 
 const loaiHoiThiBang = (b) => b.loai === 'hoi_thi' && typeof b.bang_chu === 'string';
 
@@ -62,8 +62,9 @@ function register(r) {
   });
 
   r.get('/api/anh/:id', { roles: ['bch', 'bgh', 'gvcn'] }, ({ user, params }) => {
-    // GVCN chỉ xem được ảnh hội thi có ghi kết quả của lớp mình.
-    if (user.vai_tro === 'gvcn' && !db.get('SELECT 1 FROM hoat_dong WHERE anh_id = ? AND lop_id = ? AND da_xoa = 0', params.id, user.lop_id)) throw new HttpError(403, 'Tài khoản không có quyền xem ảnh này');
+    // GVCN xem được ảnh hội thi có ghi kết quả của lớp mình và ảnh biên bản vệ sinh đã lưu (1.106.0, nhà trường chốt 27/12/2026: BCH, BGH, GVCN xem ảnh biên bản).
+    if (user.vai_tro === 'gvcn' && !db.get('SELECT 1 FROM hoat_dong WHERE anh_id = ? AND lop_id = ? AND da_xoa = 0', params.id, user.lop_id)
+      && !db.get('SELECT 1 FROM ve_sinh WHERE anh_id = ? AND da_xoa = 0', params.id)) throw new HttpError(403, 'Tài khoản không có quyền xem ảnh này');
     const a = db.get('SELECT mime, du_lieu FROM tai_lieu_anh WHERE id = ?', params.id);
     if (!a) throw new HttpError(404, 'Không tìm thấy ảnh');
     return { __raw: { type: a.mime, body: Buffer.from(a.du_lieu) } };

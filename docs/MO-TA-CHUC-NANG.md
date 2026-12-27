@@ -462,6 +462,15 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.106.0 (27/12/2026)
+
+- **GVCN, BCH, BGH đều xem được Kết quả hội thi, Chất lượng thi, Vi phạm quy chế thi; không được giao nhiệm vụ thì không sửa được** (nhà trường chốt 27/12/2026). Không đổi số liệu, cách tính điểm, cấu trúc dữ liệu.
+  - *Hội thi, vi phạm quy chế thi*: nhập, sửa, xoá, tải ảnh, hoàn tác chỉ còn quản trị viên và đ/c BCH được giao nhiệm vụ (Duyệt thi đua tuần hoặc Nhập lao động – vệ sinh, chất lượng thi). Trước đây mọi BCH sửa được cả hai, BGH sửa được vi phạm quy chế thi. Chưa giao nhiệm vụ cho ai thì theo vai trò như cũ. Máy chủ chặn (`batSuaKetQua` trong `server/tienich.js`), giao diện ẩn ô nhập và nút.
+  - *Chất lượng thi*: quyền sửa giữ nguyên (đ/c được giao; chưa giao ai thì BGH). GVCN nay mở được trang; người chỉ xem vào thẳng Kết quả so sánh.
+  - *GVCN*: hội thi, chất lượng thi xem mọi lớp; vi phạm quy chế thi máy chủ chỉ trả học sinh lớp mình, không trả ảnh biên bản chung; ảnh hội thi chỉ mở được ảnh có kết quả lớp mình.
+  - Menu: người được nhập thấy ba mục ở Nhập liệu; người chỉ xem thấy ở Kết quả & thi đua. Thử: `tests/xem-ket-qua.js`.
+- **Tổng hợp → Lao động – vệ sinh: ảnh biên bản cạnh Số lần bị ghi** cho lớp bị ghi từ 1 lần, kèm ngày, bấm xem to. GVCN nay xem được ảnh biên bản vệ sinh đã lưu; cán sự lớp trực vẫn không. Cách tính, xếp hạng không đổi.
+
 ## 1.105.1 (27/12/2026)
 
 - **Sửa lỗi: cán sự lớp trực lưu được ảnh nề nếp nhưng không xem được** (trang Nhập nề nếp theo danh sách học sinh báo "Không mở được ảnh này"). Đường dẫn ảnh thiếu mã phiên cán sự nên máy chủ từ chối; ảnh đã lưu vẫn còn nguyên, không phải tải lại. BCH, admin không bị ảnh hưởng. Chỉ sửa giao diện (`public/js/nhap-ds-hs.js`), không đổi số liệu, cách tính điểm, quyền xem.

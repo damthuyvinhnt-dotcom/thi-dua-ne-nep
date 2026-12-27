@@ -12,35 +12,37 @@ const optKq = (chon, coTrong = true) => (coTrong ? `<option value="" ${chon === 
 
 export async function render(root) {
   const st = { hk: 1, khoiTk: 0, ds: [] };
+  const sua = !!S.user.quyen?.hoi_thi; // 1.106.0: không được giao nhiệm vụ thì chỉ xem (máy chủ cũng chặn)
+  const giaoKq = (S.user.giao_kq || []).join(', ');
   root.innerHTML = `<h1>Kết quả hội thi</h1>
     <p class="muted small">Kết quả hội thi, ngoại khoá của từng lớp. Điểm cộng vào học kỳ của lớp: nhất ${S.cfg.giai_lop.nhat} · nhì ${S.cfg.giai_lop.nhi} · ba ${S.cfg.giai_lop.ba} · tư ${S.cfg.giai_lop.kk} · năm ${S.cfg.giai_lop.nam ?? 3} · không có giải (lớp có tham gia) +3. Mỗi nội dung chỉ tính giải cao nhất; điểm của GVCN tự tính theo bảng riêng.</p>
-    <div id="dk"></div>
+    ${sua ? '<div id="dk"></div>' : `<div class="note small">${giaoKq ? `Kết quả hội thi do đ/c <b>${esc(giaoKq)}</b> nhập, sửa. ` : ''}Tài khoản của thầy cô chỉ xem.</div>`}
     <div class="row between" style="margin:12px 0"><div class="seg"><button data-hk="1">Học kỳ I</button><button data-hk="2">Học kỳ II</button></div></div>
-    <div class="card"><h2>Dán bảng kết quả (Lớp – Xếp thứ)</h2>
+    ${sua ? `<div class="card"><h2>Dán bảng kết quả (Lớp – Xếp thứ)</h2>
       <p class="small muted">Cách nhanh nhất khi đã có bảng kết quả dạng chữ: mở bảng trong Word/Excel, bôi đen cột <b>Lớp</b> và <b>Xếp thứ</b> (có thể kèm cả bảng), sao chép rồi dán vào ô dưới. Xếp thứ 1, 2, 3, 4 tương ứng giải nhất, nhì, ba, khuyến khích; các thứ hạng khác không có giải. Sửa lại ở bước duyệt nếu nhà trường quy định khác.</p>
       <textarea id="dan" style="min-height:120px" placeholder="12A6&#9;1&#10;12A3&#9;2&#10;12A11&#9;3"></textarea>
       <div style="margin-top:10px"><button class="btn" id="btnDan">Đọc bảng đã dán</button> <button class="btn sec" id="btnTayKhoi" type="button">Hoặc nhập tay theo khối (10A1…12A11)</button></div></div>
-    <div class="card" id="tai"></div><div id="duyet"></div>
-    <div class="card"><h2>Lớp xung phong gửi bài dự thi cấp trên <span class="pill ok">+${S.cfg.xung_phong} điểm / lần</span></h2>
+    <div class="card" id="tai"></div>` : ''}<div id="duyet"></div>
+    ${sua ? `<div class="card"><h2>Lớp xung phong gửi bài dự thi cấp trên <span class="pill ok">+${S.cfg.xung_phong} điểm / lần</span></h2>
       <p class="small muted">Dùng cho cuộc thi do <b>cấp trên phát động</b>: lớp đăng ký xung phong và được chọn gửi bài / sản phẩm dự thi thì mỗi lần được cộng ${S.cfg.xung_phong} điểm (GVCN cộng thêm theo tiêu chí VI.3). Ghi tên cuộc thi, tick các lớp được chọn gửi bài. Nếu lớp sau đó còn đạt giải ở chính cuộc thi này thì ghi riêng ở phần Kết quả, hai khoản không chặn nhau.</p>
       <form id="xp"><div class="fgrid"><div class="full"><label for="xpNd">Tên cuộc thi cấp trên</label><input id="xpNd" maxlength="150" required placeholder="VD: Cuộc thi Tìm hiểu pháp luật cấp tỉnh"></div></div>
         ${[10, 11, 12].map((k) => `<h3>Khối ${k}</h3><div class="grid g4">${S.lops.filter((l) => l.khoi === k).map((l) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="xp_${l.id}"> ${l.ten}</label>`).join('')}</div>`).join('')}
-        <div style="margin-top:14px"><button class="btn">Lưu các lớp xung phong (+${S.cfg.xung_phong} điểm mỗi lớp)</button></div></form></div>
+        <div style="margin-top:14px"><button class="btn">Lưu các lớp xung phong (+${S.cfg.xung_phong} điểm mỗi lớp)</button></div></form></div>` : ''}
     <div class="card"><h2>Bảng tổng hợp điểm các hội thi</h2>
       <p class="small muted">Mỗi hội thi đã lưu <b>tự thành một cột</b> (xếp theo thứ tự đã nhập). Ô ghi giải và điểm cộng của lớp; <b>Tổng điểm</b> là tổng các hội thi trong học kỳ, bằng điểm hội thi ở Tổng hợp → Học kỳ. Dấu — là lớp không có dòng kết quả ở hội thi đó (VD khối không thi).</p>
       <div class="row between" style="gap:10px;flex-wrap:wrap;margin:8px 0"><div class="seg" id="tkKhoi"><button data-k="0" class="on">Cả 3 khối</button><button data-k="10">Khối 10</button><button data-k="11">Khối 11</button><button data-k="12">Khối 12</button></div><button class="btn sm sec" id="tkCsv" type="button">⬇ Tải bảng (Excel/CSV)</button></div>
       <div id="tk"></div></div>
     <div class="card"><h2>Kết quả đã lưu</h2><div id="ds"></div></div>
-    <details class="card"><summary>Nhập tay nhanh nhiều lớp (không cần ảnh)</summary><div id="tay" style="margin-top:12px"></div></details>`;
+    ${sua ? '<details class="card"><summary>Nhập tay nhanh nhiều lớp (không cần ảnh)</summary><div id="tay" style="margin-top:12px"></div></details>' : ''}`;
   const q = (s) => root.querySelector(s);
   const veHk = () => root.querySelectorAll('[data-hk]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.hk) === st.hk); b.onclick = () => { st.hk = Number(b.dataset.hk); veHk(); q('#duyet').innerHTML = ''; taiDs(); }; });
 
-  q('#btnTayKhoi').addEventListener('click', () => { veDuyet({ anh_id: null, ban_nhap: { tieu_de: '', ds: [], bo_qua: [] }, tu_dong: false, canh_bao: '' }); q('#duyet').scrollIntoView({ behavior: 'smooth' }); });
-  q('#btnDan').addEventListener('click', async (e) => {
+  if (sua) q('#btnTayKhoi').addEventListener('click', () => { veDuyet({ anh_id: null, ban_nhap: { tieu_de: '', ds: [], bo_qua: [] }, tu_dong: false, canh_bao: '' }); q('#duyet').scrollIntoView({ behavior: 'smooth' }); });
+  if (sua) q('#btnDan').addEventListener('click', async (e) => {
     const ban = await lam(e.target, () => post('/hoat-dong/doc-bang', { text: q('#dan').value }));
     if (ban) veDuyet({ anh_id: null, ban_nhap: ban, tu_dong: true, canh_bao: '' });
   });
-  khungChonAnh(q('#tai'), {
+  if (sua) khungChonAnh(q('#tai'), {
     tieuDe: 'Tải ảnh kết quả hội thi', loai: 'hoi_thi', coBang: true,
     goiY: 'Tải ảnh chụp (hoặc ảnh chụp màn hình) <b>bảng thông báo kết quả</b> có cột Lớp – Xếp thứ. Máy đọc ra từng lớp để đối chiếu cạnh ảnh rồi mới lưu. Nếu Ban giám khảo dùng phiếu tô ô của hệ thống thì chọn "Phiếu in từ hệ thống".',
     onXong: (dl) => veDuyet(dl),
@@ -104,12 +106,14 @@ export async function render(root) {
 
   async function taiDs() {
     const ds = await get(`/hoat-dong?hoc_ky=${st.hk}`);
+    // GVCN chỉ mở được ảnh có kết quả của lớp mình (quyền ảnh từ trước) → ẩn nút ở ảnh không mở được
+    if (S.user.vai_tro === 'gvcn') { const mo = new Set(ds.filter((x) => x.lop_id === S.user.lop_id && x.anh_id).map((x) => x.anh_id)); for (const x of ds) if (!mo.has(x.anh_id)) x.anh_id = null; }
     st.ds = ds; veTk();
     const nhom = [...new Set(ds.map((x) => x.noi_dung))];
     q('#ds').innerHTML = nhom.length ? nhom.map((n) => {
       const dong_ = ds.filter((x) => x.noi_dung === n); const anh = dong_.find((x) => x.anh_id)?.anh_id;
-      return `<h3 style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${esc(n)} <span class="pill">Khối ${[...new Set(dong_.map((x) => parseInt(x.lop_id, 10)).filter(Boolean))].sort((a, b) => a - b).join(', ')}</span> ${anh ? `<button class="btn sm ghost" data-anh="${anh}">Xem ảnh</button> <button class="btn sm ghost" data-hoantac="${anh}">Hoàn tác cả lô</button>` : ''}</h3>
-        ${bang([{ t: 'Lớp', k: 'lop_id' }, { t: 'Kết quả', k: (x) => KQ[x.ket_qua] }, { t: 'Điểm lớp', k: (x) => `<b>${dau(diemLop(x.ket_qua))}</b>`, num: true }, { t: 'Hình ảnh', k: (x) => x.anh_id ? `<button class="btn sm sec" data-anh="${x.anh_id}" title="Mở ảnh kết quả để đối chiếu lớp ${esc(x.lop_id)}">🖼 Hình ảnh</button>` : '<span class="small muted">Chưa có ảnh</span>' }, { t: '', k: (x) => `${x.ket_qua === 'xung_phong' ? '' : `<button class="btn sm sec" data-sua="${x.id}" data-lop="${esc(x.lop_id)}" data-nd="${esc(x.noi_dung)}" data-kq="${x.ket_qua}" title="Sửa giải của lớp ${esc(x.lop_id)}">✏️ Chỉnh sửa</button> `}<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` }], dong_.sort((a, b) => a.lop_id.localeCompare(b.lop_id, 'vi', { numeric: true })))}`;
+      return `<h3 style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${esc(n)} <span class="pill">Khối ${[...new Set(dong_.map((x) => parseInt(x.lop_id, 10)).filter(Boolean))].sort((a, b) => a - b).join(', ')}</span> ${anh ? `<button class="btn sm ghost" data-anh="${anh}">Xem ảnh</button>${sua ? ` <button class="btn sm ghost" data-hoantac="${anh}">Hoàn tác cả lô</button>` : ''}` : ''}</h3>
+        ${bang([{ t: 'Lớp', k: 'lop_id' }, { t: 'Kết quả', k: (x) => KQ[x.ket_qua] }, { t: 'Điểm lớp', k: (x) => `<b>${dau(diemLop(x.ket_qua))}</b>`, num: true }, { t: 'Hình ảnh', k: (x) => x.anh_id ? `<button class="btn sm sec" data-anh="${x.anh_id}" title="Mở ảnh kết quả để đối chiếu lớp ${esc(x.lop_id)}">🖼 Hình ảnh</button>` : '<span class="small muted">—</span>' }, ...(sua ? [{ t: '', k: (x) => `${x.ket_qua === 'xung_phong' ? '' : `<button class="btn sm sec" data-sua="${x.id}" data-lop="${esc(x.lop_id)}" data-nd="${esc(x.noi_dung)}" data-kq="${x.ket_qua}" title="Sửa giải của lớp ${esc(x.lop_id)}">✏️ Chỉnh sửa</button> `}<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` }] : [])], dong_.sort((a, b) => a.lop_id.localeCompare(b.lop_id, 'vi', { numeric: true })))}`;
     }).join('') : '<p class="muted">Chưa có kết quả nào trong học kỳ này.</p>';
     q('#ds').querySelectorAll('[data-anh]').forEach((b) => b.addEventListener('click', () => xemAnh(b.dataset.anh)));
     q('#ds').querySelectorAll('[data-hoantac]').forEach((b) => b.addEventListener('click', async () => { if (await xacNhan('Hoàn tác: xoá toàn bộ kết quả được lưu từ ảnh này?', 'Hoàn tác')) { await lam(b, () => post(`/anh/${b.dataset.hoantac}/hoan-tac`), 'Đã hoàn tác cả lô'); taiDs(); } }));
@@ -184,7 +188,7 @@ export async function render(root) {
     });
   }
 
-  q('#xp').addEventListener('submit', async (e) => {
+  if (sua) q('#xp').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nd = q('#xpNd').value.trim(); const chon = [...q('#xp').querySelectorAll('input[type=checkbox]:checked')].map((c) => c.name.slice(3));
     if (!chon.length) return toast('Tick ít nhất một lớp được chọn gửi bài', 'bad');
@@ -194,5 +198,5 @@ export async function render(root) {
     if (loi.length) toast(loi.join(' | '), 'bad');
     taiDs();
   });
-  veHk(); veTay(); await Promise.all([khungDocAnh(q('#dk')), taiDs()]);
+  veHk(); if (sua) veTay(); await Promise.all([sua ? khungDocAnh(q('#dk')) : null, taiDs()]);
 }

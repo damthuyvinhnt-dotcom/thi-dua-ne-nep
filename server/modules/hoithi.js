@@ -5,7 +5,7 @@ const E = require('../engine');
 const S = require('../scoring');
 const { HttpError } = require('../http');
 const TX = require('../trichxuat');
-const { ghiNhatKy, batLop, batSo, chuoi } = require('../tienich');
+const { ghiNhatKy, batLop, batSo, chuoi, batSuaKetQua } = require('../tienich');
 const { layAnh } = require('../anhchung');
 
 const KET_QUA_HD = ['nhat', 'nhi', 'ba', 'kk', 'nam', 'tren_tb', 'tham_gia', 'xung_phong', 'khong_tham_gia'];
@@ -14,11 +14,14 @@ const hocKy = (v) => batSo(v, 'Học kỳ', { min: 1, max: 2 });
 /** Một lớp, một nội dung: 1 dòng giải/kết quả + (riêng) 1 dòng xung phong gửi bài — hai loại không chặn nhau. */
 const daCo = (hk, lop, nd, kq) => !!db.get("SELECT 1 FROM hoat_dong WHERE hoc_ky=? AND lop_id=? AND noi_dung=? AND da_xoa=0 AND (ket_qua='xung_phong') = ?", hk, lop, nd, kq === 'xung_phong' ? 1 : 0);
 
+const batSua = (user) => batSuaKetQua(user, ['bch'], 'kết quả hội thi'); // 1.106.0
+
 function register(r) {
   r.get('/api/hoat-dong', ({ query }) =>
     db.all('SELECT * FROM hoat_dong WHERE hoc_ky = ? AND da_xoa = 0 ORDER BY noi_dung, lop_id', hocKy(query.hoc_ky)));
 
   r.post('/api/hoat-dong', { roles: ['bch'] }, ({ user, body }) => {
+    batSua(user);
     const hk = hocKy(body.hoc_ky); const lop = batLop(body.lop_id);
     const nd = chuoi(body.noi_dung, 150);
     if (!nd) throw new HttpError(400, 'Cần ghi tên nội dung thi/hoạt động');
@@ -32,6 +35,7 @@ function register(r) {
 
   /** Sửa kết quả (giải) của một lớp trong một nội dung đã lưu (1.63.0). Điểm học kỳ tính trực tiếp từ bảng này nên tự cập nhật. Dòng "xung phong" không đổi loại (chỉ xoá). */
   r.put('/api/hoat-dong/:id', { roles: ['bch'] }, ({ user, params, body }) => {
+    batSua(user);
     const h = db.get('SELECT * FROM hoat_dong WHERE id = ? AND da_xoa = 0', params.id);
     if (!h) throw new HttpError(404, 'Không tìm thấy');
     if (!KET_QUA_HD.includes(body.ket_qua)) throw new HttpError(400, 'Kết quả không hợp lệ');
@@ -44,6 +48,7 @@ function register(r) {
   });
 
   r.del('/api/hoat-dong/:id', { roles: ['bch'] }, ({ user, params }) => {
+    batSua(user);
     const h = db.get('SELECT * FROM hoat_dong WHERE id = ? AND da_xoa = 0', params.id);
     if (!h) throw new HttpError(404, 'Không tìm thấy');
     db.run('UPDATE hoat_dong SET da_xoa = 1 WHERE id = ?', h.id);
@@ -52,7 +57,8 @@ function register(r) {
   });
 
   /** Đọc bảng "Lớp – Xếp thứ" dán từ Word/Excel/gõ tay thành bản nháp để duyệt (không lưu gì). */
-  r.post('/api/hoat-dong/doc-bang', { roles: ['bch'] }, ({ body }) => {
+  r.post('/api/hoat-dong/doc-bang', { roles: ['bch'] }, ({ user, body }) => {
+    batSua(user);
     const ban = TX.docBangChu(String(body.text || '').slice(0, 20000), new Set(E.dsLop().map((l) => l.id)), E.layCauHinh().xep_thu_sang_giai || TX.XEP_THU_MAC_DINH);
     if (!ban.ds.length) throw new HttpError(400, 'Không thấy dòng nào có tên lớp (ví dụ 12A6) trong nội dung dán');
     return ban;
@@ -60,6 +66,7 @@ function register(r) {
 
   /** Lưu bảng đã duyệt từ ảnh: tạo kết quả cho từng lớp và trả về điểm lớp được cộng/trừ. */
   r.post('/api/hoat-dong/luu-tu-anh', { roles: ['bch'] }, ({ user, body }) => {
+    batSua(user);
     const hk = hocKy(body.hoc_ky);
     const anh = body.anh_id ? layAnh(body.anh_id, 'hoi_thi') : null; // không có ảnh = dán bảng
     const nd = chuoi(body.noi_dung, 150);

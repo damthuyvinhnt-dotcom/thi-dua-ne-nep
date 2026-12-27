@@ -44,6 +44,20 @@ function duocLamNv(user, nv, macDinh) {
   const ai = nguoiCoNv(nv);
   return ai.length ? ai.some((u) => u.id === user.id) : macDinh.includes(user.vai_tro);
 }
+/** 1.106.0 (nhà trường chốt 27/12/2026): kết quả hội thi, vi phạm quy chế thi — GVCN, BCH, BGH đều xem; chỉ đ/c BCH được giao nhiệm vụ (bất kỳ) và quản trị viên mới sửa.
+ * Chưa giao nhiệm vụ cho ai thì theo vai trò như cũ (macDinh). */
+const nguoiCoViec = () => [...new Map(Object.keys(NHIEM_VU).flatMap(nguoiCoNv).map((u) => [u.id, u])).values()];
+function duocSuaKetQua(user, macDinh) {
+  if (!user) return false;
+  if (user.vai_tro === 'admin') return true;
+  const ai = nguoiCoViec();
+  return ai.length ? ai.some((u) => u.id === user.id) : macDinh.includes(user.vai_tro);
+}
+function batSuaKetQua(user, macDinh, viec) {
+  if (duocSuaKetQua(user, macDinh)) return;
+  const ai = nguoiCoViec();
+  throw new HttpError(403, ai.length ? `Việc nhập, sửa ${viec} đã được giao cho đ/c ${ai.map((u) => u.ho_ten).join(', ')}. Tài khoản của bạn chỉ xem được.` : 'Tài khoản không có quyền thực hiện chức năng này');
+}
 function batNhiemVu(user, nv, macDinh) {
   if (duocLamNv(user, nv, macDinh)) return;
   const ai = nguoiCoNv(nv);
@@ -95,4 +109,4 @@ function xacMinhQuanTri(user, matKhau) {
   if (!A.kiemMatKhau(String(matKhau || ''), u.mat_khau)) { ghiNhatKy(user, 'Nhập sai mật khẩu xác minh', 'việc quản trị'); throw new HttpError(400, 'Mật khẩu quản trị viên chưa đúng'); }
 }
 
-module.exports = { layHan, hanTuan, moTaHan, NHIEM_VU, coNv, nguoiCoNv, duocLamNv, batNhiemVu, xacMinhQuanTri, ghiNhatKy, kiemTraNhapTuan, layTuan, bat, batLop, batSo, batNgay, homNay, chuoi };
+module.exports = { layHan, hanTuan, moTaHan, NHIEM_VU, coNv, nguoiCoNv, duocLamNv, batNhiemVu, nguoiCoViec, duocSuaKetQua, batSuaKetQua, xacMinhQuanTri, ghiNhatKy, kiemTraNhapTuan, layTuan, bat, batLop, batSo, batNgay, homNay, chuoi };

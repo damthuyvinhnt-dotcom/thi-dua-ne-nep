@@ -1,7 +1,7 @@
 // TỔNG HỢP & XẾP HẠNG NỘI BỘ: tuần – tháng – học kỳ – năm học – lao động vệ sinh. Có xuất Excel và in bảng ký.
 import { get, put, taiVe } from '../api.js';
 import { S, lamMoiTuan } from '../app.js';
-import { esc, so, hangHtml, ngayVN, homNay, optionsTuan, tabs, hopThoai, lam, giaTri, toast, pill, dau, bang } from '../ui.js';
+import { esc, so, hangHtml, ngayVN, homNay, optionsTuan, tabs, hopThoai, lam, giaTri, toast, pill, dau, bang, xemAnhTo } from '../ui.js';
 import { KHOI, choDuyet, bangChung, bangTuanHtml, ganChiTiet } from './_tonghopchung.js';
 export { bangChung, bangTuanHtml, ganChiTiet }; // giữ tên cũ để nơi khác import vẫn chạy
 
@@ -53,9 +53,12 @@ export async function render(root) {
         ganCongCu();
       } else {
         const kq = await get(`/tong-hop/ld-vs/${st.hk}`);
+        // 1.106.0: lớp bị ghi thì hiện ảnh biên bản của từng lần cạnh số lần (bấm để xem to)
+        const oLan = (x) => (!x.so_lan ? '0' : `<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap">${(x.lan || []).map((l) => { const ng = `${l.ngay.slice(8, 10)}/${l.ngay.slice(5, 7)}`; return `<span class="noprint" style="text-align:center">${l.anh_id ? `<img src="/api/anh/${l.anh_id}" data-xem="/api/anh/${l.anh_id}" data-khong-xoay alt="Biên bản vệ sinh ngày ${ng} (lớp ${esc(x.ten)})" title="Bấm để xem biên bản ngày ${ng}" loading="lazy" style="display:block;width:56px;height:56px;object-fit:cover;border:1px solid #ccc;border-radius:6px;cursor:zoom-in">` : '<span class="small muted" style="display:block">chưa có ảnh</span>'}<span class="small muted">${ng}</span></span>`; }).join('')}<b>${x.so_lan}</b></div>`);
         nd.innerHTML = `<div class="row between noprint" style="margin-bottom:10px"><div class="seg"><button data-hk="1" class="${st.hk === 1 ? 'on' : ''}">Học kỳ I</button><button data-hk="2" class="${st.hk === 2 ? 'on' : ''}">Học kỳ II</button></div>${congCu(false)}</div>
           <p class="muted small">Xếp hạng theo số lần bị ghi trong biên bản kiểm tra vệ sinh, bảo vệ CSVC: càng nhiều lần càng xếp cuối. Xếp hạng trong khối (đồng hạng nhận cùng số).</p>
-          ${bangKhoi(kq.ds, [{ t: 'Số lần bị ghi', k: 'so_lan', num: true }], 'hang')}`;
+          ${bangKhoi(kq.ds, [{ t: 'Số lần bị ghi', k: oLan, num: true }], 'hang')}`;
+        nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
         nd.querySelectorAll('[data-hk]').forEach((b) => b.addEventListener('click', () => { st.hk = Number(b.dataset.hk); tai(); }));
         ganCongCu();
       }

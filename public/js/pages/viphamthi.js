@@ -13,6 +13,7 @@ const hkCua = (ky) => (ky.endsWith('1') ? 'I' : 'II');
 
 export async function render(root) {
   const st = { ky: 'gk1', lop: S.lops[0]?.id || '' };
+  const sua = !!S.user.quyen?.vi_pham_thi; const laGvcn = S.user.vai_tro === 'gvcn'; // 1.106.0: không được giao nhiệm vụ thì chỉ xem; GVCN chỉ thấy lớp mình (máy chủ lọc)
   let dsHs = []; let data = { ds: [], anh: [] }; let chon = []; let nhap = []; // nhap: các dòng đã nhập vào bảng nhưng CHƯA bấm Lưu
   root.innerHTML = `<h1>Vi phạm quy chế thi</h1><div id="tb"></div><div id="nd"></div>`;
   const nd = root.querySelector('#nd');
@@ -23,10 +24,25 @@ export async function render(root) {
   async function taiHs() { try { dsHs = (await get(`/hoc-sinh?lop_id=${st.lop}`)).filter((h) => h.hoat_dong).sort((a, b) => Number(a.ma.split('-').pop()) - Number(b.ma.split('-').pop())); } catch { dsHs = []; } }
   async function tai() {
     nd.innerHTML = '<div class="muted small">Đang tải…</div>';
-    try { [data] = await Promise.all([get(`/vi-pham-thi?ky_thi=${st.ky}`), taiHs()]); } catch (e) { nd.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; return; }
-    ve();
+    try { [data] = await Promise.all([get(`/vi-pham-thi?ky_thi=${st.ky}`), sua ? taiHs() : null]); } catch (e) { nd.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; return; }
+    if (sua) ve(); else veXem();
   }
   const tenKy = () => KY.find((k) => k[0] === st.ky)[1];
+
+  /** 1.106.0: bản chỉ xem — không ô nhập, không nút sửa, xoá. */
+  function veXem() {
+    const theoLop = new Map(); for (const v of data.ds) theoLop.set(v.lop_id, (theoLop.get(v.lop_id) || 0) + 1);
+    const giao = (S.user.giao_kq || []).join(', ');
+    nd.innerHTML = `<div class="note small">${giao ? `Danh sách này do đ/c <b>${esc(giao)}</b> nhập, sửa. ` : ''}Tài khoản của thầy cô chỉ xem${laGvcn ? `, và chỉ thấy học sinh lớp mình (${esc(S.user.lop_id || 'chưa gắn lớp')})` : ''}.</div>
+      <div class="card"><h2>${esc(tenKy())}</h2>
+      <p class="small muted">Mỗi học sinh, mỗi lần vi phạm: <b>trừ ${DIEM_TRU} điểm vào tổng điểm Học kỳ ${hkCua(st.ky)}</b> của lớp.</p>
+      <div class="tw"><table class="table-in"><thead><tr><th>STT</th><th>Họ và tên học sinh</th><th>Lớp</th><th>Loại vi phạm</th><th>Ghi chú</th><th>Điểm trừ lớp</th></tr></thead><tbody>
+      ${data.ds.map((v, i) => `<tr><td>${i + 1}</td><td><b>${esc(v.ho_ten)}</b></td><td>${esc(v.lop_id)}</td><td>${esc(LOAI[v.loai] || v.loai)}</td><td>${esc(v.noi_dung || '')}</td><td class="num"><span class="neg">−${DIEM_TRU}</span></td></tr>`).join('') || `<tr><td colspan="6" class="muted">${laGvcn ? 'Lớp không có học sinh vi phạm trong kỳ thi này.' : 'Chưa có học sinh vi phạm trong kỳ thi này.'}</td></tr>`}
+      </tbody></table></div>
+      ${theoLop.size && !laGvcn ? `<div class="small" style="margin-top:8px"><b>Tổng hợp theo lớp:</b> ${[...theoLop.entries()].map(([l, n]) => `${esc(l)}: ${n} lượt (−${n * DIEM_TRU} đ)`).join(' · ')}</div>` : ''}</div>
+      ${laGvcn ? '' : `<div class="card"><h2>Ảnh biên bản, danh sách vi phạm</h2><div class="row" style="gap:12px;flex-wrap:wrap">${data.anh.map((a) => `<div style="width:150px"><img src="/api/vi-pham-thi/anh/${a.id}" data-xem="/api/vi-pham-thi/anh/${a.id}" alt="Ảnh vi phạm #${a.id}" title="Bấm để xem to" style="width:100%;border:1px solid #ccc;border-radius:6px;cursor:zoom-in"></div>`).join('') || '<span class="muted small">Chưa có ảnh nào.</span>'}</div></div>`}`;
+    nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, `Ảnh vi phạm ${tenKy()}`)));
+  }
 
   function ve() {
     const theoLop = new Map(); for (const v of data.ds) theoLop.set(v.lop_id, (theoLop.get(v.lop_id) || 0) + 1);
