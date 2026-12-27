@@ -549,6 +549,10 @@ Học sinh chỉ được định danh bằng **mã**; họ tên là tuỳ chọ
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.108.0 (27/12/2026)
+
+- **Duyệt số liệu các lớp: việc còn phải làm lên đầu danh sách.** Lớp trực: chưa đối chiếu → báo sai sót → đã khớp chờ duyệt → báo cáo của chính lớp trực → đang soạn → bị trả lại → chưa có → đã duyệt. BCH được giao duyệt: lớp duyệt được ngay lên trước lớp còn chờ lớp trực. Cùng nhóm giữ thứ tự lớp. Chỉ đổi thứ tự hiển thị (`public/js/pages/baocaolop.js`), không đổi máy chủ, quyền, số liệu.
+
 ## 1.107.0 (27/12/2026)
 
 - **Kết quả lao động – vệ sinh thành mục riêng trong menu Kết quả & thi đua** (trang `#/ket-qua-ld-vs`, tệp `public/js/pages/ketqualdvs.js`), bỏ tab cùng tên ở Tổng hợp. Admin, BCH, BGH, GVCN xem được. Chỉ đổi giao diện; cách tính, xếp hạng, quyền nhập không đổi.

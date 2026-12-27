@@ -76,7 +76,13 @@ export async function render(root) {
     const choDuyetHet = ds.filter((b) => b.trang_thai === 'cho_duyet' && duyetDuoc(tuanDs, b.lop_id));
     const choDuyetDuoc = choDuyetHet.filter((b) => (truc0 ? b.kt_ket_qua === 'dung' : vt === 'bch' ? !b.cho_lop_truc && b.kt_ket_qua !== 'sai' : true));
     const conLaiKt = choDuyetHet.length - choDuyetDuoc.length;
+    // 1.108.0: việc còn phải làm lên đầu, lớp đã duyệt xuống cuối; cùng nhóm giữ thứ tự lớp (chỉ đổi thứ tự hiển thị)
+    const thuTu = (l) => { const b = theo.get(l.id); if (!b) return 6; if (b.trang_thai === 'da_duyet') return 7; if (b.trang_thai === 'nhap') return 4; if (b.trang_thai === 'tra_lai') return 5;
+      if (!duyetDuoc(tuanDs, l.id)) return 3; // chờ duyệt nhưng do người khác duyệt (VD: báo cáo của chính lớp trực)
+      if (truc0) return !b.kt_ket_qua ? 0 : b.kt_ket_qua === 'sai' ? 1 : 2; // chưa đối chiếu → báo sai sót → đã khớp, chờ duyệt cùng lúc
+      return vt === 'bch' && b.cho_lop_truc ? 1 : 0; };
     root.querySelector('#ds').innerHTML = `${vt !== 'gvcn' || truc ? `<div class="row small" style="margin-bottom:8px">${choBch === null ? pill(`Chờ duyệt: ${dem('cho_duyet')}`, 'warn') : `${pill(`Chờ lớp trực duyệt: ${dem('cho_duyet') - choBch}`, 'warn')} ${pill(`Chờ BCH duyệt: ${choBch}`, 'warn')}`} ${pill(`Đã duyệt: ${dem('da_duyet')}`, 'ok')} ${pill(`Trả lại: ${dem('tra_lai')}`, 'bad')} ${pill(`Chưa gửi: ${lops.length - dem('cho_duyet') - dem('da_duyet') - dem('tra_lai')}`, 'gray')} ${choDuyetDuoc.length ? `<button class="btn ok" id="duyetTatCa" type="button" style="margin-left:auto">✅ Duyệt cùng lúc ${choDuyetDuoc.length} lớp ${truc0 ? 'đã khớp' : 'chờ duyệt'}${conLaiKt && (truc0 || vt === 'bch') ? ` (còn ${conLaiKt} lớp ${truc0 ? 'chưa kiểm tra / báo sai' : 'chờ lớp trực'})` : ''}</button>` : conLaiKt && truc0 ? `<span class="muted small" style="margin-left:auto">Còn ${conLaiKt} lớp chờ duyệt: mở từng lớp, bấm <b>✓ Khớp với ảnh</b> rồi duyệt cùng lúc.</span>` : ''}</div>` : ''}
+      ${truc0 ? '<div class="hint" style="margin-bottom:6px">Lớp <b>chưa đối chiếu</b> luôn ở trên cùng. Đối chiếu xong, lớp đó tự chuyển xuống dưới; lớp <b>đã duyệt</b> nằm cuối danh sách.</div>' : ''}
       ${csTruc ? '' : '<div class="hint" style="margin-bottom:6px">Cột <b>Đã nhập tuần</b>: các tuần lớp đã nhập số liệu (T1, T2…) — xanh: đã duyệt · vàng: chờ duyệt · đỏ: trả lại · xám: đang soạn. Ô viền xanh là tuần đang xem. Cột <b>Lớp trực KT</b>: kết quả lớp trực tuần kiểm tra so với ảnh sổ đầu bài.</div>'}
       ${bang([{ t: 'Lớp', k: (l) => `<b>${esc(l.ten)}</b>` }, { t: 'Trạng thái', k: (l) => { const b = theo.get(l.id); return b ? pill(TT[b.trang_thai][0], TT[b.trang_thai][1]) : '<span class="muted small">Chưa có</span>'; } },
         { t: 'Cán sự', k: (l) => esc(theo.get(l.id)?.hs_ma || '') }, { t: 'Số dòng', k: (l) => theo.get(l.id)?.so_dong ?? '', num: true },
@@ -86,7 +92,7 @@ export async function render(root) {
         ...(csTruc ? [] : [{ t: 'Đã nhập tuần', k: daNhap },
           { t: 'Phiếu', k: (l) => `<button class="btn sm ghost" data-phieu="${esc(l.id)}" title="Phiếu thống kê giờ học chính thức của tuần">Phiếu</button>` }]),
         { t: '', k: (l) => { const b = theo.get(l.id); if (!b) return ''; const nut = b.trang_thai === 'cho_duyet' && duyetDuoc(tuanDs, l.id) ? 'Đối chiếu & duyệt' : 'Xem'; return `<button class="btn sm ${nut === 'Xem' ? 'sec' : ''}" data-mo="${b.id}">${nut}</button>`; } }],
-      [...lops].sort((a, b) => ((theo.get(a.id)?.trang_thai === 'cho_duyet' ? 0 : 1) - (theo.get(b.id)?.trang_thai === 'cho_duyet' ? 0 : 1))), { trong: 'Chưa có lớp nào.' })}`;
+      [...lops].sort((a, b) => thuTu(a) - thuTu(b)), { trong: 'Chưa có lớp nào.' })}`;
     root.querySelectorAll('[data-id-bc]').forEach((b) => b.addEventListener('click', async () => {
       const tuanId = Number(b.dataset.tuanBc);
       if (tuanId !== st.tuan) { st.tuan = tuanId; const sel = root.querySelector('#selT'); if (sel) sel.value = String(tuanId); await taiDs(); }
