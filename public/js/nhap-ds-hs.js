@@ -1,6 +1,6 @@
 // NHẬP NỀ NẾP THEO DANH SÁCH HỌC SINH (1.48.0): Khối → Lớp → danh sách học sinh, tick từng lỗi, Lưu; bảng tổng hợp tên học sinh ở dưới.
 // Lưu bằng chính các API ghi nhận có sẵn (mỗi tick = một dòng ghi nhận gắn mã học sinh), nên điểm và thống kê tính như mọi dòng khác.
-import { get, post, put, del } from './api.js';
+import { get, post, put, del, maCanSuTruc } from './api.js';
 import { thuNhoAnh } from './pages/_anh.js';
 import { S } from './app.js';
 import { esc, lam, toast, xacNhan, xemAnhTo } from './ui.js';
@@ -332,7 +332,8 @@ export function khungNhapDs(el, t, { bu = () => false, sauAnh = () => {} } = {})
   }
 
   // ---- Ảnh: chọn tệp → xem trước + chọn khối → Lưu ảnh → dùng để đối chiếu khi tick học sinh
-  const urlAnh = (id) => `/api/nen-nep/anh/${id}/tep`;
+  // 1.105.1: cán sự lớp trực không có cookie đăng nhập → ảnh phải kèm mã phiên cán sự, thiếu thì máy chủ trả 401 và ảnh không hiện
+  const urlAnh = (id) => { const ma = maCanSuTruc(); return `/api/nen-nep/anh/${id}/tep${ma ? `?t=${ma}` : ''}`; };
   const optKhoi = (v) => `<option value="">— chọn khối —</option>${[10, 11, 12].map((k) => `<option value="${k}" ${Number(v) === k ? 'selected' : ''}>Khối ${k}</option>`).join('')}`;
   const guiXem = (goc) => goc.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', (e) => { e.preventDefault(); xemAnhTo(im.dataset.xem, im.dataset.tdx || 'Ảnh'); }));
   const veChon = () => {
