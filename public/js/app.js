@@ -25,6 +25,7 @@ const TRANG = [
   { p: 'tong-hop', m: 'tonghop', ten: 'Tổng hợp', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
   { p: 'hoi-thi', m: 'hoithi', ten: 'Kết quả hội thi', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'lao-dong-ve-sinh', m: 'laodongvs', ten: 'Lao động – vệ sinh', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh'] },
+  { p: 'ket-qua-ld-vs', m: 'ketqualdvs', ten: 'Kết quả lao động – vệ sinh', nhom: 'nhan-vien', vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'bieu-mau', m: 'bieumau', ten: 'Biểu mẫu in', an: true, vt: ['admin', 'bch', 'bgh', 'gvcn'] }, // ẩn khỏi menu từ 1.53.3 (sếp chốt 15/11/2026); trang vẫn mở được bằng địa chỉ #/bieu-mau
   { p: 'hoat-dong', m: 'hoithi', ten: 'Kết quả hội thi', an: true, vt: ['admin', 'bch', 'bgh', 'gvcn'] },
   { p: 'gvcn', m: 'gvcn', ten: 'Thi đua GVCN', nhom: 'nhan-vien', vt: ['admin', 'bgh', 'bch', 'gvcn'] },
@@ -100,7 +101,7 @@ export function veMenu() {
     const baMuc = [['hoi-thi', 'hoi_thi'], ['chat-luong', 'chat_luong'], ['vi-pham-thi', 'vi_pham_thi']];
     const cuaToi = (sua) => baMuc.filter(([, q]) => !!S.user.quyen?.[q] === sua).map(([p]) => p);
     h += nhom('Nhập liệu', ['nhap-tuan', 'lop-tu-nhap', 'lao-dong-ve-sinh', ...cuaToi(true)]);
-    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu', ...cuaToi(false)]);
+    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu', 'ket-qua-ld-vs', ...cuaToi(false)]);
     h += trang('');
     h += nhom('Danh sách', ['hoc-sinh', 'giao-vien-chu-nhiem', 'ban-chap-hanh']);
     h += trang('tra-cuu');

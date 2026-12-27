@@ -1,7 +1,7 @@
-// TỔNG HỢP & XẾP HẠNG NỘI BỘ: tuần – tháng – học kỳ – năm học – lao động vệ sinh. Có xuất Excel và in bảng ký.
+// TỔNG HỢP & XẾP HẠNG NỘI BỘ: tuần – tháng – học kỳ – năm học. Lao động – vệ sinh: trang riêng ketqualdvs.js (1.107.0). Có xuất Excel và in bảng ký.
 import { get, put, taiVe } from '../api.js';
 import { S, lamMoiTuan } from '../app.js';
-import { esc, so, hangHtml, ngayVN, homNay, optionsTuan, tabs, hopThoai, lam, giaTri, toast, pill, dau, bang, xemAnhTo } from '../ui.js';
+import { esc, so, hangHtml, ngayVN, homNay, optionsTuan, tabs, hopThoai, lam, giaTri, toast, pill, dau, bang } from '../ui.js';
 import { KHOI, choDuyet, bangChung, bangTuanHtml, ganChiTiet } from './_tonghopchung.js';
 export { bangChung, bangTuanHtml, ganChiTiet }; // giữ tên cũ để nơi khác import vẫn chạy
 
@@ -19,7 +19,7 @@ export async function render(root) {
   const nd = root.querySelector('#nd');
 
   const veTabs = () => {
-    root.querySelector('#tb').innerHTML = tabs([['tuan', 'Tuần'], ['thang', 'Tháng'], ['ky', 'Học kỳ'], ['nam', 'Cả năm'], ['ldvs', 'Lao động – vệ sinh']], st.tab);
+    root.querySelector('#tb').innerHTML = tabs([['tuan', 'Tuần'], ['thang', 'Tháng'], ['ky', 'Học kỳ'], ['nam', 'Cả năm']], st.tab);
     root.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.tab; veTabs(); tai(); }));
   };
   const chonKy = (id, giaTri_) => `<select id="${id}">${giaTri_}</select>`;
@@ -47,25 +47,15 @@ export async function render(root) {
           <div class="bang-tuan">${bangKhoi(kq.ds, [...(kq.cac_tuan || []).map((n) => ({ t: `Tuần ${n}`, k: (x) => (x.tuan_diem?.[n] == null ? '<span class="muted">—</span>' : so(x.tuan_diem[n], 1)), num: true })), { t: 'Tổng điểm các tuần', k: (x) => `<b>${so(x.diem_tuan, 1)}</b>`, num: true }, { t: 'Hội thi, hoạt động', k: (x) => dau(x.diem_hoat_dong), num: true }, { t: 'Vi phạm quy chế thi', k: (x) => (x.so_vi_pham_thi ? `<span class="neg">${x.diem_vi_pham_thi}</span> <span class="small muted">(${x.so_vi_pham_thi} lượt)</span>` : '<span class="muted">—</span>'), num: true }, { t: 'Tổng học kỳ', k: (x) => `<b>${so(x.tong, 1)}</b>`, num: true }, { t: 'Xếp hạng', k: (x) => hangHtml(x.hang_khoi), num: true }])}</div>${bangChung(kq.ds, 'Tổng học kỳ')}`;
         nd.querySelectorAll('[data-hk]').forEach((b) => b.addEventListener('click', () => { st.hk = Number(b.dataset.hk); tai(); }));
         ganCongCu({ path: `/xuat/ky/${st.hk}`, ten: `thi-dua-hoc-ky-${st.hk}.csv` });
-      } else if (st.tab === 'nam') {
+      } else {
         const kq = await get('/tong-hop/nam');
         nd.innerHTML = `<div class="row between noprint" style="margin-bottom:10px"><span class="muted small">Năm học = Học kỳ I + Học kỳ II</span>${congCu(false)}</div>${bangKhoi(kq.ds, [{ t: 'Học kỳ I', k: (x) => so(x.hk1, 1), num: true }, { t: 'Học kỳ II', k: (x) => so(x.hk2, 1), num: true }, { t: 'Cả năm', k: (x) => `<b>${so(x.tong, 1)}</b>`, num: true }])}${bangChung(kq.ds, 'Cả năm')}`;
-        ganCongCu();
-      } else {
-        const kq = await get(`/tong-hop/ld-vs/${st.hk}`);
-        // 1.106.0: lớp bị ghi thì hiện ảnh biên bản của từng lần cạnh số lần (bấm để xem to)
-        const oLan = (x) => (!x.so_lan ? '0' : `<div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap">${(x.lan || []).map((l) => { const ng = `${l.ngay.slice(8, 10)}/${l.ngay.slice(5, 7)}`; return `<span class="noprint" style="text-align:center">${l.anh_id ? `<img src="/api/anh/${l.anh_id}" data-xem="/api/anh/${l.anh_id}" data-khong-xoay alt="Biên bản vệ sinh ngày ${ng} (lớp ${esc(x.ten)})" title="Bấm để xem biên bản ngày ${ng}" loading="lazy" style="display:block;width:56px;height:56px;object-fit:cover;border:1px solid #ccc;border-radius:6px;cursor:zoom-in">` : '<span class="small muted" style="display:block">chưa có ảnh</span>'}<span class="small muted">${ng}</span></span>`; }).join('')}<b>${x.so_lan}</b></div>`);
-        nd.innerHTML = `<div class="row between noprint" style="margin-bottom:10px"><div class="seg"><button data-hk="1" class="${st.hk === 1 ? 'on' : ''}">Học kỳ I</button><button data-hk="2" class="${st.hk === 2 ? 'on' : ''}">Học kỳ II</button></div>${congCu(false)}</div>
-          <p class="muted small">Xếp hạng theo số lần bị ghi trong biên bản kiểm tra vệ sinh, bảo vệ CSVC: càng nhiều lần càng xếp cuối. Xếp hạng trong khối (đồng hạng nhận cùng số).</p>
-          ${bangKhoi(kq.ds, [{ t: 'Số lần bị ghi', k: oLan, num: true }], 'hang')}`;
-        nd.querySelectorAll('img[data-xem]').forEach((im) => im.addEventListener('click', () => xemAnhTo(im.dataset.xem, im.alt)));
-        nd.querySelectorAll('[data-hk]').forEach((b) => b.addEventListener('click', () => { st.hk = Number(b.dataset.hk); tai(); }));
         ganCongCu();
       }
     } catch (e) { nd.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
   }
-  const bangKhoi = (ds, cot, truongHang = 'hang_khoi') => KHOI.map((k) => `<h3>Khối ${k}</h3>${bang([{ t: 'Hạng', k: (x) => hangHtml(x[truongHang]), num: true }, { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, ...cot],
-    ds.filter((x) => x.khoi === k).sort((a, b) => (a[truongHang] ?? 99) - (b[truongHang] ?? 99) || a.ten.localeCompare(b.ten, 'vi', { numeric: true })))}`).join('');
+  const bangKhoi = (ds, cot) => KHOI.map((k) => `<h3>Khối ${k}</h3>${bang([{ t: 'Hạng', k: (x) => hangHtml(x.hang_khoi), num: true }, { t: 'Lớp', k: (x) => `<b>${esc(x.ten)}</b>` }, ...cot],
+    ds.filter((x) => x.khoi === k).sort((a, b) => (a.hang_khoi ?? 99) - (b.hang_khoi ?? 99) || a.ten.localeCompare(b.ten, 'vi', { numeric: true })))}`).join('');
 
   if (!tuans.length) { root.innerHTML = '<h1>Tổng hợp & xếp hạng</h1><div class="note">Chưa có tuần học nào.</div>'; return; }
   veTabs(); await tai();
