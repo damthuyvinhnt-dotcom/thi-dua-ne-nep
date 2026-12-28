@@ -97,11 +97,11 @@ export function veMenu() {
       return `<details class="dd${canPhai ? ' dd-r' : ''}"><summary class="${ddOn(ps) ? 'on' : ''}">${esc(ten)} ▾</summary><div class="dd-in">${ds.map(link).join('')}</div></details>`;
     };
     h += ['quan-tri'].map(duoc).filter(Boolean).map(link).join('');
-    // 1.106.0: ba mục này — người được nhập thấy ở Nhập liệu, người chỉ xem thấy ở Kết quả & thi đua
+    // 1.109.0: Kết quả & thi đua giống nhau ở mọi vai trò (admin, BCH, BGH, GVCN); người được nhập có thêm ba mục này ở Nhập liệu
     const baMuc = [['hoi-thi', 'hoi_thi'], ['chat-luong', 'chat_luong'], ['vi-pham-thi', 'vi_pham_thi']];
-    const cuaToi = (sua) => baMuc.filter(([, q]) => !!S.user.quyen?.[q] === sua).map(([p]) => p);
-    h += nhom('Nhập liệu', ['nhap-tuan', 'lop-tu-nhap', 'lao-dong-ve-sinh', ...cuaToi(true)]);
-    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu', 'ket-qua-ld-vs', ...cuaToi(false)]);
+    const duocNhap = baMuc.filter(([, q]) => S.user.quyen?.[q]).map(([p]) => p);
+    h += nhom('Nhập liệu', ['nhap-tuan', 'lop-tu-nhap', 'lao-dong-ve-sinh', ...duocNhap]);
+    h += nhom('Kết quả & thi đua', ['tieu-chi', 'tong-hop', 'gvcn', 'danh-hieu', 'ket-qua-ld-vs', ...baMuc.map(([p]) => p)]);
     h += trang('');
     h += nhom('Danh sách', ['hoc-sinh', 'giao-vien-chu-nhiem', 'ban-chap-hanh']);
     h += trang('tra-cuu');
