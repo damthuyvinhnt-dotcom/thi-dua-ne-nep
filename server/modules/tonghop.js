@@ -19,7 +19,7 @@ function register(r) {
   // 1.106.0: kèm từng lần bị ghi (ngày, ảnh biên bản) để xem cạnh số lần; cách tính không đổi
   r.get('/api/tong-hop/ld-vs/:hk', ({ params }) => {
     const kq = E.tinhLaoDongVeSinh(hk(params.hk)); const lan = new Map();
-    for (const v of db.all('SELECT v.lop_id, v.ngay, v.anh_id FROM ve_sinh v JOIN tuan t ON t.id = v.tuan_id WHERE t.hoc_ky = ? AND v.da_xoa = 0 ORDER BY v.ngay, v.id', kq.hoc_ky)) lan.set(v.lop_id, [...(lan.get(v.lop_id) || []), { ngay: v.ngay, anh_id: v.anh_id }]);
+    for (const v of E.lanVeSinh(kq.hoc_ky)) lan.set(v.lop_id, [...(lan.get(v.lop_id) || []), { ngay: v.ngay, anh_id: v.anh_id, ngoai_bien_ban: v.ngoai_bien_ban, so_tuan: v.so_tuan, loi: v.loi }]);
     for (const x of kq.ds) x.lan = lan.get(x.lop_id) || [];
     return kq;
   });

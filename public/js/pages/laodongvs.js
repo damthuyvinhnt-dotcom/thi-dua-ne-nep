@@ -114,7 +114,7 @@ export async function render(root) {
     }
     async function taiBangDiem() {
       const kq = await get(`/tong-hop/ld-vs/${st.hk}`);
-      q('#bxh').innerHTML = `<div class="card"><h2>Xếp hạng lao động – vệ sinh học kỳ ${st.hk}</h2><p class="small muted">Xếp hạng theo số lần bị ghi trong các biên bản kiểm tra đã lưu: càng nhiều lần bị ghi thì xếp càng cuối. Xếp hạng trong khối.</p><div class="grid g3">${[10, 11, 12].map((k) => `<div><h3>Khối ${k}</h3>${bang([{ t: 'Hạng', k: (x) => hangHtml(x.hang), num: true }, { t: 'Lớp', k: 'ten' }, { t: 'Lần bị ghi', k: 'so_lan', num: true }], kq.ds.filter((x) => x.khoi === k).sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi', { numeric: true })))}</div>`).join('')}</div></div>`;
+      q('#bxh').innerHTML = `<div class="card"><h2>Xếp hạng lao động – vệ sinh học kỳ ${st.hk}</h2><p class="small muted">Xếp hạng theo số lần bị ghi về vệ sinh, bảo vệ CSVC, gồm biên bản kiểm tra đã lưu và lỗi ghi ngoài biên bản (bảng nề nếp, nhập tay): càng nhiều lần bị ghi thì xếp càng cuối. Xếp hạng trong khối.</p><div class="grid g3">${[10, 11, 12].map((k) => `<div><h3>Khối ${k}</h3>${bang([{ t: 'Hạng', k: (x) => hangHtml(x.hang), num: true }, { t: 'Lớp', k: 'ten' }, { t: 'Lần bị ghi', k: 'so_lan', num: true }], kq.ds.filter((x) => x.khoi === k).sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi', { numeric: true })))}</div>`).join('')}</div></div>`;
     }
     await Promise.all([taiLan(), taiBangDiem()]);
   }

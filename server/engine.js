@@ -163,13 +163,24 @@ function tinhNam(chiCongBo = false, ctx = {}) {
   return { ds: rows, hk1: k1, hk2: k2 };
 }
 
-/** Kết quả lao động – vệ sinh – bảo vệ CSVC theo học kỳ (xếp hạng theo số lần bị ghi trong biên bản: càng nhiều lần càng xếp cuối). */
+/** Lỗi vệ sinh, bảo vệ CSVC tính cho cả lớp: ghi ngoài biên bản (bảng nề nếp, nhập tay) cũng đếm vào bảng Lao động – vệ sinh (1.110.0). */
+const LOI_VE_SINH = ['TRUC_NHAT', 'KHONG_TAT_DIEN', 'HONG_TAI_SAN', 'VE_BAY', 'KE_BAN_GHE', 'CAY_VUON'];
+/** Từng lần lớp bị ghi về vệ sinh, bảo vệ CSVC trong học kỳ: dòng biên bản + lỗi ghi ngoài biên bản (dòng nề nếp đã gắn biên bản thì không đếm lại). */
+function lanVeSinh(hocKy) {
+  const bb = db.all(`SELECT v.lop_id, v.ngay, v.anh_id, COALESCE(m.diem, v.diem_tru) diem, m.ten loi FROM ve_sinh v JOIN tuan t ON t.id = v.tuan_id
+                     LEFT JOIN ghi_nhan g ON g.id = v.ghi_nhan_id AND g.da_xoa = 0 LEFT JOIN danh_muc_loi m ON m.ma = g.ma_loi
+                     WHERE t.hoc_ky = ? AND v.da_xoa = 0 ORDER BY v.ngay, v.id`, hocKy).map((r) => ({ ...r, ngoai_bien_ban: false }));
+  const ngoai = db.all(`SELECT g.lop_id, g.ngay, t.so_tuan, g.so_luong, m.diem, m.ten loi FROM ghi_nhan g JOIN tuan t ON t.id = g.tuan_id JOIN danh_muc_loi m ON m.ma = g.ma_loi
+                        WHERE t.hoc_ky = ? AND g.da_xoa = 0 AND g.ma_loi IN (${LOI_VE_SINH.map(() => '?').join(',')})
+                          AND NOT EXISTS (SELECT 1 FROM ve_sinh v WHERE v.ghi_nhan_id = g.id AND v.da_xoa = 0) ORDER BY g.ngay, g.id`, hocKy, ...LOI_VE_SINH)
+    .flatMap(({ so_luong: n, ...r }) => Array.from({ length: Math.max(1, Math.round(Number(n) || 1)) }, () => ({ ...r, anh_id: null, ngoai_bien_ban: true })));
+  return [...bb, ...ngoai].sort((a, b) => String(a.ngay || '9').localeCompare(String(b.ngay || '9')));
+}
+/** Kết quả lao động – vệ sinh – bảo vệ CSVC theo học kỳ (xếp hạng theo số lần bị ghi, trong và ngoài biên bản: càng nhiều lần càng xếp cuối). */
 function tinhLaoDongVeSinh(hocKy, ctx = {}) {
   const cfg = ctx.cfg || layCauHinh(); const lops = ctx.lops || dsLop();
   const tru = new Map();
-  for (const r of db.all(`SELECT v.lop_id, SUM(COALESCE(m.diem, v.diem_tru)) t, COUNT(*) n FROM ve_sinh v JOIN tuan t ON t.id = v.tuan_id
-                          LEFT JOIN ghi_nhan g ON g.id = v.ghi_nhan_id AND g.da_xoa = 0 LEFT JOIN danh_muc_loi m ON m.ma = g.ma_loi
-                          WHERE t.hoc_ky = ? AND v.da_xoa = 0 GROUP BY v.lop_id`, hocKy)) tru.set(r.lop_id, r);
+  for (const r of lanVeSinh(hocKy)) { const x = tru.get(r.lop_id) || { t: 0, n: 0 }; x.t += Number(r.diem) || 0; x.n++; tru.set(r.lop_id, x); }
   const rows = lops.map((l) => {
     const t = tru.get(l.id);
     const diemTru = t ? t.t : 0;
@@ -319,4 +330,4 @@ function tinhDanhHieu(hocKy, ctx = {}) {
   return { hoc_ky: hocKy, ds: rows };
 }
 
-module.exports = { layCauHinh, layQuyTac, dsLop, tinhTuan, tinhKy, tinhThang, tinhNam, tinhLaoDongVeSinh, tinhChatLuong, tinhGvcn, tinhDanhHieu, ganHang };
+module.exports = { layCauHinh, layQuyTac, dsLop, tinhTuan, tinhKy, tinhThang, tinhNam, tinhLaoDongVeSinh, lanVeSinh, tinhChatLuong, tinhGvcn, tinhDanhHieu, ganHang };
