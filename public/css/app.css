@@ -160,3 +160,10 @@ details.dd summary{padding:8px 11px}
 .mc-ds figcaption{font-size:.85rem;overflow-wrap:anywhere}.mc-them{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .mc-ly{margin-top:8px;min-width:130px;font-size:.78rem;line-height:1.35;color:var(--muted);white-space:normal}.mc-ct{margin:0 0 8px;padding-left:20px}
 @media print{.mc-nut{display:none!important}}
+
+/* Mã QR mở web: trang đăng nhập (ẩn trên điện thoại) và mục Hướng dẫn */
+.qr-dn,.qr-hd{display:flex;gap:16px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.qr-dn p,.qr-hd p{margin:6px 0 10px}
+.qr-anh{border:0;padding:0;background:none;cursor:zoom-in;flex:none}
+.qr-dn img,.qr-hd img{display:block;background:#fff;border-radius:8px;flex:none}
+@media(max-width:860px){.qr-dn{display:none}.qr-hd{flex-wrap:wrap}}

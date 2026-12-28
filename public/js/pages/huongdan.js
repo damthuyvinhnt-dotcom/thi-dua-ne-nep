@@ -26,7 +26,9 @@ export function render(root) {
       <tr><td><b>BCH Đoàn trường</b></td><td>Nhập lỗi nề nếp; điểm GVCN phần Đoàn; xử lý phản hồi; đăng thông báo; xem mọi kết quả. <b>Đ/c được giao nhiệm vụ</b>: thêm giờ học, vệ sinh, lao động, hội thi, chất lượng thi, vi phạm quy chế thi, công bố/khoá tuần</td><td>Có</td></tr>
       <tr><td><b>Ban giám hiệu</b></td><td>Nhập điểm GVCN phần hồ sơ/nề nếp; kết quả học kỳ của lớp (hạnh kiểm, học lực); điểm chất lượng thi khi chưa giao cho đ/c BCH nào; xem toàn bộ tổng hợp, hội thi, chất lượng thi, vi phạm quy chế thi</td><td>Có</td></tr>
       <tr><td><b>Quản trị viên</b></td><td>Mọi quyền trên + tài khoản, lịch tuần, cấu hình điểm, sao lưu, nhật ký</td><td>Có</td></tr></tbody></table></div>
-    <div class="note small">Số liệu tuần chỉ hiện cho học sinh sau khi BCH Đoàn bấm <b>Công bố</b>. Trước đó học sinh không thấy gì.</div></section>
+    <div class="note small">Số liệu tuần chỉ hiện cho học sinh sau khi BCH Đoàn bấm <b>Công bố</b>. Trước đó học sinh không thấy gì.</div>
+    <div class="qr-hd"><img src="/qr/ma-qr-web.png" alt="Mã QR mở web thi đua" data-khong-xoay width="150" height="150"><div><b>Mã QR mở web</b><p class="small muted">In dán ở lớp hoặc chiếu lên để học sinh, phụ huynh quét. Mã chỉ mở địa chỉ web, không tự đăng nhập.</p>
+      <div class="row noprint"><a class="btn sm" href="/qr/to-qr-a4.pdf" download="To-QR-web-thi-dua-A4.pdf">Tải tờ A4 để in</a><a class="btn sec sm" href="/qr/ma-qr-web.png" download="Ma-QR-web-thi-dua.png">Tải ảnh mã QR</a></div></div></div></section>
 
   <section id="g-hocsinh" class="card"><h2>2. Dành cho học sinh${danh('hocsinh')}</h2>
     <ol class="steps">
