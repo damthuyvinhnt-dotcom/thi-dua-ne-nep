@@ -9,8 +9,9 @@ const truNenep = () => S.loi.find((l) => l.ma === 'TRUC_NHAT')?.diem ?? 5;
 
 export async function render(root) {
   const st = { tab: 've', hk: 1 };
+  const nhap = !!S.user.quyen?.ldvs_cl; // 1.112.0: người chỉ được xem (BGH, BCH không được giao) không thấy khung nhập, nút sửa / huỷ / xoá
   const giaoLd = (S.user.giao?.ldvs_cl || []).join(', ');
-  root.innerHTML = `<h1>Lao động – vệ sinh</h1>${!S.user.quyen?.ldvs_cl ? `<div class="note small">Việc nhập lao động – vệ sinh ${giaoLd ? `đã giao cho đ/c <b>${esc(giaoLd)}</b>` : 'do BCH Đoàn trường làm'}. Tài khoản của thầy cô xem được, không nhập / sửa được.</div>` : ''}<div id="dk"></div>
+  root.innerHTML = `<h1>Lao động – vệ sinh</h1>${!nhap ? `<div class="note small">Việc nhập lao động – vệ sinh ${giaoLd ? `đã giao cho đ/c <b>${esc(giaoLd)}</b>` : 'do BCH Đoàn trường làm'}. Tài khoản của thầy cô xem được, không nhập / sửa được.</div>` : ''}<div id="dk"></div>
     <div class="row between"><div id="tb"></div><div class="seg" style="margin-bottom:14px"><button data-hk="1">Học kỳ I</button><button data-hk="2">Học kỳ II</button></div></div><div id="nd"></div>`;
   const nd = root.querySelector('#nd');
   const veTabs = () => {
@@ -23,8 +24,8 @@ export async function render(root) {
 
   // ====================================================== BIÊN BẢN VỆ SINH (mỗi biên bản = một lần kiểm tra)
   async function veVeSinh() {
-    nd.innerHTML = `<div class="card" id="tai"></div><div id="duyet"></div>
-      <div class="card"><h2>Các lần kiểm tra đã lưu – học kỳ ${st.hk}</h2><p class="small muted">Mỗi biên bản là một lần kiểm tra; một ngày kiểm tra nhiều lần thì lưu nhiều lần. Huỷ một lần sẽ gỡ toàn bộ điểm trừ của lần đó.</p><div id="dsLan"></div></div>
+    nd.innerHTML = `${nhap ? '<div class="card" id="tai"></div><div id="duyet"></div>' : ''}
+      <div class="card"><h2>Các lần kiểm tra đã lưu – học kỳ ${st.hk}</h2><p class="small muted">Mỗi biên bản là một lần kiểm tra; một ngày kiểm tra nhiều lần thì lưu nhiều lần.${nhap ? ' Huỷ một lần sẽ gỡ toàn bộ điểm trừ của lần đó.' : ''}</p><div id="dsLan"></div></div>
       <div id="bxh"></div>`;
     const q = (s) => nd.querySelector(s);
     nd.insertAdjacentHTML('afterbegin', '<div id="chuaLuu"></div>');
@@ -36,8 +37,8 @@ export async function render(root) {
       q('#chuaLuu').querySelectorAll('[data-xa]').forEach((b) => b.addEventListener('click', () => xemAnh(b.dataset.xa)));
       q('#chuaLuu').querySelectorAll('[data-mo]').forEach((b) => b.addEventListener('click', async () => { try { duyet(await get('/anh-nhap/' + b.dataset.mo), {}); q('#duyet').scrollIntoView({ behavior: 'smooth' }); } catch (e) { toast(e.message, 'bad'); } }));
     }
-    taiChuaLuu();
-    khungChonAnh(q('#tai'), {
+    if (nhap) taiChuaLuu();
+    if (nhap) khungChonAnh(q('#tai'), {
       tieuDe: 'Tải ảnh biên bản kiểm tra vệ sinh, bảo vệ CSVC', loai: 've_sinh', coBang: true,
       goiY: 'Chụp biên bản mẫu của trường (33 lớp, người kiểm tra ghi tay vào lớp vi phạm) rồi tải lên. Máy tự tìm các dòng <b>có ghi</b> trong cột "Nội dung vi phạm" và điền sẵn lớp vi phạm để trừ điểm. Chữ viết tay không cần đọc: máy cắt hình từng ô để liếc qua.',
       onXong: (dl, phu) => { duyet(dl, phu || {}); taiChuaLuu(); },
@@ -95,7 +96,7 @@ export async function render(root) {
         { t: 'Lớp vi phạm', k: (x) => (x.lop_id ? `<b>${esc(x.lop_id)}</b>` : '<span class="muted">không có</span>') },
         { t: 'Lỗi vi phạm', k: (x) => (x.loi ? esc(x.loi) : '<span class="muted">—</span>') },
         { t: 'Điểm trừ', k: (x) => (x.diem_tru ? `<span class="neg">−${so(x.diem_tru)}</span>` : '0'), num: true },
-        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}${x.dong_id ? `<button class="btn sm ghost" data-sua="${x.dong_id}">Sửa dòng này</button> ` : ''}<button class="btn sm ghost" data-huy="${x.lan_id}">Huỷ cả lần này</button>` }], ds, { trong: 'Chưa có lần kiểm tra nào trong học kỳ này.' });
+        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}${nhap && x.dong_id ? `<button class="btn sm ghost" data-sua="${x.dong_id}">Sửa dòng này</button> ` : ''}${nhap ? `<button class="btn sm ghost" data-huy="${x.lan_id}">Huỷ cả lần này</button>` : ''}` }], ds, { trong: 'Chưa có lần kiểm tra nào trong học kỳ này.' });
       q('#dsLan').querySelectorAll('[data-sua]').forEach((b) => b.addEventListener('click', async () => {
         const x = ds.find((d) => String(d.dong_id) === b.dataset.sua);
         const MA = ['TRUC_NHAT', 'KHONG_TAT_DIEN', 'HONG_TAI_SAN', 'VE_BAY', 'KE_BAN_GHE', 'CAY_VUON', 'LAY_TROM'];
@@ -121,13 +122,14 @@ export async function render(root) {
 
   // ====================================================== KẾ HOẠCH & KẾT QUẢ LAO ĐỘNG
   async function veLaoDong() {
-    nd.innerHTML = `<div class="card" id="tai"></div><div id="duyet"></div>
+    nd.innerHTML = `${nhap ? '<div class="card" id="tai"></div><div id="duyet"></div>' : ''}
       <div class="card"><h2>Lịch & kết quả – học kỳ ${st.hk}</h2><p class="small muted">Mỗi lần "Không đạt" trừ GVCN ${Math.abs(S.tc.find((t) => t.ma === 'V.1')?.diem ?? 3)} điểm (mục V.1, tự động).</p><div id="dsl"></div></div>
-      <details class="card"><summary>Thêm buổi lao động bằng tay</summary><form id="fl" style="margin-top:12px"><div class="fgrid">
+      ${nhap ? `<details class="card"><summary>Thêm buổi lao động bằng tay</summary><form id="fl" style="margin-top:12px"><div class="fgrid">
         <div><label>Ngày</label><input name="ngay" type="date" value="${homNay()}" required></div><div><label>Lớp</label><select name="lop_id" required>${optionsLop(S.lops)}</select></div>
         <div class="full" style="grid-column:span 2"><label>Nội dung công việc</label><input name="noi_dung" required maxlength="300"></div>
-        <div><label>Dụng cụ</label><input name="dung_cu" maxlength="200"></div><div><label>Người phụ trách</label><input name="phu_trach" maxlength="100"></div><div><button class="btn">Thêm</button></div></div></form></details>`;
+        <div><label>Dụng cụ</label><input name="dung_cu" maxlength="200"></div><div><label>Người phụ trách</label><input name="phu_trach" maxlength="100"></div><div><button class="btn">Thêm</button></div></div></form></details>` : ''}`;
     const q = (s) => nd.querySelector(s);
+    if (!nhap) { await taiDs(); return; }
     const aiBat = (await get('/trich-xuat/trang-thai')).bat;
     q('#tai').innerHTML = `<h2>1. Nhập kế hoạch lao động</h2><p class="small muted">Kế hoạch lao động do nhà trường lập sẵn (không phải phiếu tô ô), nên cách nhanh nhất là <b>dán bảng từ Excel hoặc Word</b>: mỗi dòng gồm Ngày · Lớp · Nội dung · Dụng cụ · Người phụ trách (cách nhau bằng phím Tab khi dán từ bảng). Dòng giao nhiều lớp ghi "11A2, 11A3" ở cột Lớp.</p>
       <textarea id="dan" placeholder="16/05/2026&#9;10A8&#9;Vệ sinh khu phòng học bộ môn&#9;Chổi rơm, giẻ lau&#9;Đ/c Tiến&#10;21/05/2026&#9;11A2, 11A3&#9;Lau bàn ghế các lớp&#9;Giẻ lau&#9;GVCN" style="min-height:120px"></textarea>
@@ -188,8 +190,8 @@ export async function render(root) {
     async function taiDs() {
       const ds = await get(`/lao-dong?hoc_ky=${st.hk}`);
       q('#dsl').innerHTML = bang([{ t: 'Ngày', k: (x) => ngayVN(x.ngay) }, { t: 'Lớp', k: 'lop_id' }, { t: 'Nội dung', k: 'noi_dung' }, { t: 'Dụng cụ', k: 'dung_cu' }, { t: 'Phụ trách', k: 'phu_trach' },
-        { t: 'Kết quả', k: (x) => `<select data-kq="${x.id}" style="min-width:140px">${Object.entries(LD).map(([v, t]) => `<option value="${v}" ${x.ket_qua === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` },
-        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}${S.user.quyen?.ldvs_cl ? `<button class="btn sm ghost" data-suald="${x.id}">Sửa</button> ` : ''}<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` }], ds, { trong: 'Chưa có lịch lao động.' });
+        { t: 'Kết quả', k: (x) => (!nhap ? esc(LD[x.ket_qua] || '') : `<select data-kq="${x.id}" style="min-width:140px">${Object.entries(LD).map(([v, t]) => `<option value="${v}" ${x.ket_qua === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`) },
+        { t: '', k: (x) => `${x.anh_id ? `<button class="btn sm ghost" data-anh="${x.anh_id}">Ảnh</button> ` : ''}${nhap ? `<button class="btn sm ghost" data-suald="${x.id}">Sửa</button> ` : ''}${nhap ? `<button class="btn sm ghost" data-x="${x.id}">Xoá</button>` : ''}` }], ds, { trong: 'Chưa có lịch lao động.' });
       q('#dsl').querySelectorAll('[data-suald]').forEach((b) => b.addEventListener('click', () => suaLd(ds.find((x) => String(x.id) === b.dataset.suald))));
       q('#dsl').querySelectorAll('[data-kq]').forEach((s) => s.addEventListener('change', () => lam(s, () => put(`/lao-dong/${s.dataset.kq}`, { ket_qua: s.value }), 'Đã cập nhật')));
       q('#dsl').querySelectorAll('[data-anh]').forEach((b) => b.addEventListener('click', () => xemAnh(b.dataset.anh)));
@@ -203,5 +205,5 @@ export async function render(root) {
     await taiDs();
   }
 
-  veTabs(); await Promise.all([khungDocAnh(root.querySelector('#dk')), tai()]);
+  veTabs(); await Promise.all([nhap ? khungDocAnh(root.querySelector('#dk')) : null, tai()]);
 }
