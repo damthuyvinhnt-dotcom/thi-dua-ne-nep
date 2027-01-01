@@ -3,6 +3,14 @@ import { post } from '../api.js';
 import { S } from '../app.js';
 import { esc, so, lam, toast, ngayVN, optionsLop, giaTri, ghimLop } from '../ui.js';
 
+/** 1.114.0: dòng báo nghỉ học có phép của tuần; có ngày thì ghi ngày, không ghi ngày thì chỉ báo số buổi. */
+function dongNghiPhep(p) {
+  if (!p?.so_buoi) return '';
+  const ng = p.ngay.map((x) => `<b>${ngayVN(x)}</b>`).join(', ');
+  const ngay = !ng ? '' : p.ngay.length < p.so_buoi ? `, trong đó có ngày ${ng}` : p.ngay.length > 1 ? ` vào các ngày ${ng}` : ` vào ngày ${ng}`;
+  return `<div class="note small">Tuần này em nghỉ học có phép <b>${p.so_buoi} buổi</b>${ngay}.</div>`;
+}
+
 /** Từng tuần đã công bố (tuần mới nhất ở trên): điểm + hạng của lớp, lỗi và việc làm tốt của em. */
 function theoTuan(d) {
   const ds = d.tung_tuan || [];
@@ -12,6 +20,7 @@ function theoTuan(d) {
   return `<div class="note ${tong ? 'warn' : 'ok'} small">Từ tuần 1 đến nay em có <b>${tong}</b> lần bị ghi lỗi và <b>${d.viec_tot.length}</b> việc làm tốt.</div>` + ds.map((t) => `<div class="card" style="margin:8px 0"><h3 style="margin-top:0">Tuần ${t.so_tuan} <small class="muted">${ngayVN(t.tu_ngay)} – ${ngayVN(t.den_ngay)}</small></h3>
     ${t.tong != null ? `<div class="small">Lớp ${esc(d.lop)}: <b>${so(t.tong, 1)} điểm</b>, xếp thứ <b>${t.hang_khoi}/${t.tong_lop_khoi}</b> trong khối${t.la_lop_truc ? ' (lớp trực tuần)' : ''}.</div>` : ''}
     ${t.loi.length ? `<div><b>Lỗi của em:</b><ul>${t.loi.map((v) => `<li>${nay(v)}${v.ghi_chu ? `<div class="small muted">${esc(v.ghi_chu)}</div>` : ''}</li>`).join('')}</ul></div>` : '<div class="note ok small">Tuần này em không có lỗi nào được ghi nhận 👍</div>'}
+    ${dongNghiPhep(t.nghi_phep)}
     ${t.tot.length ? `<div><b>Việc làm tốt:</b><ul>${t.tot.map((v) => `<li>${nay(v)}</li>`).join('')}</ul></div>` : ''}</div>`).join('');
 }
 

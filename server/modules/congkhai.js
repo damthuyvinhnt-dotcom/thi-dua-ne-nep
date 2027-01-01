@@ -133,7 +133,7 @@ function register(r) {
     }
     A.xoaThatBai(khoa);
     const tuans = tuanCongBo();
-    const ghi = db.all(`SELECT g.id, CASE WHEN g.ngay_chua_ro = 1 THEN '' ELSE g.ngay END AS ngay, g.ghi_chu, g.ma_loi, d.ten, d.diem AS diem_don, d.muc_do, d.nhom, t.so_tuan
+    const ghi = db.all(`SELECT g.id, CASE WHEN g.ngay_chua_ro = 1 THEN '' ELSE g.ngay END AS ngay, g.ghi_chu, g.ma_loi, g.so_luong, d.ten, d.diem AS diem_don, d.muc_do, d.nhom, t.so_tuan
       FROM ghi_nhan g JOIN danh_muc_loi d ON d.ma = g.ma_loi JOIN tuan t ON t.id = g.tuan_id
       WHERE g.hs_ma = ? AND g.da_xoa = 0 AND t.cong_bo = 1 ORDER BY g.ngay DESC, g.id DESC`, h.ma);
     const lop = db.get('SELECT ten FROM lop WHERE id = ?', h.lop_id);
@@ -147,10 +147,12 @@ function register(r) {
     const tungTuan = tuans.map((t) => {
       const kq = E.tinhTuan(t.id, ctx); const x = kq.ds.find((d) => d.lop_id === h.lop_id);
       const cua = ghi.filter((g) => g.so_tuan === t.so_tuan);
+      const phep = cua.filter((g) => g.ma_loi === 'NGHI_CP'); // 1.114.0 (sếp yêu cầu 01/01/2027): báo em số buổi nghỉ học có phép, không phải lỗi
       return {
         so_tuan: t.so_tuan, tu_ngay: t.tu_ngay, den_ngay: t.den_ngay,
         tong: x ? x.tong : null, hang_khoi: x ? x.hang_khoi : null, tong_lop_khoi: x ? kq.ds.filter((d) => d.khoi === x.khoi).length : null, la_lop_truc: !!(x && x.la_lop_truc),
         loi: cua.filter((g) => g.nhom.endsWith('_tru')), tot: cua.filter((g) => g.nhom.endsWith('_cong')),
+        nghi_phep: { so_buoi: phep.reduce((a, g) => a + Number(g.so_luong || 1), 0), ngay: [...new Set(phep.map((g) => g.ngay).filter(Boolean))].sort() },
       };
     });
     return {
