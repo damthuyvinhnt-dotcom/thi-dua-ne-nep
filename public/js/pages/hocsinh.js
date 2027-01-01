@@ -37,10 +37,28 @@ export async function render(root) {
     return ({ ds: veDs, th: veTongHop, vp: veViPham, tao: veTao, them: veThem, nhap: veNhap, cb: veCanhBao })[st.tab]().catch((e) => { nd.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; });
   };
 
+  /** 1.115.0 (sếp yêu cầu 01/01/2027): GVCN xem mỗi em nghỉ mấy buổi (có phép / không phép), vi phạm mấy lần (nề nếp / học tập). Cùng nguồn với tab Tốt – vi phạm. */
+  function bangGvcn(ds, th) {
+    const ghi = new Map(th.hs.map((h) => [h.ma, h.ghi])); const dem = (g, ok) => g.reduce((a, x) => a + (ok(x) ? x.n : 0), 0);
+    const dong = ds.map((h) => {
+      const g = ghi.get(h.ma) || []; const cp = dem(g, (x) => x.ma_loi === 'NGHI_CP'); const kp = dem(g, (x) => x.ma_loi === 'NGHI_KP');
+      const nn = dem(g, (x) => x.loai === 'vp' && x.mang === 'nen_nep'); const ht = dem(g, (x) => x.loai === 'vp' && x.mang === 'hoc_tap');
+      return { h, so: [cp + kp, cp, kp, nn + ht, nn, ht] };
+    });
+    const tong = [0, 1, 2, 3, 4, 5].map((i) => dong.reduce((a, d) => a + d.so[i], 0)); const lon = (i) => i === 0 || i === 3;
+    const o = (n, i) => `<td class="num"${i === 0 || i === 3 ? ' style="border-left:1px solid var(--line)"' : ''}>${n ? (lon(i) ? `<b>${n}</b>` : n) : '<span class="muted">—</span>'}</td>`;
+    const giua = 'text-align:center;border-left:1px solid var(--line)';
+    return `<p class="small muted">Số liệu từ đầu năm học đến nay, chỉ tính lượt nhập có gắn mã học sinh. <b>Nghỉ có phép</b> không phải vi phạm; <b>nghỉ không phép</b> là lỗi nề nếp nên đã nằm trong số lỗi nề nếp. Xem từng lần, từng tuần ở tab <b>Tốt – vi phạm của học sinh</b>.</p>
+      <div class="tw"><table id="dsGvcn"><thead><tr><th rowspan="2">Mã HS</th><th rowspan="2">Họ tên</th><th colspan="3" style="${giua}">Nghỉ học (buổi)</th><th colspan="3" style="${giua}">Vi phạm (lần)</th><th rowspan="2">Trạng thái</th></tr>
+      <tr>${['Tổng', 'Có phép', 'Không phép', 'Tổng', 'Nề nếp', 'Học tập'].map((t, i) => `<th class="num"${i === 0 || i === 3 ? ' style="border-left:1px solid var(--line)"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>
+      ${dong.map(({ h, so }) => `<tr><td><span class="code">${esc(h.ma)}</span></td><td>${h.ho_ten ? esc(h.ho_ten) : '<span class="muted small">chưa có</span>'}</td>${so.map(o).join('')}<td>${h.hoat_dong ? pill('Đang theo dõi', 'ok') : pill('Ngừng', 'gray')}</td></tr>`).join('')}
+      <tr style="background:var(--pri-soft);font-weight:700"><td colspan="2">Cả lớp</td>${tong.map(o).join('')}<td></td></tr></tbody></table></div>`;
+  }
+
   async function veDs() {
-    const ds = await get(`/hoc-sinh?lop_id=${st.lop}`);
+    const [ds, th] = await Promise.all([get(`/hoc-sinh?lop_id=${st.lop}`), vt === 'gvcn' ? get(`/hoc-sinh/tong-hop?lop_id=${st.lop}`).catch(() => null) : null]);
     nd.innerHTML = `<div class="card"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">${ds.length} học sinh</h2>${sua && ds.length ? '<button class="btn sec sm" id="capLop">Cấp mã tra cứu cả lớp &amp; tải file in</button>' : ''}</div>
-      ${sua && ds.length ? '<p class="small muted">Mã tra cứu (6 số) để học sinh tự xem điểm, vi phạm của mình. Web chỉ lưu dạng mã hoá nên <b>không xem lại được</b>; nếu chưa phát hoặc làm mất file in, bấm nút trên để cấp mã mới cho cả lớp và tải file (mã cũ hết hiệu lực).</p>' : ''}${bang([
+      ${sua && ds.length ? '<p class="small muted">Mã tra cứu (6 số) để học sinh tự xem điểm, vi phạm của mình. Web chỉ lưu dạng mã hoá nên <b>không xem lại được</b>; nếu chưa phát hoặc làm mất file in, bấm nút trên để cấp mã mới cho cả lớp và tải file (mã cũ hết hiệu lực).</p>' : ''}${th && ds.length ? bangGvcn(ds, th) : bang([
       { t: 'Mã HS', k: (h) => `<span class="code">${esc(h.ma)}</span>` },
       { t: 'Họ tên', k: (h) => (h.ho_ten ? esc(h.ho_ten) : '<span class="muted small">chưa có</span>') },
       { t: 'Vi phạm (lần)', k: (h) => (h.so_loi ? `<b>${h.so_loi}</b>` : '—'), num: true },

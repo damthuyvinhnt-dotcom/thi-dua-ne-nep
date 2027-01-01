@@ -462,6 +462,10 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.115.0 (01/01/2027)
+
+- **Học sinh → Danh sách** (tài khoản GVCN): mỗi em có số buổi nghỉ học (tổng, có phép, không phép) và số lần vi phạm (tổng, nề nếp, học tập), dòng cuối là số cả lớp. Lấy từ `/api/hoc-sinh/tong-hop` có sẵn; chỉ sửa giao diện, dữ liệu và cách tính điểm không đổi. Quản trị viên, BCH, BGH xem bảng như cũ.
+
 ## 1.114.0 (01/01/2027)
 
 - **Tra cứu của em** báo nghỉ học có phép ở từng tuần đã công bố: «Tuần này em nghỉ học có phép 1 buổi vào ngày …»; người nhập không ghi ngày thì chỉ báo số buổi. Dòng này không tính vào số lần bị ghi lỗi. Máy chủ chỉ trả thêm trường `nghi_phep`; điểm, xếp hạng, lỗi và dữ liệu không đổi.
