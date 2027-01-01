@@ -33,6 +33,8 @@ const T_TRU_BAC = JSON.stringify({ duoi5: 1, tu5: 5, tu11: 10 });
 const LOI = [
   // ---- NỀ NẾP: điểm trừ
   ['NGHI_KP', 'nenep_tru', 'Nghỉ học không phép', 5, 'hs', 'don', null, '5 điểm/1 HS/1 lần', 1, 0, 0, 0],
+  // 1.113.0 (sếp chốt 01/01/2027): nghỉ CÓ PHÉP chỉ ghi để theo dõi ngày nghỉ. Nhóm riêng 'nenep_td': không trừ, không cộng, không tính là vi phạm.
+  ['NGHI_CP', 'nenep_td', 'Nghỉ học có phép', 0, 'hs', 'don', null, 'Chỉ theo dõi ngày nghỉ, không trừ điểm, không tính là vi phạm', 1, 0, 0, 0],
   ['TRUC_NHAT', 'nenep_tru', 'Trực nhật bẩn / không trực nhật / đổ rác không đúng quy định', 5, 'lop', 'don', null, 'Bổ sung từ năm học 2026-2027', 1, 0, 0, 0],
   ['MUON_KP', 'nenep_tru', 'Đi muộn không phép', 2, 'hs', 'don', null, '2 điểm/1 HS/1 lần', 1, 0, 0, 0],
   ['MUON_CP', 'nenep_tru', 'Đi muộn có phép (GVCN báo Ban quản sinh)', 1, 'hs', 'don', null, '1 điểm/1 HS/1 lần', 1, 0, 0, 0],

@@ -129,7 +129,7 @@ function register(r) {
     }
     if (body.chi_truc !== undefined) db.run('UPDATE danh_muc_loi SET chi_truc = ? WHERE ma = ?', body.chi_truc ? 1 : 0, m.ma);
     db.run('UPDATE danh_muc_loi SET ten = ?, diem = ?, ghi_chu = ?, muc_do = ?, ky_luat = ?, dien_thoai = ?, phap_luat = ?, hoat_dong = ?, tham_so = ? WHERE ma = ?',
-      chuoi(body.ten ?? m.ten, 300), body.diem === undefined ? m.diem : batSo(body.diem, 'Điểm', { min: 0, max: 1000 }), chuoi(body.ghi_chu ?? m.ghi_chu, 500),
+      chuoi(body.ten ?? m.ten, 300), body.diem === undefined || m.nhom === 'nenep_td' ? m.diem : batSo(body.diem, 'Điểm', { min: 0, max: 1000 }), chuoi(body.ghi_chu ?? m.ghi_chu, 500),
       body.muc_do === undefined ? m.muc_do : batSo(body.muc_do, 'Mức độ', { min: 1, max: 3 }),
       body.ky_luat === undefined ? m.ky_luat : (body.ky_luat ? 1 : 0), body.dien_thoai === undefined ? m.dien_thoai : (body.dien_thoai ? 1 : 0),
       body.phap_luat === undefined ? m.phap_luat : (body.phap_luat ? 1 : 0), body.hoat_dong === undefined ? m.hoat_dong : (body.hoat_dong ? 1 : 0), thamSo, m.ma);

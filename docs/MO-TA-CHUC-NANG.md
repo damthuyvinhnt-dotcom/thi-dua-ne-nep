@@ -462,6 +462,20 @@ hhỉ 3 biện pháp: **Nhắc nhở → Phê bình → Yêu cầu viết bản 
   - Nhật ký & sao lưu (máy trường) hiện dòng **Tự đồng bộ từ web trên mạng về máy này**: lần thành công gần nhất, số lượt ghi nhận, báo cáo, ảnh thêm; lỗi thì tô đỏ.
   - Thử: "web" giả trên bản sao dữ liệu 17/12, "máy trường" là bản 10/12 → ghi nhận 4.134 → 6.177, báo cáo 376 → 434, thêm 166 ảnh (48,8 MB), 11 giây; sau đồng bộ 27/28 bảng giống hệt (bảng anh_da_nen chưa có ở bản cũ), ảnh giống từng byte; chạy lại không thêm trùng; ảnh xoá trên web → máy cập nhật; sai mã / không mã → chặn; mất mạng → báo lỗi, không hỏng dữ liệu. smoke 65/65, luồng ghi 78/78, ảnh 37/37, module 17/17, công thức 37/37.
 
+## 1.113.0 (01/01/2027)
+
+- **Nghỉ học tách hai cột ở khung nhập nề nếp** (theo tên, theo số lượng, bảng cả khối): **Nghỉ học có phép** (mã mới `NGHI_CP`, 0 điểm) chỉ để theo dõi; **Nghỉ học không phép** (mã cũ `NGHI_KP`, −5 điểm / 1 lần, không đổi).
+- Nghỉ có phép thuộc nhóm riêng `nenep_td`: không trừ, không cộng, không làm mất điểm cộng «cả tuần không có HS vi phạm», không vào Tổng lỗi vi phạm, số lần vi phạm, cảnh báo xử lý; tuần chỉ có dòng theo dõi chưa tính là tuần có số liệu. GVCN xem ở Học sinh → Tốt – vi phạm của học sinh (nhãn Theo dõi), có trong tệp xuất chi tiết.
+- Cấu hình & danh mục có thêm nhóm «Nề nếp – chỉ theo dõi», ô điểm khoá ở 0. Danh mục tự thêm mục mới khi máy chủ khởi động, không sửa dòng cũ. Đã so điểm mọi tuần, tháng, học kỳ, GVCN, danh hiệu trên bản sao dữ liệu thật: giống từng byte.
+
+## 1.112.2 (30/12/2026)
+
+- Máy trường: cửa sổ đen không còn tự khởi động lại khi tệp chỉ được đọc; tự sao lưu chạy nền nên mở là vào web được ngay; bản sao lưu ghi xong hẳn mới vào danh sách khôi phục. Chức năng, cách tính điểm và dữ liệu không đổi.
+
+## 1.112.1 (30/12/2026)
+
+- `https://localhost:3443` dùng chứng chỉ riêng (`du-lieu/chung-chi/localhost.crt`), đổi mạng không tạo lại, nên chỉ cài vào Windows một lần. Mở bằng địa chỉ IP vẫn dùng chứng chỉ chung như cũ. Chỉ sửa `server/chungchi.js`; chức năng và dữ liệu không đổi.
+
 ## 1.112.0 (30/12/2026)
 
 - **Trang Lao động – vệ sinh: tài khoản chỉ được xem không còn thấy phần nhập.** BGH và đồng chí BCH không được giao nhiệm vụ chỉ thấy các lần kiểm tra đã lưu, ảnh biên bản, bảng xếp hạng, lịch và kết quả lao động; ẩn khung tải ảnh, ô nhập, nút Lưu, Sửa, Huỷ, Xoá (trước đây vẫn hiện nhưng bấm Lưu thì máy chủ từ chối). Quản trị viên và đồng chí được giao thấy như cũ. Chỉ đổi giao diện (`public/js/pages/laodongvs.js`), không đổi máy chủ, quyền, menu, số liệu, cách tính.

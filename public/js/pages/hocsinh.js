@@ -107,15 +107,15 @@ export async function render(root) {
     return [...new Set(ghiCaLop.map((g) => g.thang))].sort().map((m) => ({ k: m, t: nhanThang(m), ok: (g) => g.thang === m }));
   };
   const chuTach = (ghi) => {
-    const tot = gomN(ghi.filter((g) => g.loai === 'tot')); const vp = gomN(ghi.filter((g) => g.loai === 'vp'));
-    return { tot, vp, text: [tot.length ? 'Tốt: ' + tot.map(([k, n]) => `${k}${n > 1 ? ' ×' + n : ''}`).join('; ') : '', vp.length ? 'Vi phạm: ' + vp.map(([k, n]) => `${k}${n > 1 ? ' ×' + n : ''}`).join('; ') : ''].filter(Boolean).join(' | ') };
+    const tot = gomN(ghi.filter((g) => g.loai === 'tot')); const vp = gomN(ghi.filter((g) => g.loai === 'vp')); const td = gomN(ghi.filter((g) => g.loai === 'td')); // td: chỉ theo dõi (nghỉ có phép)
+    return { tot, vp, td, text: [tot.length ? 'Tốt: ' + tot.map(([k, n]) => `${k}${n > 1 ? ' ×' + n : ''}`).join('; ') : '', vp.length ? 'Vi phạm: ' + vp.map(([k, n]) => `${k}${n > 1 ? ' ×' + n : ''}`).join('; ') : '', td.length ? 'Theo dõi: ' + td.map(([k, n]) => `${k}${n > 1 ? ' ×' + n : ''}`).join('; ') : ''].filter(Boolean).join(' | ') };
   };
   /** Dùng cho cả bảng một lớp lẫn tệp tải về của cả trường: cùng một cách gom, cùng một số liệu. */
   function csvTongHop(cacLop, { chia, pham, kemTen, chiTiet }) {
     const dong = [];
     if (chiTiet) {
       dong.push(['Lớp', 'Mã HS', ...(kemTen ? ['Họ tên'] : []), 'Học kỳ', 'Tháng', 'Tuần', 'Ngày', 'Loại', 'Mảng', 'Nội dung', 'Số lần']);
-      for (const l of cacLop) for (const h of l.hs) for (const g of h.ghi.filter((x) => trongPham(x, pham))) dong.push([l.lop_id, h.ma, ...(kemTen ? [h.ho_ten] : []), g.hoc_ky, g.thang, g.so_tuan, g.ngay, g.loai === 'tot' ? 'Điểm tốt' : 'Vi phạm', g.mang === 'hoc_tap' ? 'Học tập' : 'Nề nếp', g.ten, g.n]);
+      for (const l of cacLop) for (const h of l.hs) for (const g of h.ghi.filter((x) => trongPham(x, pham))) dong.push([l.lop_id, h.ma, ...(kemTen ? [h.ho_ten] : []), g.hoc_ky, g.thang, g.so_tuan, g.ngay, g.loai === 'tot' ? 'Điểm tốt' : g.loai === 'td' ? 'Theo dõi' : 'Vi phạm', g.mang === 'hoc_tap' ? 'Học tập' : 'Nề nếp', g.ten, g.n]);
       return dong;
     }
     const cot = cotCua(cacLop.flatMap((l) => l.hs.flatMap((h) => h.ghi)).filter((g) => trongPham(g, pham)), chia);
@@ -134,7 +134,7 @@ export async function render(root) {
     const thangs = [...new Set(tatCa.map((g) => g.thang))].sort(); const tuans = [...new Set(tatCa.map((g) => g.so_tuan))].sort((a, b) => a - b);
     const optPham = `<option value="nam">Cả năm học</option><option value="hk1">Học kỳ 1</option><option value="hk2">Học kỳ 2</option>${thangs.map((m) => `<option value="t:${m}">${nhanThang(m)}</option>`).join('')}${tuans.map((w) => `<option value="w:${w}">Tuần ${w}</option>`).join('')}`;
     nd.innerHTML = `<div class="card"><h2 style="margin:0 0 6px">Điểm tốt và vi phạm của từng học sinh — lớp ${esc(st.lop)}</h2>
-      <p class="small muted">Dành cho GVCN xem mỗi em <b>mạnh ở đâu, còn yếu ở đâu</b> về học tập và nề nếp. Chỉ tính số liệu <b>đã được BCH Đoàn duyệt</b> và có <b>gắn mã học sinh</b> (lớp nhập kèm STT). Lỗi tính chung cả lớp không hiện ở đây. Bấm vào mã học sinh để xem từng lần và nhận xét gợi ý.</p>
+      <p class="small muted">Dành cho GVCN xem mỗi em <b>mạnh ở đâu, còn yếu ở đâu</b> về học tập và nề nếp. Chỉ tính số liệu <b>đã được BCH Đoàn duyệt</b> và có <b>gắn mã học sinh</b> (lớp nhập kèm STT). Lỗi tính chung cả lớp không hiện ở đây. <b>Nghỉ học có phép</b> hiện màu xám để theo dõi ngày nghỉ, không đếm là vi phạm. Bấm vào mã học sinh để xem từng lần và nhận xét gợi ý.</p>
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
         <div><label for="thPham">Phạm vi</label><select id="thPham">${optPham}</select></div>
         <div><label for="thChia">Chia cột theo</label><select id="thChia"><option value="thang">Tháng</option><option value="tuan">Tuần</option><option value="hk">Học kỳ</option><option value="nam">Không chia (tổng)</option></select></div>
@@ -152,7 +152,7 @@ export async function render(root) {
       if (TH.xep === 'vp') ds = ds.sort((a, b) => b.vp - a.vp || a.h.ma.localeCompare(b.h.ma)); else if (TH.xep === 'tot') ds = ds.sort((a, b) => b.tot - a.tot || a.h.ma.localeCompare(b.h.ma));
       const top = gomN(hs.flatMap((x) => x.ghi).filter((g) => g.loai === 'vp')).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const topT = gomN(hs.flatMap((x) => x.ghi).filter((g) => g.loai === 'tot')).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const o = (x) => { const c = chuTach(x); return `${c.tot.map(([k, n]) => `<div style="color:#1b7a3c">✔ ${esc(k)}${n > 1 ? ` ×${n}` : ''}</div>`).join('')}${c.vp.map(([k, n]) => `<div style="color:#b42318">✖ ${esc(k)}${n > 1 ? ` ×${n}` : ''}</div>`).join('')}` || '<span class="muted">—</span>'; };
+      const o = (x) => { const c = chuTach(x); return `${c.tot.map(([k, n]) => `<div style="color:#1b7a3c">✔ ${esc(k)}${n > 1 ? ` ×${n}` : ''}</div>`).join('')}${c.vp.map(([k, n]) => `<div style="color:#b42318">✖ ${esc(k)}${n > 1 ? ` ×${n}` : ''}</div>`).join('')}${c.td.map(([k, n]) => `<div class="muted">• ${esc(k)}${n > 1 ? ` ×${n}` : ''}</div>`).join('')}` || '<span class="muted">—</span>'; };
       kq.innerHTML = `<div class="card"><div class="row" style="gap:16px;flex-wrap:wrap">
           <div><b>${hs.filter((x) => x.vp).length}</b> học sinh có vi phạm · <b>${hs.filter((x) => x.tot).length}</b> học sinh có điểm tốt <span class="muted small">(lớp ${hs.length} học sinh)</span></div>
           <div class="small">Vi phạm hay gặp: ${top.length ? top.map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ') : '<span class="muted">chưa có</span>'}</div>
@@ -168,11 +168,12 @@ export async function render(root) {
       const dong = (nhan, loai, mang, mau) => { const t = theoMang(loai, mang); return t ? `<li style="color:${mau}"><b>${nhan}:</b> ${t} <span class="muted small">(tuần ${tuanCua(loai, mang)})</span></li>` : ''; };
       const tot = dong('Học tập', 'tot', 'hoc_tap', '#1b7a3c') + dong('Nề nếp, việc tốt', 'tot', 'nen_nep', '#1b7a3c');
       const vp = dong('Học tập', 'vp', 'hoc_tap', '#b42318') + dong('Nề nếp', 'vp', 'nen_nep', '#b42318');
+      const td = dong('Nghỉ học có phép (chỉ theo dõi)', 'td', 'nen_nep', '#475467');
       hopThoai(`<h3 style="margin-top:0"><span class="code">${esc(h.ma)}</span>${sua && h.ho_ten ? ' — ' + esc(h.ho_ten) : ''}</h3>
         <div class="note small"><b>Gợi ý để GVCN nhận xét</b> (máy chỉ đếm số lần ghi nhận, GVCN xem lại và quyết định):
           <div style="margin-top:6px"><b>Mặt tích cực</b></div><ul style="margin:4px 0">${tot || '<li class="muted">Chưa có ghi nhận điểm tốt.</li>'}</ul>
-          <div><b>Cần nhắc nhở, giúp đỡ</b></div><ul style="margin:4px 0">${vp || '<li class="muted">Chưa có vi phạm được ghi nhận.</li>'}</ul></div>
-        ${bang([{ t: 'Tuần', k: 'so_tuan' }, { t: 'Ngày', k: (c) => ngayVN(c.ngay) }, { t: 'Loại', k: (c) => (c.loai === 'tot' ? pill('Điểm tốt', 'ok') : pill('Vi phạm', 'bad')) }, { t: 'Nội dung', k: (c) => esc(c.ten) }, { t: 'Số lần', k: 'n', num: true }], ghi, { trong: 'Chưa có ghi nhận trong phạm vi này.' })}
+          <div><b>Cần nhắc nhở, giúp đỡ</b></div><ul style="margin:4px 0">${vp || '<li class="muted">Chưa có vi phạm được ghi nhận.</li>'}</ul>${td ? `<div><b>Theo dõi</b></div><ul style="margin:4px 0">${td}</ul>` : ''}</div>
+        ${bang([{ t: 'Tuần', k: 'so_tuan' }, { t: 'Ngày', k: (c) => ngayVN(c.ngay) }, { t: 'Loại', k: (c) => (c.loai === 'tot' ? pill('Điểm tốt', 'ok') : c.loai === 'td' ? pill('Theo dõi', 'gray') : pill('Vi phạm', 'bad')) }, { t: 'Nội dung', k: (c) => esc(c.ten) }, { t: 'Số lần', k: 'n', num: true }], ghi, { trong: 'Chưa có ghi nhận trong phạm vi này.' })}
         <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-dong="no">Đóng</button></div>`, { rong: true });
     };
     const tenX = () => !!nd.querySelector('#thTen')?.checked;

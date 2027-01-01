@@ -8,7 +8,7 @@ const { xetTrungDienThoai, hoiDienThoai, nhacDienThoaiLop } = require('../trungd
 
 /** 1.102.0 (sếp chốt 23/12/2026): BCH ghi thẳng học tập, giờ học = bỏ qua bước duyệt → chỉ đ/c được giao "Duyệt thi đua tuần" (chưa giao ai thì mọi BCH như cũ). Nề nếp không đổi. */
 const batGhiHocTap = (user, nhom) => { if (user.vai_tro === 'bch' && String(nhom || '').startsWith('hoctap')) batNhiemVu(user, 'duyet', ['bch']); };
-const NHOM = { nenep: ['nenep_tru', 'nenep_cong'], hoctap: ['hoctap_tru', 'hoctap_cong'] };
+const NHOM = { nenep: ['nenep_tru', 'nenep_cong', 'nenep_td'], hoctap: ['hoctap_tru', 'hoctap_cong'] };
 // Từ 1.23.0 (sếp chốt 07/11/2026): HỌC TẬP do từng lớp tự nhập (cán sự) → BCH duyệt; lớp trực tuần chỉ nhập NỀ NẾP các lớp.
 const chanHocTapLopTruc = (user, nhom) => {
   if (user.vai_tro === 'gvcn' && String(nhom || '').startsWith('hoctap')) throw new HttpError(403, 'Từ bản 1.23.0, học tập do cán sự từng lớp tự nhập kèm ảnh sổ đầu bài. Lớp trực tuần chỉ nhập nề nếp và bấm "Kiểm tra" ở mục Kiểm tra học tập các lớp.');
@@ -106,7 +106,7 @@ function register(r) {
     const nhac = []; const hoiDt = [];
     const ds = dong.map((d, i) => {
       const lop = batLop(d.lop_id);
-      const rule = db.get(`SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom IN (${hocTap ? "'hoctap_tru','hoctap_cong'" : "'nenep_tru'"})`, d.ma_loi);
+      const rule = db.get(`SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom IN (${hocTap ? "'hoctap_tru','hoctap_cong'" : "'nenep_tru','nenep_td'"})`, d.ma_loi);
       if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, `Dòng ${i + 1}: lỗi "${d.ma_loi}" không nhập được theo lô`);
       batLoiLopTruc(rule, tuan, lop);
       // Gắn với học sinh bằng MÃ: "stt" là số thứ tự trong lớp (5 → 10A2-05). Không cần tên học sinh.
@@ -176,7 +176,7 @@ function register(r) {
     const da = new Set(); const nhac = [];
     const ds = dong.map((d, i) => {
       const lop = batLop(d.lop_id);
-      const rule = db.get("SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom = 'nenep_tru'", d.ma_loi);
+      const rule = db.get("SELECT * FROM danh_muc_loi WHERE ma = ? AND hoat_dong = 1 AND nhom IN ('nenep_tru','nenep_td')", d.ma_loi);
       if (!rule || rule.kieu === 'tu_dong' || rule.kieu === 'gio') throw new HttpError(400, `Ô ${i + 1}: lỗi "${d.ma_loi}" không nhập theo số lượng được`);
       if (rule.ma === 'TRUC_NHAT') throw new HttpError(400, 'Lỗi vệ sinh lấy từ biên bản ở tab Lao động – vệ sinh, không nhập ở bảng này');
       if (rule.ma === 'KHONG_HT_TRUC' && tuan.lop_truc && tuan.lop_truc !== lop.id) throw new HttpError(400, `"${rule.ten}" chỉ áp dụng cho lớp trực tuần (${tuan.lop_truc})`);

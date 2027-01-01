@@ -178,7 +178,7 @@ export async function render(root) {
         { t: 'Nội dung', k: (g) => esc(g.ten) + (g.ghi_chu ? `<div class="small muted">${esc(g.ghi_chu)}</div>` : '') },
         { t: 'SL', k: 'so_luong', num: true },
         { t: 'Học sinh', k: (g) => (g.hs_ma ? `<span class="code">${esc(g.hs_ma)}</span>${g.hs_ten ? ' ' + esc(g.hs_ten) : ''}` : '—') },
-        { t: 'Điểm', k: (g) => (g.kieu === 'bac' ? '<span class="muted small">theo bậc</span>' : dau((g.nhom.endsWith('_tru') ? -1 : 1) * g.diem_don * g.so_luong)), num: true },
+        { t: 'Điểm', k: (g) => (g.nhom.endsWith('_td') ? '<span class="muted small">theo dõi</span>' : g.kieu === 'bac' ? '<span class="muted small">theo bậc</span>' : dau((g.nhom.endsWith('_tru') ? -1 : 1) * g.diem_don * g.so_luong)), num: true },
         { t: 'Người ghi', k: (g) => esc(g.nguoi_ghi_ten || '') },
         { t: '', k: (g) => (!chiXem && (vt !== 'gvcn' || g.nguoi_ghi === (S.user.id ?? null)) ? `<button class="btn sm ghost" data-xoa="${g.id}">Xoá</button>` : '') }, // lớp trực chỉ xoá dòng mình nhập
       ], dsGn, { trong: 'Chưa có dòng nào trong tuần này.' });

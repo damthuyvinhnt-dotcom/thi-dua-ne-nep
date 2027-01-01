@@ -96,7 +96,7 @@ function congTuan(dsTuan, ctx) {
 /** Chỉ cộng các tuần đã có số liệu hoặc đã công bố; tuần tương lai chưa nhập không làm sai tổng. */
 function dsTuanTinh(dieuKien, params, chiCongBo) {
   const coSoLieu = `(cong_bo = 1 OR EXISTS (SELECT 1 FROM hoc_tap_tuan h WHERE h.tuan_id = tuan.id)
-    OR EXISTS (SELECT 1 FROM ghi_nhan g WHERE g.tuan_id = tuan.id AND g.da_xoa = 0))`;
+    OR EXISTS (SELECT 1 FROM ghi_nhan g WHERE g.tuan_id = tuan.id AND g.da_xoa = 0 AND g.ma_loi NOT IN (SELECT ma FROM danh_muc_loi WHERE nhom = 'nenep_td')))`; // 1.113.0: tuần chỉ có dòng theo dõi (nghỉ có phép) chưa phải tuần có số liệu thi đua
   return db.all(`SELECT * FROM tuan WHERE tinh_diem = 1 AND ${coSoLieu} AND ${dieuKien}${chiCongBo ? ' AND cong_bo = 1' : ''} ORDER BY so_tuan`, ...params);
 }
 

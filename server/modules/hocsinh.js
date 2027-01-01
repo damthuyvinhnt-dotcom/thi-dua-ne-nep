@@ -78,7 +78,7 @@ function register(r) {
       h.ghi.push({
         so_tuan: x.so_tuan, hoc_ky: x.hoc_ky, ngay: x.ngay, thang: monthKey(x.ngay_that), ma_loi: x.ma_loi, n: x.so_luong,
         ten: x.ten, ten_ngan: x.ten.replace(/\s*\(.*$/, '').replace(/,.*$/, '').trim(),
-        loai: x.nhom.endsWith('_cong') ? 'tot' : 'vp', mang: x.nhom.startsWith('hoctap') ? 'hoc_tap' : 'nen_nep',
+        loai: x.nhom.endsWith('_cong') ? 'tot' : x.nhom.endsWith('_td') ? 'td' : 'vp', mang: x.nhom.startsWith('hoctap') ? 'hoc_tap' : 'nen_nep',
       });
     }
     const tuans = [...new Map(rows.map((x) => [x.so_tuan, { so_tuan: x.so_tuan, hoc_ky: x.hoc_ky, tu_ngay: null }])).values()];
